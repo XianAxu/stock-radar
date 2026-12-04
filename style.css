@@ -54,6 +54,39 @@ h1 { margin: 0; font-size: 24px; letter-spacing: 1px; }
 
 main { max-width: 1100px; margin: 0 auto; padding: 8px 16px 24px; }
 
+/* ===== 大分頁切換：法人籌碼／強弱勢量能 ===== */
+.sections {
+  display: flex;
+  border-bottom: 1px solid var(--line);
+  margin-top: 8px;
+}
+.sections button {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  padding: 10px 16px;
+  margin-bottom: -1px;
+  cursor: pointer;
+}
+.sections button.active {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+.note { color: var(--muted); font-size: 13px; margin: 14px 0; }
+
+/* 量增排行：藍綠色，電腦上分兩欄 */
+.surge { margin-top: 16px; }
+.surge h2 { color: var(--accent); }
+.surge .amount { color: var(--accent); }
+.surge .bar { background: linear-gradient(90deg, var(--accent), transparent); }
+.two-col { columns: 2; column-gap: 32px; }
+.two-col .row { break-inside: avoid; }
+
 /* ===== 法人切換按鈕 ===== */
 .tabs { display: flex; gap: 8px; margin: 12px 0 16px; flex-wrap: wrap; }
 .tabs button {
@@ -139,6 +172,7 @@ footer {
 /* ===== 手機版：螢幕窄的時候，兩個排行改成上下排 ===== */
 @media (max-width: 760px) {
   .boards { grid-template-columns: 1fr; }
+  .two-col { columns: 1; }
   h1 { font-size: 20px; }
 
   /* 摘要卡片改成兩張一排，字和間距縮小一點才放得下 */

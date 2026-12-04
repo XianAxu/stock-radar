@@ -13,30 +13,60 @@
       <span class="radar"></span>
       <div>
         <h1>AI 股市雷達</h1>
-        <p class="sub">盤後三大法人籌碼</p>
+        <p class="sub">台股盤後研究</p>
       </div>
     </div>
     <div class="date">資料日期 <strong id="date">—</strong></div>
   </header>
 
   <main>
-    <!-- 切換法人的按鈕，按鈕由 app.js 產生 -->
-    <nav class="tabs" id="tabs"></nav>
+    <!-- 切換大分頁：法人籌碼／強弱勢量能 -->
+    <nav class="sections" id="sections">
+      <button data-section="chips">法人籌碼</button>
+      <button data-section="volume">強弱勢量能</button>
+    </nav>
 
-    <!-- 重點摘要卡片 -->
-    <section class="summary" id="summary"></section>
+    <!-- ===== 分頁一：法人籌碼 ===== -->
+    <div id="chips-section">
+      <!-- 切換法人的按鈕，按鈕由 app.js 產生 -->
+      <nav class="tabs" id="tabs"></nav>
 
-    <!-- 買超、賣超兩個排行榜 -->
-    <section class="boards">
-      <article class="board buy">
-        <h2>買超排行</h2>
-        <ol id="buy-list"></ol>
+      <!-- 重點摘要卡片 -->
+      <section class="summary" id="summary"></section>
+
+      <!-- 買超、賣超兩個排行榜 -->
+      <section class="boards">
+        <article class="board buy">
+          <h2>買超排行</h2>
+          <ol id="buy-list"></ol>
+        </article>
+        <article class="board sell">
+          <h2>賣超排行</h2>
+          <ol id="sell-list"></ol>
+        </article>
+      </section>
+    </div>
+
+    <!-- ===== 分頁二：強弱勢量能 ===== -->
+    <div id="volume-section" hidden>
+      <p class="note" id="volume-note"></p>
+
+      <section class="boards">
+        <article class="board buy">
+          <h2>強勢股（漲幅排行）</h2>
+          <ol id="strong-list"></ol>
+        </article>
+        <article class="board sell">
+          <h2>弱勢股（跌幅排行）</h2>
+          <ol id="weak-list"></ol>
+        </article>
+      </section>
+
+      <article class="board surge">
+        <h2>量增排行（成交量 ÷ 前幾日均量）</h2>
+        <ol id="surge-list" class="two-col"></ol>
       </article>
-      <article class="board sell">
-        <h2>賣超排行</h2>
-        <ol id="sell-list"></ol>
-      </article>
-    </section>
+    </div>
   </main>
 
   <footer>
@@ -45,6 +75,8 @@
 
   <!-- 先載入資料，再載入畫圖的程式 -->
   <script src="data.js"></script>
+  <script src="data-volume.js"></script>
   <script src="app.js"></script>
+  <script src="volume.js"></script>
 </body>
 </html>
