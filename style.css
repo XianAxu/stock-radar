@@ -140,4 +140,10 @@ footer {
 @media (max-width: 760px) {
   .boards { grid-template-columns: 1fr; }
   h1 { font-size: 20px; }
+
+  /* 摘要卡片改成兩張一排，字和間距縮小一點才放得下 */
+  .summary { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .card { padding: 12px; }
+  .card .value { font-size: 17px; }
+  .card .value small { display: block; margin: 2px 0 0; }
 }
