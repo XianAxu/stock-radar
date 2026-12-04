@@ -1,0 +1,143 @@
+/* ===== 顏色設定：想換配色，改這裡就好 ===== */
+:root {
+  --bg: #070b14;          /* 背景 */
+  --panel: #0e1524;       /* 卡片底色 */
+  --line: #1c2a44;        /* 邊框 */
+  --text: #e6edf7;        /* 主要文字 */
+  --muted: #7d8aa5;       /* 次要文字 */
+  --accent: #22d3ee;      /* 科技藍綠色 */
+  --buy: #ff4d6d;         /* 買超：紅色（台股習慣紅漲綠跌） */
+  --sell: #19d48a;        /* 賣超：綠色 */
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(ellipse at top, rgba(34, 211, 238, 0.10), transparent 60%),
+    var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+  min-height: 100vh;
+}
+
+/* ===== 標題列 ===== */
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 16px 8px;
+}
+.logo { display: flex; align-items: center; gap: 14px; }
+h1 { margin: 0; font-size: 24px; letter-spacing: 1px; }
+.sub { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.date { color: var(--muted); font-size: 14px; }
+.date strong { color: var(--accent); font-variant-numeric: tabular-nums; }
+
+/* 會旋轉的雷達圖示 */
+.radar {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  border: 1px solid rgba(34, 211, 238, 0.5);
+  background:
+    conic-gradient(from 0deg, rgba(34, 211, 238, 0.55), transparent 25%),
+    repeating-radial-gradient(circle, transparent 0 7px, rgba(34, 211, 238, 0.25) 7px 8px);
+  box-shadow: 0 0 16px rgba(34, 211, 238, 0.35);
+  animation: spin 3s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+main { max-width: 1100px; margin: 0 auto; padding: 8px 16px 24px; }
+
+/* ===== 法人切換按鈕 ===== */
+.tabs { display: flex; gap: 8px; margin: 12px 0 16px; flex-wrap: wrap; }
+.tabs button {
+  background: var(--panel);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 18px;
+  font-size: 15px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.tabs button.active {
+  color: var(--bg);
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.45);
+}
+
+/* ===== 摘要卡片 ===== */
+.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.card .label { color: var(--muted); font-size: 13px; }
+.card .value { font-size: 20px; font-weight: 700; margin-top: 6px; }
+.card .value small { font-size: 13px; font-weight: 400; color: var(--muted); margin-left: 6px; }
+
+/* ===== 買超／賣超排行榜 ===== */
+.boards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.board {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
+}
+.board h2 { margin: 0 0 12px; font-size: 17px; }
+.buy h2 { color: var(--buy); }
+.sell h2 { color: var(--sell); }
+
+.board ol { list-style: none; margin: 0; padding: 0; }
+.row {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.row:first-child { border-top: none; }
+.rank { color: var(--muted); font-size: 13px; text-align: center; font-variant-numeric: tabular-nums; }
+.name { font-weight: 600; }
+.code { color: var(--muted); font-size: 12px; margin-left: 6px; }
+.detail { color: var(--muted); font-size: 12px; margin-top: 3px; }
+.amount { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.buy .amount { color: var(--buy); }
+.sell .amount { color: var(--sell); }
+
+/* 張數的長條，長度代表大小 */
+.bar { height: 4px; border-radius: 2px; margin-top: 6px; }
+.buy .bar { background: linear-gradient(90deg, var(--buy), transparent); }
+.sell .bar { background: linear-gradient(90deg, var(--sell), transparent); }
+
+.up { color: var(--buy); }
+.down { color: var(--sell); }
+
+footer {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 8px 16px 32px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* ===== 手機版：螢幕窄的時候，兩個排行改成上下排 ===== */
+@media (max-width: 760px) {
+  .boards { grid-template-columns: 1fr; }
+  h1 { font-size: 20px; }
+}

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI 股市雷達</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 最上面的標題列 -->
+  <header class="top">
+    <div class="logo">
+      <span class="radar"></span>
+      <div>
+        <h1>AI 股市雷達</h1>
+        <p class="sub">盤後三大法人籌碼</p>
+      </div>
+    </div>
+    <div class="date">資料日期 <strong id="date">—</strong></div>
+  </header>
+
+  <main>
+    <!-- 切換法人的按鈕，按鈕由 app.js 產生 -->
+    <nav class="tabs" id="tabs"></nav>
+
+    <!-- 重點摘要卡片 -->
+    <section class="summary" id="summary"></section>
+
+    <!-- 買超、賣超兩個排行榜 -->
+    <section class="boards">
+      <article class="board buy">
+        <h2>買超排行</h2>
+        <ol id="buy-list"></ol>
+      </article>
+      <article class="board sell">
+        <h2>賣超排行</h2>
+        <ol id="sell-list"></ol>
+      </article>
+    </section>
+  </main>
+
+  <footer>
+    資料來源：臺灣證券交易所（上市個股，不含 ETF）。僅供研究參考，非投資建議。
+  </footer>
+
+  <!-- 先載入資料，再載入畫圖的程式 -->
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+# 不需要放上 GitHub 的檔案
+__pycache__/
+.claude/
+.vscode/
