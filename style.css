@@ -834,3 +834,59 @@ footer {
   color: var(--muted);
   vertical-align: 1px;
 }
+
+/* ===== 今日市場摘要（market.js） ===== */
+.market { margin: 14px 0 4px; }
+.market .board-head { margin-bottom: 8px; }
+.market-date { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.market-text { margin: 0 0 14px; font-size: 15px; line-height: 1.8; color: var(--text); }
+.market-text b { font-variant-numeric: tabular-nums; }
+.market-text b.up { color: var(--buy); }
+.market-text b.down { color: var(--sell); }
+.market-sector {
+  background: none;
+  border: none;
+  border-bottom: 1px dashed var(--muted);
+  color: var(--text);
+  font: inherit;
+  padding: 0;
+  cursor: pointer;
+}
+.market-sector:hover { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* minmax(0, 1fr)：平均分寬度，不會被裡面的文字撐大 */
+.market-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+/* 深色卡片＋左邊一條色帶，淡淡染色 */
+.market-card {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.market-card.market-up { border-left-color: var(--buy); background-image: linear-gradient(90deg, rgba(255, 77, 109, 0.06), transparent 70%); }
+.market-card.market-down { border-left-color: var(--sell); background-image: linear-gradient(90deg, rgba(25, 212, 138, 0.06), transparent 70%); }
+.market-card .label { color: var(--muted); font-size: 12px; }
+.market-card .label small { font-size: 11px; }
+.market-main { font-size: 20px; font-weight: 700; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+.market-main b.up { color: var(--buy); }
+.market-main b.down { color: var(--sell); }
+.market-slash { color: var(--muted); font-weight: 400; margin: 0 6px; }
+.market-sub { display: flex; flex-wrap: wrap; column-gap: 10px; font-size: 12px; color: var(--muted); line-height: 1.6; font-variant-numeric: tabular-nums; }
+/* 每一項（例如「外資 -488.8 億」）不拆開，空間不夠時整項換到下一行 */
+.market-item { white-space: nowrap; }
+.market-item:has(.market-breadth) { flex-basis: 100%; white-space: normal; }
+.market-text b, .market-sub b { white-space: nowrap; }
+.market-sub b { font-weight: 600; }
+.market-sub b.up { color: var(--buy); }
+.market-sub b.down { color: var(--sell); }
+.market-breadth { display: flex; height: 5px; border-radius: 3px; overflow: hidden; background: var(--line); margin: 4px 0 6px; }
+.market-breadth .up-bar { background: var(--buy); }
+.market-breadth .down-bar { background: var(--sell); margin-left: auto; }
+.market-note { margin: 10px 0 0; font-size: 11px; color: var(--muted); }
+
+@media (max-width: 760px) {
+  .market-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .market-text { font-size: 14px; }
+  .market-main { font-size: 18px; }
+}
