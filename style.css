@@ -890,3 +890,16 @@ footer {
   .market-text { font-size: 14px; }
   .market-main { font-size: 18px; }
 }
+
+/* ===== 自選股卡片的迷你走勢 ===== */
+/* 名稱那一塊可以縮，迷你圖固定寬度，夾在名稱和價格中間 */
+.watch-top > div:first-child { flex: 1; min-width: 0; }
+.watch-spark { flex: none; width: 76px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 2px; }
+.watch-spark svg { width: 76px; height: 26px; display: block; overflow: visible; }
+.watch-spark polyline { fill: none; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.spark-up { stroke: var(--buy); }
+.spark-down { stroke: var(--sell); }
+.spark-flat { stroke: var(--muted); }
+.spark-label { font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.spark-label.up { color: var(--buy); }
+.spark-label.down { color: var(--sell); }

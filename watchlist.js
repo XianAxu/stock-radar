@@ -96,6 +96,7 @@ function 自選卡片(代號) {
           <span class="name">${名稱}</span><span class="code">${代號}</span>
           ${族群 ? `<div class="detail">${族群.名稱}</div>` : ""}
         </div>
+        <span class="watch-spark" data-spark="${代號}"></span>
         <div class="watch-right">${價格}${移除}</div>
       </div>
       ${法人行}
@@ -135,7 +136,50 @@ function 自選畫() {
       })
     : 自選清單;
   清單.innerHTML = 順序.map(自選卡片).join("");
+  自選畫迷你();
 }
+
+// ===== 4. 卡片上的迷你走勢 =====
+// 走勢資料比較大（chart.js 的 走勢載入 會在需要時才下載），所以只有「自選股分頁打開時」才去載入
+const 自選迷你天數 = 20;
+
+function 自選畫迷你() {
+  if (document.getElementById("watch-section").hidden) return;   // 分頁沒打開就先不畫
+  if (!document.querySelector("[data-spark]")) return;
+  走勢載入()
+    .then(() => {
+      document.querySelectorAll("[data-spark]").forEach((格子) => {
+        格子.innerHTML = 自選迷你圖(格子.dataset.spark);
+      });
+    })
+    .catch(() => {});   // 載入失敗就不顯示迷你圖，卡片其他內容照常
+}
+
+// 把最近 20 天的收盤價畫成一條小折線：寬 100、高 32 的座標，實際大小由 CSS 決定
+function 自選迷你圖(代號) {
+  const 收盤們 = (走勢資料.全部[代號]?.[0] || []).filter((v) => v != null).slice(-自選迷你天數);
+  if (收盤們.length < 2) return "";
+  const 最高 = Math.max(...收盤們), 最低 = Math.min(...收盤們);
+  const 範圍 = 最高 - 最低 || 1;
+  const 點們 = 收盤們.map((v, i) => {
+    const x = (i / (收盤們.length - 1)) * 100;
+    const y = 30 - ((v - 最低) / 範圍) * 28;   // 上下各留 1～2 的空間，線才不會貼邊
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  const 漲跌 = (收盤們.at(-1) / 收盤們[0] - 1) * 100;
+  const 顏色 = 漲跌 > 0 ? "up" : 漲跌 < 0 ? "down" : "flat";
+  const 說明 = `近 ${收盤們.length} 日 ${號(漲跌)}%`;
+  // preserveAspectRatio="none"：讓圖可以被拉成任何寬高；non-scaling-stroke：拉伸時線條粗細不變
+  return `
+    <svg viewBox="0 0 100 32" preserveAspectRatio="none" role="img" aria-label="${說明}">
+      <title>${說明}</title>
+      <polyline class="spark-${顏色}" points="${點們.join(" ")}" vector-effect="non-scaling-stroke"/>
+    </svg>
+    <span class="spark-label ${色(漲跌)}">${說明.replace("近 ", "").replace(" 日 ", "日 ")}</span>`;
+}
+
+// 切到自選股分頁時才畫迷你圖（sector.js 用 onclick 切換分頁，會比這裡先執行，所以這時分頁已經顯示了）
+document.querySelector('#sections [data-section="watch"]').addEventListener("click", 自選畫迷你);
 
 // 卡片上的 ✕：移除後不要打開總覽
 // stopPropagation 讓點擊事件不再往上傳，stock.js 在 document 上的監聽就收不到
