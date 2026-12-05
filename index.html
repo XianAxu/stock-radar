@@ -44,14 +44,28 @@
       <!-- 買超、賣超兩個排行榜 -->
       <section class="boards">
         <article class="board buy">
-          <h2>買超排行</h2>
+          <!-- 右上角的按鈕可以把這一格切換成「連續買超」排行（streak.js） -->
+          <div class="board-head">
+            <h2 id="buy-title">買超排行</h2>
+            <div class="mini-tabs" data-board="buy">
+              <button data-view="投信連買">投信連買</button>
+              <button data-view="外資連買">外資連買</button>
+            </div>
+          </div>
           <ol id="buy-list"></ol>
         </article>
         <article class="board sell">
-          <h2>賣超排行</h2>
+          <div class="board-head">
+            <h2 id="sell-title">賣超排行</h2>
+            <div class="mini-tabs" data-board="sell">
+              <button data-view="投信連賣">投信連賣</button>
+              <button data-view="外資連賣">外資連賣</button>
+            </div>
+          </div>
           <ol id="sell-list"></ol>
         </article>
       </section>
+      <p class="note" id="streak-note"></p>
     </div>
 
     <!-- ===== 分頁二：強弱勢量能 ===== -->
@@ -138,10 +152,12 @@
   <script src="data-volume.js"></script>
   <script src="data-sector.js"></script>
   <script src="data-holders.js"></script>
+  <script src="data-streak.js"></script>
   <script src="app.js"></script>
   <script src="volume.js"></script>
   <script src="holders.js"></script>
   <script src="sector.js"></script>
   <script src="stock.js"></script>
+  <script src="streak.js"></script>
 </body>
 </html>

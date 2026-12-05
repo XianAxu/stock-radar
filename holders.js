@@ -44,7 +44,8 @@ function 結構條(s, 粗 = false) {
     </div>`;
 }
 
-function 一列(名次, s) {
+// 注意：不能取名叫「一列」，app.js 已經有同名的函式，後載入的會把前面的蓋掉
+function 大戶一列(名次, s) {
   const 變化 = (值, 反過來) => {
     if (值 === undefined) return "";
     const 好 = 反過來 ? 值 < 0 : 值 > 0;
@@ -79,7 +80,7 @@ function 畫清單() {
   }
 
   document.getElementById("holders-title").textContent = 標題;
-  document.getElementById("holders-list").innerHTML = 清單.map((s, i) => 一列(i + 1, s)).join("");
+  document.getElementById("holders-list").innerHTML = 清單.map((s, i) => 大戶一列(i + 1, s)).join("");
   document.querySelectorAll("#holders-tabs button").forEach((按鈕) => {
     按鈕.classList.toggle("active", !關鍵字 && 按鈕.textContent === 目前分類);
   });

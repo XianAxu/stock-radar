@@ -65,6 +65,23 @@ def 抓行情(day):
     return 行情
 
 
+def 抓法人(day):
+    """抓某一天所有個股的三大法人買賣超（單位：張）；那天沒資料就回傳 None
+    回傳 {代號: [外資, 投信, 自營商, 合計]}"""
+    資料 = 要資料(f"https://www.twse.com.tw/rwd/zh/fund/T86?date={day:%Y%m%d}&selectType=ALLBUT0999&response=json")
+    if 資料.get("stat") != "OK":
+        return None
+    欄 = {名稱: i for i, 名稱 in enumerate(資料["fields"])}
+    欄位們 = ["外陸資買賣超股數(不含外資自營商)", "投信買賣超股數", "自營商買賣超股數", "三大法人買賣超股數"]
+
+    法人 = {}
+    for 列 in 資料["data"]:
+        代號 = 列[欄["證券代號"]].strip()
+        if 是個股(代號):
+            法人[代號] = [int(轉數字(列[欄[名]]) or 0) // 1000 for 名 in 欄位們]
+    return 法人
+
+
 def 抓最近幾天(天數):
     """從今天往前找，收集最近幾個交易日的行情；最新的一天排最前面"""
     每日行情 = []

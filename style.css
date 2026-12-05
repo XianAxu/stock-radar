@@ -284,6 +284,26 @@ body:has(dialog[open]) { overflow: hidden; }
   .holder-row { grid-template-columns: 22px 1fr 80px 10px; gap: 8px; }
 }
 
+/* ===== 買超、賣超格子右上角的切換按鈕 ===== */
+.board-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+.board-head h2 { margin: 0; }
+.mini-tabs { display: flex; gap: 6px; }
+.mini-tabs button {
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+  padding: 4px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mini-tabs button:hover { color: var(--text); border-color: var(--muted); }
+.buy .mini-tabs button.active { color: var(--buy); border-color: var(--buy); background: rgba(255, 77, 109, 0.1); }
+.sell .mini-tabs button.active { color: var(--sell); border-color: var(--sell); background: rgba(25, 212, 138, 0.1); }
+.ov-streak { margin-top: 8px; font-size: 12px; color: var(--muted); }
+
 /* ===== 可以點的股票列 ===== */
 .row.clickable:hover, .stock-table tr.clickable:hover { background: rgba(34, 211, 238, 0.05); }
 

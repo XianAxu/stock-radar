@@ -47,6 +47,13 @@ function 訊號們(代號) {
     const r = 名次[代號];
     if (r && r.名 <= 20) 標籤.push([`${法人名稱[欄]}${r.方向}第 ${r.名} 名`, r.方向 === "買超" ? "up" : "down"]);
   });
+  // 連續買賣超 3 天以上才標示
+  const 連 = 連續資料.全部[代號];
+  if (連) {
+    [["外資", 連[0]], ["投信", 連[1]]].forEach(([名, 天數]) => {
+      if (Math.abs(天數) >= 3) 標籤.push([`${名}連${天數 > 0 ? "買" : "賣"} ${Math.abs(天數)} 天`, 天數 > 0 ? "up" : "down"]);
+    });
+  }
   if (法人 && Math.abs(法人[0]) >= 100 && Math.abs(法人[1]) >= 100) {
     if (法人[0] > 0 && 法人[1] > 0) 標籤.push(["外資投信同步買超", "up"]);
     else if (法人[0] < 0 && 法人[1] < 0) 標籤.push(["外資投信同步賣超", "down"]);
@@ -83,7 +90,7 @@ function 區塊量能(量) {
     </section>`;
 }
 
-function 區塊法人(法人) {
+function 區塊法人(法人, 法人代號) {
   if (!法人) return `<section class="ov-section"><h3>三大法人</h3><p class="note">今天沒有法人買賣資料。</p></section>`;
   const 最大 = Math.max(1, ...法人.map(Math.abs));
   const 列 = 法人
@@ -98,7 +105,20 @@ function 區塊法人(法人) {
         </div>`;
     })
     .join("");
-  return `<section class="ov-section"><h3>三大法人買賣超</h3>${列}</section>`;
+  return `<section class="ov-section"><h3>三大法人買賣超</h3>${列}${連續說明(法人代號)}</section>`;
+}
+
+// 外資、投信連續買賣超的一行說明
+function 連續說明(代號) {
+  const 連 = 連續資料.全部[代號];
+  if (!連) return "";
+  const 一個 = (名, 天數, 累計) => {
+    if (天數 === 0) return `${名}今日無買賣`;
+    const 天 = Math.abs(天數) >= 連續資料.回看天數 ? `${Math.abs(天數)}+` : Math.abs(天數);
+    const 方向 = 天數 > 0 ? "買" : "賣";
+    return `${名}<b class="${天數 > 0 ? "up" : "down"}">連${方向} ${天} 天</b>（累計 ${累計 > 0 ? "+" : ""}${逗(累計)} 張）`;
+  };
+  return `<div class="ov-streak">${一個("外資", 連[0], 連[2])}・${一個("投信", 連[1], 連[3])}</div>`;
 }
 
 function 區塊族群(族群) {
@@ -169,7 +189,7 @@ function 打開總覽(代號) {
       </div>
     </div>
     ${標籤 ? `<div class="tags">${標籤}</div>` : ""}
-    ${區塊法人(雷達資料.全部[代號])}
+    ${區塊法人(雷達資料.全部[代號], 代號)}
     ${區塊量能(量)}
     ${區塊族群(族群)}
     ${區塊大戶(個股大戶[代號])}

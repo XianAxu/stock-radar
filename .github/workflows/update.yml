@@ -26,6 +26,9 @@ jobs:
       - name: 抓法人資料、產生 data.js
         run: python 法人買賣超.py
 
+      - name: 存法人紀錄、算連續買賣超、產生 data-streak.js
+        run: python 法人連續.py
+
       - name: 抓行情資料、產生 data-volume.js
         run: python 量能排行.py
 
@@ -36,7 +39,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data.js data-volume.js data-sector.js
+          git add -A data.js data-volume.js data-sector.js data-streak.js history/法人
           if git diff --cached --quiet; then
             echo "資料沒有變化，不用更新"
           else

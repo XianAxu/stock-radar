@@ -66,6 +66,9 @@ function 重畫() {
   畫排行("buy-list", 資料.買超);
   畫排行("sell-list", 資料.賣超);
 
+  // 如果買超或賣超那格切換成「連續」排行，換成連續排行（streak.js）
+  if (typeof 套用連續模式 === "function") 套用連續模式();
+
   document.querySelectorAll(".tabs button").forEach((按鈕) => {
     按鈕.classList.toggle("active", 按鈕.textContent === 目前法人);
   });
