@@ -21,10 +21,16 @@
       <input class="search" id="global-search" type="search" placeholder="🔍 搜尋股票代號或名稱" autocomplete="off">
       <div class="suggest" id="suggest" hidden></div>
     </div>
-    <div class="date">資料日期 <strong id="date">—</strong></div>
+    <div class="date">
+      資料日期 <strong id="date">—</strong>
+      <!-- 資料健康燈號（health.js）：點了看每份資料有沒有準時更新 -->
+      <button id="health-btn" class="health-btn" aria-label="資料健康檢查"></button>
+    </div>
   </header>
 
   <main>
+    <!-- 有資料沒更新時才會出現的提醒（health.js） -->
+    <p class="health-banner" id="health-banner" hidden></p>
     <!-- 切換大分頁：法人籌碼／強弱勢量能 -->
     <nav class="sections" id="sections">
       <button data-section="chips">法人籌碼</button>
@@ -181,6 +187,11 @@
       <ol class="watch-list" id="watch-list"></ol>
     </div>
 
+    <!-- 資料健康檢查的詳情視窗 -->
+    <dialog class="sector-dialog health-dialog" id="health-dialog">
+      <div id="health-detail"></div>
+    </dialog>
+
     <!-- 個股總覽視窗：整個網站點任何股票都會打開它 -->
     <dialog class="sector-dialog stock-dialog" id="stock-dialog">
       <div id="stock-detail"></div>
@@ -207,5 +218,6 @@
   <script src="streak.js"></script>
   <script src="filter.js"></script>
   <script src="watchlist.js"></script>
+  <script src="health.js"></script>
 </body>
 </html>

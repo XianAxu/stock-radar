@@ -748,3 +748,78 @@ footer {
 @media (max-width: 600px) {
   .chart-label, .chart-date { font-size: 19px; }
 }
+
+/* ===== 資料健康檢查（health.js） ===== */
+/* 燈號顏色刻意不用紅綠（台股紅綠代表漲跌）：正常＝藍綠、晚一點＝黃、落後＝橘 */
+.date { display: flex; align-items: center; gap: 6px; }
+.health-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  position: relative;
+}
+.health-btn::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.health-btn.ok::after { background: var(--accent); box-shadow: 0 0 6px rgba(34, 211, 238, 0.7); }
+.health-btn.late::after { background: #fbbf24; box-shadow: 0 0 6px rgba(251, 191, 36, 0.7); }
+.health-btn.stale::after { background: #fb923c; box-shadow: 0 0 6px rgba(251, 146, 60, 0.8); }
+.health-btn:hover { border-color: var(--muted); }
+
+.health-banner {
+  margin: 8px 0 0;
+  padding: 10px 14px;
+  border: 1px solid rgba(251, 146, 60, 0.45);
+  border-left: 3px solid #fb923c;
+  background: rgba(251, 146, 60, 0.07);
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--text);
+}
+.health-link {
+  background: none;
+  border: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+  padding: 0 0 0 6px;
+  text-decoration: underline;
+}
+
+.health-dialog { width: min(560px, calc(100vw - 32px)); }
+.health-list { list-style: none; margin: 14px 0 0; padding: 0; }
+.health-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+  border-left: 3px solid transparent;
+}
+.health-row.ok { border-left-color: rgba(34, 211, 238, 0.6); }
+.health-row.late { border-left-color: #fbbf24; background: rgba(251, 191, 36, 0.05); }
+.health-row.stale { border-left-color: #fb923c; background: rgba(251, 146, 60, 0.07); }
+.health-dates { text-align: right; font-variant-numeric: tabular-nums; }
+.health-dates b { display: block; font-size: 14px; }
+.health-dates small { color: var(--muted); font-size: 11px; }
+.health-state { font-size: 12px; min-width: 84px; text-align: right; color: var(--muted); }
+.health-row.late .health-state { color: #fbbf24; }
+.health-row.stale .health-state { color: #fb923c; font-weight: 600; }
+.health-help { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.health-help p { margin: 0 0 8px; }
+.health-help b { color: var(--text); }
+
+@media (max-width: 600px) {
+  .health-dialog { width: 100vw; }
+  .health-row { grid-template-columns: 1fr auto; }
+  .health-state { grid-column: 1 / -1; text-align: left; min-width: 0; margin-top: -6px; }
+}
