@@ -823,3 +823,14 @@ footer {
   .health-row { grid-template-columns: 1fr auto; }
   .health-state { grid-column: 1 / -1; text-align: left; min-width: 0; margin-top: -6px; }
 }
+
+/* ===== 上櫃標記（搜尋建議裡的小字） ===== */
+.market-tag {
+  margin-left: 6px;
+  font-size: 10px;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--muted);
+  vertical-align: 1px;
+}

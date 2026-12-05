@@ -11,6 +11,9 @@ const 個股族群 = {};   // 代號 → 族群資料
 });
 大戶資料.股票.forEach((s) => (個股名稱[s.代號] ??= s.名稱));
 const 個股大戶 = Object.fromEntries(大戶資料.股票.map((s) => [s.代號, s]));
+// 哪些是上櫃股（量能排行.py 存的清單）；Set 查「有沒有在裡面」很快
+const 個股上櫃 = new Set(量能資料.上櫃 || []);
+const 個股市場 = (代號) => (個股上櫃.has(代號) ? "上櫃" : "上市");
 
 // 族群今日漲跌的名次（1 = 最強）
 const 族群名次 = Object.fromEntries(
@@ -215,7 +218,7 @@ function 打開總覽(代號) {
     <div class="dialog-head">
       <div>
         <div class="dialog-title">${名稱} <span class="code">${代號}</span></div>
-        <div class="tile-sub">${族群 ? 族群.名稱 + "・" : ""}資料日期 ${量能資料.日期}</div>
+        <div class="tile-sub">${個股市場(代號)}・${族群 ? 族群.名稱 + "・" : ""}資料日期 ${量能資料.日期}</div>
       </div>
       <div class="ov-head-right">
         ${價格}
@@ -262,7 +265,8 @@ function 更新建議() {
     ? 結果.map((c) => {
         const 量 = 量能資料.全部[c];
         const 漲 = 量 ? `<span class="${色(量[2])}">${號(量[2])}%</span>` : "";
-        return `<button data-code="${c}"><span><b>${個股名稱[c]}</b> <span class="code">${c}</span></span>${漲}</button>`;
+        const 櫃 = 個股上櫃.has(c) ? `<span class="market-tag">櫃</span>` : "";
+        return `<button data-code="${c}"><span><b>${個股名稱[c]}</b> <span class="code">${c}</span>${櫃}</span>${漲}</button>`;
       }).join("")
     : `<div class="suggest-empty">找不到「${字}」</div>`;
   建議.hidden = false;

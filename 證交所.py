@@ -1,4 +1,9 @@
-# 共用工具：跟證交所要資料的程式都放這裡，其他程式用 import 拿來用
+# 共用工具：跟證交所（上市）、櫃買中心（上櫃）要資料的程式都放這裡，其他程式用 import 拿來用
+#
+# 結構：每種資料都有三個函式
+#   抓上市XX(day)：證交所的資料
+#   抓上櫃XX(day)：櫃買中心的資料，整理成跟上市「一模一樣的格式」
+#   抓XX(day)    ：把上市、上櫃合併起來；其他程式都用這個，就自動包含上櫃股票
 import json
 import time
 import urllib.request
@@ -10,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 def 要資料(網址):
     """向網址要 JSON 資料"""
     請求 = urllib.request.Request(網址, headers={"User-Agent": "Mozilla/5.0"})
-    return json.loads(urllib.request.urlopen(請求).read())
+    return json.loads(urllib.request.urlopen(請求, timeout=60).read())
 
 
 def 轉數字(文字):
@@ -27,8 +32,35 @@ def 是個股(代號):
     return len(代號) == 4 and 代號.isdigit() and not 代號.startswith("00")
 
 
-def 抓行情(day):
-    """抓某一天所有個股的收盤行情；那天沒開盤就回傳 None"""
+def 合併(上市, 上櫃, 名稱):
+    """把上市、上櫃兩份 {代號: 資料} 合成一份
+    上市沒資料（假日）就回傳 None；上市有、上櫃卻沒有，代表櫃買中心還沒公布，直接報錯，
+    避免存下「只有上市」的不完整資料（GitHub Actions 會顯示失敗，健康檢查也會亮燈）"""
+    if not 上市:
+        return None
+    if not 上櫃:
+        raise RuntimeError(f"證交所有{名稱}資料，但櫃買中心還沒有，晚一點再試")
+    return {**上市, **上櫃}
+
+
+def 櫃買日期(day):
+    """櫃買中心的網址用 2026/12/04 這種日期格式"""
+    return f"{day:%Y/%m/%d}"
+
+
+def 櫃買表(資料):
+    """櫃買中心回傳的第一張表；沒資料（假日）就回傳 None"""
+    if (資料.get("stat") or "").lower() != "ok":
+        return None
+    表們 = 資料.get("tables") or []
+    if not 表們 or not 表們[0].get("data"):
+        return None
+    return 表們[0]
+
+
+# ===== 收盤行情 =====
+def 抓上市行情(day):
+    """抓某一天所有上市個股的收盤行情；那天沒開盤就回傳 None"""
     資料 = 要資料(f"https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date={day:%Y%m%d}&type=ALLBUT0999&response=json")
     if 資料.get("stat") != "OK":
         return None
@@ -51,22 +83,53 @@ def 抓行情(day):
         # 漲跌欄長得像 <p style= color:red>+</p>，看裡面是 + 還是 - 決定正負
         符號欄 = 列[欄["漲跌(+/-)"]]
         漲跌 = 價差 if "+" in 符號欄 else -價差 if "-" in 符號欄 else 0
-        昨收 = 收盤 - 漲跌
-
-        行情[代號] = {
-            "代號": 代號,
-            "名稱": 列[欄["證券名稱"]].strip(),
-            "收盤": 收盤,
-            "漲跌": round(漲跌, 2),
-            "漲幅": round(漲跌 / 昨收 * 100, 2) if 昨收 > 0 else 0,
-            "張數": int(轉數字(列[欄["成交股數"]]) or 0) // 1000,
-            "成交金額": int(轉數字(列[欄["成交金額"]]) or 0),
-        }
+        行情[代號] = 整理一檔(代號, 列[欄["證券名稱"]], 收盤, 漲跌, 列[欄["成交股數"]], 列[欄["成交金額"]], "上市")
     return 行情
 
 
-def 抓法人(day):
-    """抓某一天所有個股的三大法人買賣超（單位：張）；那天沒資料就回傳 None
+def 抓上櫃行情(day):
+    """抓某一天所有上櫃個股的收盤行情，格式跟 抓上市行情 一樣"""
+    表 = 櫃買表(要資料(f"https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date={櫃買日期(day)}&type=EW&response=json"))
+    if not 表:
+        return None
+    欄 = {名稱: i for i, 名稱 in enumerate(表["fields"])}
+
+    行情 = {}
+    for 列 in 表["data"]:
+        代號 = 列[欄["代號"]].strip()
+        收盤 = 轉數字(列[欄["收盤"]])
+        if not 是個股(代號) or 收盤 is None:
+            continue
+        # 櫃買的漲跌欄本身就帶正負號，例如 "-0.10 "；除權息那天可能是文字，就當 0
+        漲跌 = 轉數字(列[欄["漲跌"]]) or 0
+        行情[代號] = 整理一檔(代號, 列[欄["名稱"]], 收盤, 漲跌, 列[欄["成交股數"]], 列[欄["成交金額(元)"]], "上櫃")
+    return 行情
+
+
+def 整理一檔(代號, 名稱, 收盤, 漲跌, 股數文字, 金額文字, 市場):
+    """上市、上櫃共用：把一檔股票整理成固定的樣子"""
+    昨收 = 收盤 - 漲跌
+    return {
+        "代號": 代號,
+        "名稱": 名稱.strip(),
+        "收盤": 收盤,
+        "漲跌": round(漲跌, 2),
+        "漲幅": round(漲跌 / 昨收 * 100, 2) if 昨收 > 0 else 0,
+        "張數": int(轉數字(股數文字) or 0) // 1000,
+        "成交金額": int(轉數字(金額文字) or 0),
+        "市場": 市場,
+    }
+
+
+def 抓行情(day):
+    """上市＋上櫃的收盤行情"""
+    上市 = 抓上市行情(day)
+    return 合併(上市, 抓上櫃行情(day) if 上市 else None, "行情")
+
+
+# ===== 三大法人 =====
+def 抓上市法人(day):
+    """抓某一天上市個股的三大法人買賣超（單位：張）；那天沒資料就回傳 None
     回傳 {代號: [外資, 投信, 自營商, 合計]}"""
     資料 = 要資料(f"https://www.twse.com.tw/rwd/zh/fund/T86?date={day:%Y%m%d}&selectType=ALLBUT0999&response=json")
     if 資料.get("stat") != "OK":
@@ -82,8 +145,35 @@ def 抓法人(day):
     return 法人
 
 
-def 抓融資(day):
-    """抓某一天所有個股的融資融券（單位：張）；那天沒資料（假日、晚上還沒公布）就回傳 None
+def 抓上櫃法人(day):
+    """櫃買中心的三大法人，格式跟 抓上市法人 一樣
+    這張表的欄位名稱全部重複（一直是「買進股數、賣出股數、買賣超股數」），只能靠位置：
+      外資(不含外資自營商) 2-4、外資自營商 5-7、外資合計 8-10、投信 11-13、
+      自營商自行買賣 14-16、自營商避險 17-19、自營商合計 20-22、三大法人合計 23"""
+    表 = 櫃買表(要資料(f"https://www.tpex.org.tw/www/zh-tw/insti/dailyTrade?type=Daily&sect=EW&date={櫃買日期(day)}&response=json"))
+    if not 表:
+        return None
+    # 先確認欄位數量和最後一欄沒變，櫃買哪天改了格式才不會默默算錯
+    if len(表["fields"]) != 24 or "合計" not in 表["fields"][23]:
+        raise RuntimeError("櫃買中心三大法人的欄位格式變了，要更新 抓上櫃法人")
+
+    法人 = {}
+    for 列 in 表["data"]:
+        代號 = 列[0].strip()
+        if 是個股(代號):
+            法人[代號] = [int(轉數字(列[i]) or 0) // 1000 for i in (4, 13, 22, 23)]
+    return 法人
+
+
+def 抓法人(day):
+    """上市＋上櫃的三大法人"""
+    上市 = 抓上市法人(day)
+    return 合併(上市, 抓上櫃法人(day) if 上市 else None, "法人")
+
+
+# ===== 融資融券 =====
+def 抓上市融資(day):
+    """抓某一天上市個股的融資融券（單位：張）；那天沒資料（假日、晚上還沒公布）就回傳 None
     回傳 {代號: [融資今日餘額, 融資前日餘額, 融資限額, 融券今日餘額, 融券前日餘額]}"""
     資料 = 要資料(f"https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN?date={day:%Y%m%d}&selectType=STOCK&response=json")
     if 資料.get("stat") != "OK":
@@ -101,8 +191,7 @@ def 抓融資(day):
     欄名 = 表["fields"]
 
     def 找欄(組名, 欄位名稱):
-        i = 欄名.index(欄位名稱, 起點[組名])   # 從那一組的第一欄開始往後找
-        return i
+        return 欄名.index(欄位名稱, 起點[組名])   # 從那一組的第一欄開始往後找
 
     資今, 資前, 資限 = 找欄("融資", "今日餘額"), 找欄("融資", "前日餘額"), 找欄("融資", "次一營業日限額")
     券今, 券前 = 找欄("融券", "今日餘額"), 找欄("融券", "前日餘額")
@@ -113,6 +202,46 @@ def 抓融資(day):
         if 是個股(代號):
             融資[代號] = [int(轉數字(列[i]) or 0) for i in (資今, 資前, 資限, 券今, 券前)]
     return 融資
+
+
+def 抓上櫃融資(day):
+    """櫃買中心的融資融券，格式跟 抓上市融資 一樣（這張表的欄位名稱沒有重複，可以直接用名稱找）"""
+    表 = 櫃買表(要資料(f"https://www.tpex.org.tw/www/zh-tw/margin/balance?date={櫃買日期(day)}&response=json"))
+    if not 表:
+        return None
+    欄 = {名稱: i for i, 名稱 in enumerate(表["fields"])}
+    要的欄 = [欄["資餘額"], 欄["前資餘額(張)"], 欄["資限額"], 欄["券餘額"], 欄["前券餘額(張)"]]
+
+    融資 = {}
+    for 列 in 表["data"]:
+        代號 = 列[0].strip()
+        if 是個股(代號):
+            融資[代號] = [int(轉數字(列[i]) or 0) for i in 要的欄]
+    return 融資
+
+
+def 抓融資(day):
+    """上市＋上櫃的融資融券"""
+    上市 = 抓上市融資(day)
+    return 合併(上市, 抓上櫃融資(day) if 上市 else None, "融資融券")
+
+
+# ===== 公司基本資料 =====
+def 抓公司資料():
+    """上市＋上櫃公司的名稱、產業代碼、發行股數
+    回傳 {代號: {"名稱", "產業", "股數", "市場"}}；產業是代碼，例如 "24" = 半導體"""
+    公司們 = {}
+    for c in 要資料("https://openapi.twse.com.tw/v1/opendata/t187ap03_L"):
+        代號 = c["公司代號"].strip()
+        if 是個股(代號) and c["產業別"] != "91":   # 91 是存託憑證（DR），不算一般個股
+            公司們[代號] = {"名稱": c["公司簡稱"].strip(), "產業": c["產業別"],
+                         "股數": 轉數字(c["已發行普通股數或TDR原股發行股數"]) or 0, "市場": "上市"}
+    for c in 要資料("https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O"):
+        代號 = c["SecuritiesCompanyCode"].strip()
+        if 是個股(代號) and c["SecuritiesIndustryCode"] != "91":
+            公司們[代號] = {"名稱": c["CompanyAbbreviation"].strip(), "產業": c["SecuritiesIndustryCode"],
+                         "股數": 轉數字(c["IssueShares"]) or 0, "市場": "上櫃"}
+    return 公司們
 
 
 def 抓最近幾天(天數):

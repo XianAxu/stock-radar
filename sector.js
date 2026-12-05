@@ -182,7 +182,7 @@ function 畫族群() {
 
 // 排序按鈕
 document.getElementById("sector-note").textContent =
-  `漲跌幅用市值加權計算（跟大盤指數一樣，大公司影響較大）。資金比重 = 族群成交金額佔全部上市個股的比例，跟前 ${族群資料.比較天數} 個交易日平均相比，正的代表資金流入。`;
+  `漲跌幅用市值加權計算（跟大盤指數一樣，大公司影響較大）。資金比重 = 族群成交金額佔全部上市、上櫃個股的比例，跟前 ${族群資料.比較天數} 個交易日平均相比，正的代表資金流入。`;
 Object.keys(排序方式).forEach((名稱) => {
   const 按鈕 = document.createElement("button");
   按鈕.textContent = 名稱;
