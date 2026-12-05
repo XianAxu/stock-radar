@@ -75,7 +75,7 @@ for 法人 in 法人欄位:
 # 每檔個股的四個數字也都存起來，給「個股總覽」用：[外資, 投信, 自營商, 合計]
 網頁資料["全部"] = {s["代號"]: [s[法人] for 法人 in 法人欄位] for s in 股票們}
 
-with open("data.js", "w", encoding="utf-8") as 檔案:
+with open("data.js", "w", encoding="utf-8", newline="\n") as 檔案:   # 統一用 \n 換行
     檔案.write("const 雷達資料 = ")
     json.dump(網頁資料, 檔案, ensure_ascii=False, separators=(",", ":"))   # 資料變多了，用精簡格式
     檔案.write(";\n")

@@ -2,3 +2,6 @@
 __pycache__/
 .claude/
 .vscode/
+
+# 專案筆記先只放本機，不上傳
+CLAUDE.md

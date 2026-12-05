@@ -200,6 +200,7 @@ const 分頁們 = {
   volume: { 區塊: "volume-section", 日期: 量能資料.日期 },
   sector: { 區塊: "sector-section", 日期: 族群資料.日期 },
   holders: { 區塊: "holders-section", 日期: 大戶資料.日期 },
+  filter: { 區塊: "filter-section", 日期: 量能資料.日期 },
 };
 
 function 切換分頁(分頁) {

@@ -100,7 +100,8 @@ def 抓最近幾天(天數):
 
 def 存成網頁資料(檔名, 變數名稱, 資料, 精簡=False):
     """把資料存成網頁可以直接讀的 .js 檔；資料量大時用 精簡=True，不換行、檔案比較小"""
-    with open(檔名, "w", encoding="utf-8") as 檔案:
+    # newline="\n"：不管在 Windows 還是 GitHub 的 Linux 主機上執行，換行符號都一樣
+    with open(檔名, "w", encoding="utf-8", newline="\n") as 檔案:
         檔案.write(f"const {變數名稱} = ")
         if 精簡:
             json.dump(資料, 檔案, ensure_ascii=False, separators=(",", ":"))
