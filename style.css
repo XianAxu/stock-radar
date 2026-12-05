@@ -642,3 +642,77 @@ footer {
   .rule-value { flex: 1 1 0; width: auto; min-width: 0; }
   .rule-remove { margin-left: 0; padding: 4px; }
 }
+
+/* ===== 自選股 ===== */
+/* 個股總覽右上角的星號 */
+.star-btn {
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  width: 32px;
+  height: 32px;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.star-btn:hover { color: #fbbf24; border-color: rgba(251, 191, 36, 0.6); }
+.star-btn.on { color: #fbbf24; border-color: rgba(251, 191, 36, 0.6); background: rgba(251, 191, 36, 0.08); }
+
+.watch-sort-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.watch-sort-buttons .active { color: var(--accent); border-color: var(--accent); background: rgba(34, 211, 238, 0.08); }
+
+/* 卡片：深色底＋左邊一條色帶（紅漲、綠跌），淡淡染色 */
+.watch-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.watch-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--muted);
+  border-radius: 12px;
+  padding: 12px 14px;
+  cursor: pointer;
+}
+.watch-card.watch-up { border-left-color: var(--buy); background-image: linear-gradient(90deg, rgba(255, 77, 109, 0.07), transparent 60%); }
+.watch-card.watch-down { border-left-color: var(--sell); background-image: linear-gradient(90deg, rgba(25, 212, 138, 0.07), transparent 60%); }
+.watch-card:hover { border-top-color: var(--accent); border-right-color: var(--accent); border-bottom-color: var(--accent); }
+.watch-card .tags { margin-top: 8px; }
+.watch-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.watch-right { display: flex; align-items: flex-start; gap: 6px; }
+.watch-price { text-align: right; font-variant-numeric: tabular-nums; }
+.watch-price b { display: block; font-size: 18px; line-height: 1.2; }
+.watch-price span { font-size: 13px; }
+.watch-inst { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 13px; color: var(--muted); }
+.watch-inst b { font-variant-numeric: tabular-nums; }
+.watch-inst small { margin-left: 6px; color: var(--muted); }
+.watch-remove {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+.watch-remove:hover { color: var(--text); }
+
+.watch-empty {
+  grid-column: 1 / -1;
+  background: var(--panel);
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  padding: 28px 20px;
+  text-align: center;
+}
+.watch-empty p { margin: 8px 0 0; color: var(--muted); }
+.star-demo { color: #fbbf24; }
+
+@media (max-width: 760px) {
+  .watch-list { grid-template-columns: 1fr; }
+}

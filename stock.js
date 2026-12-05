@@ -185,6 +185,7 @@ function 打開總覽(代號) {
       </div>
       <div class="ov-head-right">
         ${價格}
+        ${自選按鈕(代號)}
         <button class="dialog-close" aria-label="關閉">✕</button>
       </div>
     </div>
@@ -233,6 +234,8 @@ function 更新建議() {
 搜尋框.addEventListener("focus", 更新建議);
 搜尋框.addEventListener("keydown", (事件) => {
   if (事件.key === "Enter") {
+    // 擋掉 Enter 原本的作用：不然視窗打開後，這個 Enter 會順便「按下」視窗裡的第一顆按鈕（☆）
+    事件.preventDefault();
     const 第一個 = 建議.querySelector("[data-code]");
     if (第一個) 第一個.click();
   }
