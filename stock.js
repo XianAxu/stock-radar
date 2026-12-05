@@ -224,6 +224,7 @@ function 打開總覽(代號) {
       </div>
     </div>
     ${標籤 ? `<div class="tags">${標籤}</div>` : ""}
+    ${走勢區塊(代號)}
     ${區塊法人(雷達資料.全部[代號], 代號)}
     ${區塊量能(量)}
     ${區塊融資(融資資料.全部[代號])}
@@ -233,6 +234,7 @@ function 打開總覽(代號) {
 
   const 視窗 = document.getElementById("stock-dialog");
   視窗.showModal();
+  走勢畫(代號);   // 走勢圖要等資料載入，所以視窗打開後再畫（chart.js）
   視窗.querySelector(".dialog-close").onclick = () => 視窗.close();
   const 族群按鈕 = 視窗.querySelector("[data-open-sector]");
   if (族群按鈕) 族群按鈕.onclick = () => { 視窗.close(); 打開族群(族群按鈕.dataset.openSector); };

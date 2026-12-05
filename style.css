@@ -720,3 +720,31 @@ footer {
 /* ===== 個股總覽：融資融券 ===== */
 .ov-hint { margin: 6px 0 0; font-size: 11px; color: var(--muted); opacity: 0.8; }
 .ov-streak b { color: var(--text); }
+
+/* ===== 個股總覽：走勢圖（chart.js） ===== */
+.chart-section .board-head { margin-bottom: 6px; }
+.chart-section .board-head h3 { margin: 0; }
+.chart-tabs button.active { color: var(--accent); border-color: var(--accent); background: rgba(34, 211, 238, 0.08); }
+.chart-info { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); min-height: 20px; font-variant-numeric: tabular-nums; }
+.chart-info b { color: var(--text); }
+.chart-info b.up { color: var(--buy); }
+.chart-info b.down { color: var(--sell); }
+.chart-day { color: var(--text); }
+.chart-box { margin-top: 6px; min-height: 120px; }
+.chart { display: block; width: 100%; height: auto; touch-action: pan-y; /* 手指左右拖看數字、上下滑照常捲動 */ }
+.chart-line { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
+.chart-area { fill: url(#chart-fill); }
+.chart-grid { stroke: var(--line); stroke-dasharray: 3 4; }
+.chart-zero { stroke: var(--line); }
+.chart-label, .chart-date { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.bar-up { fill: var(--buy); opacity: 0.85; }
+.bar-down { fill: var(--sell); opacity: 0.85; }
+.chart-cross { stroke: var(--muted); stroke-dasharray: 2 3; }
+.chart-dot { fill: var(--bg); stroke: var(--accent); stroke-width: 2; }
+.chart-touch { fill: transparent; cursor: crosshair; }
+.chart-summary { margin-top: 6px; font-size: 12px; color: var(--muted); }
+.chart-summary small { opacity: 0.8; }
+/* 手機上整張圖會縮小，圖裡的字也跟著變小，所以把字放大（SVG 的單位會跟著圖一起縮） */
+@media (max-width: 600px) {
+  .chart-label, .chart-date { font-size: 19px; }
+}
