@@ -716,3 +716,7 @@ footer {
 @media (max-width: 760px) {
   .watch-list { grid-template-columns: 1fr; }
 }
+
+/* ===== 個股總覽：融資融券 ===== */
+.ov-hint { margin: 6px 0 0; font-size: 11px; color: var(--muted); opacity: 0.8; }
+.ov-streak b { color: var(--text); }

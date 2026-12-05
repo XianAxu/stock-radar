@@ -1,0 +1,39 @@
+# 融資融券：證交所在「晚上」才公布當天資料（沒有固定時間），所以另外排在晚上跑
+name: 晚上更新融資融券
+
+on:
+  schedule:
+    # 週一到週五，UTC 14:30 = 台灣時間 22:30
+    - cron: "30 14 * * 1-5"
+  workflow_dispatch:   # 也可以在 GitHub 網頁上按按鈕手動執行
+
+permissions:
+  contents: write      # 允許把更新後的資料存回儲存庫
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 下載專案程式碼
+        uses: actions/checkout@v4
+
+      - name: 安裝 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 存融資融券紀錄、產生 data-margin.js
+        run: python 融資融券.py
+
+      - name: 有新資料就存檔上傳
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data-margin.js history/融資融券
+          if git diff --cached --quiet; then
+            echo "資料沒有變化，不用更新"
+          else
+            git commit -m "更新融資融券 $(TZ=Asia/Taipei date +%Y-%m-%d)"
+            git pull --rebase
+            git push
+          fi
