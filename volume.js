@@ -43,21 +43,4 @@ function 畫量能() {
   畫量能排行("surge-list", 量能資料.排行.量增, (s) => s.倍數, (s) => s.倍數.toFixed(1) + " 倍");
 }
 
-// ===== 大分頁切換：法人籌碼／強弱勢量能 =====
-function 切換分頁(分頁) {
-  document.getElementById("chips-section").hidden = 分頁 !== "chips";
-  document.getElementById("volume-section").hidden = 分頁 !== "volume";
-  document.getElementById("date").textContent =
-    分頁 === "chips" ? 雷達資料.日期 : 量能資料.日期;
-
-  document.querySelectorAll("#sections button").forEach((按鈕) => {
-    按鈕.classList.toggle("active", 按鈕.dataset.section === 分頁);
-  });
-}
-
-document.querySelectorAll("#sections button").forEach((按鈕) => {
-  按鈕.onclick = () => 切換分頁(按鈕.dataset.section);
-});
-
 畫量能();
-切換分頁("chips");

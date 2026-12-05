@@ -24,6 +24,7 @@
     <nav class="sections" id="sections">
       <button data-section="chips">法人籌碼</button>
       <button data-section="volume">強弱勢量能</button>
+      <button data-section="sector">族群輪動</button>
     </nav>
 
     <!-- ===== 分頁一：法人籌碼 ===== -->
@@ -67,6 +68,30 @@
         <ol id="surge-list" class="two-col"></ol>
       </article>
     </div>
+
+    <!-- ===== 分頁三：族群輪動 ===== -->
+    <div id="sector-section" hidden>
+      <!-- 排序方式的按鈕，由 sector.js 產生 -->
+      <nav class="tabs" id="sector-tabs"></nav>
+      <p class="note" id="sector-note"></p>
+
+      <!-- 只把最強、最弱的 4 個族群做成詳細卡片 -->
+      <h3 class="group-title up" id="sector-top-title"></h3>
+      <section class="tiles" id="sector-top"></section>
+      <h3 class="group-title down" id="sector-bottom-title"></h3>
+      <section class="tiles" id="sector-bottom"></section>
+
+      <!-- 全部族群用一行一個的精簡清單 -->
+      <article class="board sector-all">
+        <h2>全部族群</h2>
+        <ol class="sector-list" id="sector-list"></ol>
+      </article>
+
+      <!-- 點族群後跳出的詳細視窗：電腦上在中間，手機上從底部滑出 -->
+      <dialog class="sector-dialog" id="sector-dialog">
+        <div id="sector-detail"></div>
+      </dialog>
+    </div>
   </main>
 
   <footer>
@@ -76,7 +101,9 @@
   <!-- 先載入資料，再載入畫圖的程式 -->
   <script src="data.js"></script>
   <script src="data-volume.js"></script>
+  <script src="data-sector.js"></script>
   <script src="app.js"></script>
   <script src="volume.js"></script>
+  <script src="sector.js"></script>
 </body>
 </html>

@@ -29,11 +29,14 @@ jobs:
       - name: 抓行情資料、產生 data-volume.js
         run: python 量能排行.py
 
+      - name: 算族群輪動、產生 data-sector.js
+        run: python 族群輪動.py
+
       - name: 有新資料就存檔上傳
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data.js data-volume.js
+          git add data.js data-volume.js data-sector.js
           if git diff --cached --quiet; then
             echo "資料沒有變化，不用更新"
           else

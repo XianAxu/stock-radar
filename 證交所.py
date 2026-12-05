@@ -1,0 +1,90 @@
+# 共用工具：跟證交所要資料的程式都放這裡，其他程式用 import 拿來用
+import json
+import time
+import urllib.request
+from datetime import datetime, timedelta, timezone
+
+台灣時區 = timezone(timedelta(hours=8))
+
+
+def 要資料(網址):
+    """向網址要 JSON 資料"""
+    請求 = urllib.request.Request(網址, headers={"User-Agent": "Mozilla/5.0"})
+    return json.loads(urllib.request.urlopen(請求).read())
+
+
+def 轉數字(文字):
+    """把 "2,260.00" 這種文字換成數字；沒有成交的 "--" 會回傳 None"""
+    文字 = 文字.replace(",", "").strip()
+    try:
+        return float(文字)
+    except ValueError:
+        return None
+
+
+def 是個股(代號):
+    """只要 4 位數字、不是 00 開頭的代號，也就是排除 ETF"""
+    return len(代號) == 4 and 代號.isdigit() and not 代號.startswith("00")
+
+
+def 抓行情(day):
+    """抓某一天所有個股的收盤行情；那天沒開盤就回傳 None"""
+    資料 = 要資料(f"https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date={day:%Y%m%d}&type=ALLBUT0999&response=json")
+    if 資料.get("stat") != "OK":
+        return None
+
+    # 回傳的資料裡有好幾張表，找出標題有「每日收盤行情」的那一張
+    表 = next(t for t in 資料["tables"] if "每日收盤行情" in (t.get("title") or ""))
+    欄 = {名稱: i for i, 名稱 in enumerate(表["fields"])}
+
+    行情 = {}
+    for 列 in 表["data"]:
+        代號 = 列[欄["證券代號"]].strip()
+        if not 是個股(代號):
+            continue
+
+        收盤 = 轉數字(列[欄["收盤價"]])
+        價差 = 轉數字(列[欄["漲跌價差"]]) or 0
+        if 收盤 is None:   # 今天沒有成交
+            continue
+
+        # 漲跌欄長得像 <p style= color:red>+</p>，看裡面是 + 還是 - 決定正負
+        符號欄 = 列[欄["漲跌(+/-)"]]
+        漲跌 = 價差 if "+" in 符號欄 else -價差 if "-" in 符號欄 else 0
+        昨收 = 收盤 - 漲跌
+
+        行情[代號] = {
+            "代號": 代號,
+            "名稱": 列[欄["證券名稱"]].strip(),
+            "收盤": 收盤,
+            "漲跌": round(漲跌, 2),
+            "漲幅": round(漲跌 / 昨收 * 100, 2) if 昨收 > 0 else 0,
+            "張數": int(轉數字(列[欄["成交股數"]]) or 0) // 1000,
+            "成交金額": int(轉數字(列[欄["成交金額"]]) or 0),
+        }
+    return 行情
+
+
+def 抓最近幾天(天數):
+    """從今天往前找，收集最近幾個交易日的行情；最新的一天排最前面"""
+    每日行情 = []
+    day = datetime.now(台灣時區).date()
+    for _ in range(天數 * 3):
+        if day.weekday() < 5:   # 週六日不用問，一定沒開盤
+            行情 = 抓行情(day)
+            if 行情:
+                每日行情.append((day, 行情))
+                if len(每日行情) == 天數:
+                    break
+            time.sleep(2)   # 每次問完休息 2 秒，不要太頻繁打擾證交所
+        day -= timedelta(days=1)
+    return 每日行情
+
+
+def 存成網頁資料(檔名, 變數名稱, 資料):
+    """把資料存成網頁可以直接讀的 .js 檔"""
+    with open(檔名, "w", encoding="utf-8") as 檔案:
+        檔案.write(f"const {變數名稱} = ")
+        json.dump(資料, 檔案, ensure_ascii=False, indent=1)
+        檔案.write(";\n")
+    print(f"\n已更新 {檔名}")

@@ -87,6 +87,176 @@ main { max-width: 1100px; margin: 0 auto; padding: 8px 16px 24px; }
 .two-col { columns: 2; column-gap: 32px; }
 .two-col .row { break-inside: avoid; }
 
+/* ===== 族群輪動色塊 ===== */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+@media (max-width: 1000px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 600px) { .tiles { grid-template-columns: 1fr; } }
+
+.group-title { font-size: 15px; margin: 18px 0 10px; }
+.group-title.up { color: var(--buy); }
+.group-title.down { color: var(--sell); }
+
+/* 全部族群：一行一個的精簡清單，電腦上分兩欄 */
+.sector-all { margin-top: 20px; }
+.sector-all h2 { color: var(--text); }
+.sector-list { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 32px; }
+.sector-row {
+  display: grid;
+  grid-template-columns: 24px 96px 1fr 72px;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+  break-inside: avoid;
+}
+.sector-name { font-weight: 600; font-size: 14px; white-space: nowrap; }
+.sector-name small { display: block; color: var(--muted); font-size: 11px; font-weight: 400; }
+.sector-value { text-align: right; font-variant-numeric: tabular-nums; }
+/* 長條的軌道：中間有一條 0 的基準線 */
+.track { position: relative; height: 8px; background: #16203a; border-radius: 4px; }
+.track::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--muted); }
+.fill { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+.fill.up { background: var(--buy); }
+.fill.down { background: var(--sell); }
+@media (max-width: 760px) { .sector-list { columns: 1; } }
+
+/* ===== 可以點的卡片和清單 ===== */
+.clickable { cursor: pointer; transition: border-color 0.15s, background-color 0.15s; }
+.tile.clickable:hover { border-color: rgba(34, 211, 238, 0.5); }
+.sector-row { grid-template-columns: 24px 96px 1fr 72px 12px; }
+.sector-row.clickable:hover { background: rgba(34, 211, 238, 0.06); }
+.chevron { color: var(--muted); font-size: 18px; line-height: 1; }
+.tile-more { margin-top: 8px; color: var(--accent); font-size: 12px; }
+
+/* ===== 族群詳細視窗 ===== */
+.sector-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: 85vh;
+  padding: 18px 20px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+.sector-dialog::backdrop { background: rgba(3, 6, 12, 0.7); backdrop-filter: blur(2px); }
+
+/* 視窗打開時，鎖住後面的網頁不讓它捲動 */
+body:has(dialog[open]) { overflow: hidden; }
+/* 視窗裡捲到底時，也不要把捲動傳給後面的網頁 */
+.sector-dialog { overscroll-behavior: contain; }
+.dialog-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.dialog-title { font-size: 20px; font-weight: 700; }
+.dialog-close {
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  width: 32px;
+  height: 32px;
+  font-size: 14px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.dialog-close:hover { color: var(--text); border-color: var(--muted); }
+.dialog-subtitle { font-size: 14px; color: var(--muted); margin: 18px 0 8px; font-weight: 600; }
+
+/* 成分股表格 */
+.stock-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.stock-table th {
+  position: sticky;   /* 往下捲時表頭固定在上面 */
+  top: -18px;
+  background: var(--panel);
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 12px;
+  text-align: right;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.stock-table td { text-align: right; padding: 7px 4px; border-bottom: 1px solid var(--line); }
+.stock-table th:first-child, .stock-table td:first-child { text-align: left; }
+
+/* 手機上：視窗改成從底部滑出的面板 */
+@media (max-width: 600px) {
+  .sector-dialog {
+    width: 100vw;
+    max-width: 100vw;
+    margin: auto 0 0;
+    border-radius: 16px 16px 0 0;
+    padding: 16px;
+  }
+}
+/* 底色維持深色卡片，左邊的色帶和淡淡的染色由 sector.js 決定 */
+.tile {
+  background-color: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.tile-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.tile-head > div:first-child { min-width: 0; }   /* 讓左邊的字可以被縮短，不會把卡片撐高 */
+.tile-name { font-weight: 700; font-size: 17px; }
+.tile-sub {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 3px;
+  white-space: nowrap;        /* 不換行 */
+  overflow: hidden;
+  text-overflow: ellipsis;    /* 真的放不下就顯示 … */
+}
+.tile-main { flex-shrink: 0; }
+.tile-main {
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1.1;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.tile-main small { display: block; color: var(--muted); font-size: 11px; font-weight: 400; margin-top: 3px; }
+
+/* 今日／5日／資金比重 三格 */
+.tile-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 12px;
+  gap: 4px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.tile-stats div { display: flex; flex-direction: column; gap: 2px; padding: 4px 8px; border-radius: 6px; }
+.tile-stats div.active { background: rgba(34, 211, 238, 0.10); box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.35); }
+.tile-stats div.active span { color: var(--accent); }
+.tile-stats span { color: var(--muted); font-size: 11px; }
+.tile-stats b { font-size: 14px; font-weight: 600; color: var(--text); }
+.tile-stats b.up { color: var(--buy); }
+.tile-stats b.down { color: var(--sell); }
+
+/* 上漲、下跌家數比例條 */
+.breadth {
+  display: flex;
+  height: 5px;
+  margin-top: 10px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: #2a3550;
+}
+.breadth-up { background: var(--buy); }
+.breadth-down { background: var(--sell); margin-left: auto; }
+.tile-foot { color: var(--muted); font-size: 12px; margin-top: 5px; }
+.tile-foot b { font-weight: 600; }
+
+.tile-leaders { margin-top: 6px; font-size: 12px; color: var(--text); line-height: 1.7; }
+.leaders-label { color: var(--muted); margin-right: 8px; }
+.leader { white-space: nowrap; margin-right: 10px; }   /* 名稱和漲幅黏在一起，要換行就整檔一起換 */
+
 /* ===== 法人切換按鈕 ===== */
 .tabs { display: flex; gap: 8px; margin: 12px 0 16px; flex-wrap: wrap; }
 .tabs button {
@@ -173,6 +343,7 @@ footer {
 @media (max-width: 760px) {
   .boards { grid-template-columns: 1fr; }
   .two-col { columns: 1; }
+  .sections button { padding: 10px 12px; font-size: 15px; }
   h1 { font-size: 20px; }
 
   /* 摘要卡片改成兩張一排，字和間距縮小一點才放得下 */
