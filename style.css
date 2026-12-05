@@ -903,3 +903,23 @@ footer {
 .spark-label { font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .spark-label.up { color: var(--buy); }
 .spark-label.down { color: var(--sell); }
+
+/* ===== 走勢圖的均線 ===== */
+/* 顏色刻意不用紅綠：5 日線黃、20 日線紫，跟藍綠色的收盤價線分得開 */
+.chart-ma { fill: none; stroke-width: 1.2; stroke-linejoin: round; opacity: 0.9; }
+.chart-ma.ma5 { stroke: #fbbf24; }
+.chart-ma.ma20 { stroke: #a78bfa; }
+/* 滑過時上面那行的圖例：一小段色線＋名稱＋數字 */
+.chart-legend i { display: inline-block; width: 12px; height: 2px; border-radius: 1px; vertical-align: middle; margin-right: 4px; }
+.chart-legend i.ma5 { background: #fbbf24; }
+.chart-legend i.ma20 { background: #a78bfa; }
+
+/* 個股總覽標題：左邊（名稱、副標題）允許縮小換行，右邊的價格和按鈕才不會被擠出畫面
+   flex 的子元素預設「最小寬度 = 內容寬度」，設成 0 才縮得下去 */
+.dialog-head > div:first-child { min-width: 0; }
+/* 族群卡片的副標題是「放不下就顯示 …」；在視窗標題裡改成可以換行，資料日期才看得完整 */
+.dialog-head .tile-sub { white-space: normal; }
+.nowrap { white-space: nowrap; }   /* 日期這種不該被拆開的文字 */
+@media (max-width: 600px) {
+  .ov-head-right { gap: 8px; }
+}

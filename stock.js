@@ -218,7 +218,7 @@ function 打開總覽(代號) {
     <div class="dialog-head">
       <div>
         <div class="dialog-title">${名稱} <span class="code">${代號}</span></div>
-        <div class="tile-sub">${個股市場(代號)}・${族群 ? 族群.名稱 + "・" : ""}資料日期 ${量能資料.日期}</div>
+        <div class="tile-sub">${個股市場(代號)}・${族群 ? 族群.名稱 + "・" : ""}<span class="nowrap">資料日期 ${量能資料.日期}</span></div>
       </div>
       <div class="ov-head-right">
         ${價格}

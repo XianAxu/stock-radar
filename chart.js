@@ -28,6 +28,34 @@ const 走勢尺寸 = {
   高: 258,           // 最下面放日期
 };
 const 走勢法人名 = { 1: "外資", 2: "投信" };
+// 均線：顏色刻意不用紅綠（紅綠代表漲跌），5 日線黃色、20 日線紫色
+const 走勢均線設定 = [
+  { 天: 5, 名: "5日線", 類: "ma5" },
+  { 天: 20, 名: "20日線", 類: "ma20" },
+];
+
+// 算 N 日均線：每一天往前找 N 個「有收盤價的日子」取平均；不滿 N 天就是 null（不畫）
+function 走勢算均線(收盤們, 天) {
+  return 收盤們.map((v, i) => {
+    if (v == null) return null;
+    const 最近 = [];
+    for (let j = i; j >= 0 && 最近.length < 天; j--) {
+      if (收盤們[j] != null) 最近.push(收盤們[j]);
+    }
+    return 最近.length === 天 ? 最近.reduce((a, b) => a + b, 0) / 天 : null;
+  });
+}
+
+// 把一串數字變成 SVG 的折線路徑；遇到 null 就斷開，下一段用 M 重新起筆
+function 走勢路徑(值們, X, Y) {
+  let 路徑 = "", 斷開 = true;
+  值們.forEach((v, i) => {
+    if (v == null) { 斷開 = true; return; }
+    路徑 += `${斷開 ? "M" : "L"}${X(i).toFixed(1)},${Y(v).toFixed(1)} `;
+    斷開 = false;
+  });
+  return 路徑;
+}
 let 走勢目前法人 = 1;   // 1 = 外資、2 = 投信（對應資料裡的第幾條數列）
 
 // 個股總覽裡先放一個空位，等資料載入後再畫進去
@@ -75,19 +103,22 @@ function 走勢畫圖(代號) {
   const 間隔 = 圖寬 / 天數;
   const X = (i) => 間隔 * (i + 0.5);   // 第 i 天在圖上的橫座標（放在那一格的正中間）
 
-  // 價格：最高的在最上面、最低的在最下面
-  const 有價 = 收盤們.filter((v) => v != null);
-  const 最高 = Math.max(...有價), 最低 = Math.min(...有價);
-  const 範圍 = 最高 - 最低 || 1;
-  const 價Y = (v) => 尺.價下 - ((v - 最低) / 範圍) * (尺.價下 - 尺.價上);
+  // 均線：每一天的「最近 N 天收盤價平均」（5 日線、20 日線）
+  const 均線們 = 走勢均線設定.map((設定) => ({ ...設定, 值們: 走勢算均線(收盤們, 設定.天) }));
 
-  // 折線：遇到沒資料的日子就斷開，下一段用 M 重新起筆
-  let 線 = "", 斷開 = true;
-  收盤們.forEach((v, i) => {
-    if (v == null) { 斷開 = true; return; }
-    線 += `${斷開 ? "M" : "L"}${X(i).toFixed(1)},${價Y(v).toFixed(1)} `;
-    斷開 = false;
-  });
+  // 價格：最高的在最上面、最低的在最下面
+  // 上下範圍要把均線也算進去，不然均線可能超出圖外
+  const 有價 = 收盤們.filter((v) => v != null);
+  const 最高 = Math.max(...有價), 最低 = Math.min(...有價);   // 標在右邊的是收盤價的最高、最低
+  const 全部值 = 有價.concat(...均線們.map((m) => m.值們.filter((v) => v != null)));
+  const 軸高 = Math.max(...全部值), 軸低 = Math.min(...全部值);
+  const 範圍 = 軸高 - 軸低 || 1;
+  const 價Y = (v) => 尺.價下 - ((v - 軸低) / 範圍) * (尺.價下 - 尺.價上);
+
+  const 線 = 走勢路徑(收盤們, X, 價Y);
+  const 均線路徑 = 均線們
+    .map((m) => `<path class="chart-ma ${m.類}" d="${走勢路徑(m.值們, X, 價Y)}"/>`)
+    .join("");
   // 折線下方淡淡的面積：把線的頭尾往下拉到底部，圍成一塊
   const 第一 = 收盤們.findIndex((v) => v != null);
   const 最後 = 收盤們.length - 1 - [...收盤們].reverse().findIndex((v) => v != null);
@@ -121,6 +152,7 @@ function 走勢畫圖(代號) {
       <text class="chart-label" x="${圖寬 + 6}" y="${價Y(最高) + 4}">${逗(最高)}</text>
       <text class="chart-label" x="${圖寬 + 6}" y="${價Y(最低) + 4}">${逗(最低)}</text>
       <path class="chart-area" d="${面積}"/>
+      ${均線路徑}
       <path class="chart-line" d="${線}"/>
       <line class="chart-zero" x1="0" x2="${圖寬}" y1="${中線}" y2="${中線}"/>
       <text class="chart-label" x="${圖寬 + 6}" y="${尺.條上 + 8}">${走勢法人名[走勢目前法人]}</text>
@@ -135,8 +167,13 @@ function 走勢畫圖(代號) {
   const 漲跌 = ((收盤們[最後] - 收盤們[第一]) / 收盤們[第一]) * 100;
   const 有法人 = 法人值.filter((v) => v != null);
   const 累計 = 有法人.reduce((a, b) => a + b, 0);
+  // 最新收盤價在 20 日線之上還是之下、差幾 %
+  const 月線 = 均線們.find((m) => m.天 === 20)?.值們[最後];
+  const 離月線 = 月線 ? ((收盤們[最後] - 月線) / 月線) * 100 : null;
+  const 月線文字 = 離月線 == null ? ""
+    : `・收盤在 20 日線<b class="${色(離月線)}">${離月線 >= 0 ? "之上" : "之下"} ${號(離月線)}%</b>`;
   區.querySelector(".chart-summary").innerHTML = `
-    ${最後 - 第一 + 1} 日漲跌 <b class="${色(漲跌)}">${號(漲跌)}%</b>
+    ${最後 - 第一 + 1} 日漲跌 <b class="${色(漲跌)}">${號(漲跌)}%</b>${月線文字}
     ・${走勢法人名[走勢目前法人]}累計 <b class="${色(累計)}">${累計 > 0 ? "+" : ""}${逗(累計)} 張</b>（${有法人.length} 天）
     ${有法人.length < 天數 ? `<br><small>法人紀錄從 ${日期們[法人值.findIndex((v) => v != null)] ?? "—"} 開始累積，之後會自動補滿。</small>` : ""}`;
 
@@ -154,7 +191,8 @@ function 走勢畫圖(代號) {
     資訊.innerHTML = `
       <span class="chart-day">${日期們[i]}</span>
       <span>收盤 <b>${收 != null ? 逗(收) : "—"}</b>${當天漲 != null ? ` <b class="${色(當天漲)}">${號(當天漲)}%</b>` : ""}</span>
-      <span>${走勢法人名[走勢目前法人]} ${法 != null ? `<b class="${色(法)}">${法 > 0 ? "+" : ""}${逗(法)} 張</b>` : "<b>—</b>"}</span>`;
+      <span>${走勢法人名[走勢目前法人]} ${法 != null ? `<b class="${色(法)}">${法 > 0 ? "+" : ""}${逗(法)} 張</b>` : "<b>—</b>"}</span>
+      ${均線們.map((m) => `<span class="chart-legend"><i class="${m.類}"></i>${m.名} <b>${m.值們[i] != null ? 逗(Math.round(m.值們[i] * 100) / 100) : "—"}</b></span>`).join("")}`;
     const 看得到 = 標出來 && 收 != null ? "visible" : "hidden";
     十字線.setAttribute("visibility", 標出來 ? "visible" : "hidden");
     十字線.setAttribute("x1", X(i)); 十字線.setAttribute("x2", X(i));
