@@ -1,0 +1,39 @@
+# 每週更新大戶持股：集保結算所每週五晚上公布股權分散表
+name: 每週更新大戶持股
+
+on:
+  schedule:
+    # 每週六 UTC 02:00 = 台灣時間 10:00
+    - cron: "0 2 * * 6"
+  workflow_dispatch:   # 也可以在 GitHub 網頁上按按鈕手動執行
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 下載專案程式碼
+        uses: actions/checkout@v4
+
+      - name: 安裝 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 抓集保資料、產生 data-holders.js
+        run: python 大戶持股.py
+
+      - name: 有新資料就存檔上傳
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data-holders.js history/
+          if git diff --cached --quiet; then
+            echo "資料沒有變化，不用更新"
+          else
+            git commit -m "更新大戶持股 $(TZ=Asia/Taipei date +%Y-%m-%d)"
+            git pull --rebase
+            git push
+          fi

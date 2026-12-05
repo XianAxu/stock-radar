@@ -25,6 +25,7 @@
       <button data-section="chips">法人籌碼</button>
       <button data-section="volume">強弱勢量能</button>
       <button data-section="sector">族群輪動</button>
+      <button data-section="holders">大戶持股</button>
     </nav>
 
     <!-- ===== 分頁一：法人籌碼 ===== -->
@@ -92,6 +93,35 @@
         <div id="sector-detail"></div>
       </dialog>
     </div>
+
+    <!-- ===== 分頁四：大戶持股 ===== -->
+    <div id="holders-section" hidden>
+      <p class="banner" id="holders-banner" hidden></p>
+
+      <!-- 排行分類按鈕 + 查個股 -->
+      <div class="holders-toolbar">
+        <nav class="tabs" id="holders-tabs"></nav>
+        <input class="search" id="holders-search" type="search" placeholder="查個股：輸入代號或名稱">
+      </div>
+
+      <!-- 顏色說明 -->
+      <div class="legend">
+        <span><i class="dot big"></i>千張大戶（1,000 張以上）</span>
+        <span><i class="dot mid"></i>中實戶（50～1,000 張）</span>
+        <span><i class="dot small"></i>散戶（50 張以下）</span>
+      </div>
+
+      <article class="board">
+        <h2 id="holders-title"></h2>
+        <ol class="holders-list" id="holders-list"></ol>
+      </article>
+      <p class="note" id="holders-note"></p>
+
+      <!-- 點個股後跳出的籌碼分布視窗 -->
+      <dialog class="sector-dialog" id="holders-dialog">
+        <div id="holders-detail"></div>
+      </dialog>
+    </div>
   </main>
 
   <footer>
@@ -102,8 +132,10 @@
   <script src="data.js"></script>
   <script src="data-volume.js"></script>
   <script src="data-sector.js"></script>
+  <script src="data-holders.js"></script>
   <script src="app.js"></script>
   <script src="volume.js"></script>
+  <script src="holders.js"></script>
   <script src="sector.js"></script>
 </body>
 </html>

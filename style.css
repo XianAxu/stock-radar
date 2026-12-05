@@ -59,7 +59,10 @@ main { max-width: 1100px; margin: 0 auto; padding: 8px 16px 24px; }
   display: flex;
   border-bottom: 1px solid var(--line);
   margin-top: 8px;
+  overflow-x: auto;          /* 分頁太多、手機放不下時可以左右滑 */
+  scrollbar-width: none;
 }
+.sections button { white-space: nowrap; flex-shrink: 0; }
 .sections button {
   background: none;
   border: none;
@@ -78,6 +81,15 @@ main { max-width: 1100px; margin: 0 auto; padding: 8px 16px 24px; }
 }
 
 .note { color: var(--muted); font-size: 13px; margin: 14px 0; }
+.banner {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border: 1px solid rgba(34, 211, 238, 0.35);
+  background: rgba(34, 211, 238, 0.08);
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--text);
+}
 
 /* 量增排行：藍綠色，電腦上分兩欄 */
 .surge { margin-top: 16px; }
@@ -180,6 +192,97 @@ body:has(dialog[open]) { overflow: hidden; }
 }
 .stock-table td { text-align: right; padding: 7px 4px; border-bottom: 1px solid var(--line); }
 .stock-table th:first-child, .stock-table td:first-child { text-align: left; }
+
+/* ===== 大戶持股 ===== */
+:root {
+  --big: #22d3ee;     /* 千張大戶：科技藍綠 */
+  --mid: #6366f1;     /* 中實戶：靛藍 */
+  --small: #3b4a6b;   /* 散戶：灰藍 */
+}
+.holders-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+.holders-toolbar .tabs { margin: 12px 0; }
+.search {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  padding: 8px 16px;
+  width: 240px;
+}
+.search:focus { outline: none; border-color: var(--accent); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--muted); font-size: 12px; margin-bottom: 12px; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.dot.big { background: var(--big); }
+.dot.mid { background: var(--mid); }
+.dot.small { background: var(--small); }
+
+/* 100% 堆疊長條 */
+.stack { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin: 6px 0 4px; background: var(--small); }
+.stack.thick { height: 14px; border-radius: 7px; margin: 14px 0 10px; }
+.stack .big { background: var(--big); }
+.stack .mid { background: var(--mid); }
+.stack .small { background: var(--small); }
+
+.holders-list { list-style: none; margin: 0; padding: 0; }
+.holder-row {
+  display: grid;
+  grid-template-columns: 28px 1fr 96px 12px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.holder-row:first-child { border-top: none; }
+.holder-row.clickable:hover { background: rgba(34, 211, 238, 0.05); }
+.holder-main { min-width: 0; }
+.holder-value { text-align: right; font-variant-numeric: tabular-nums; }
+.holder-value b { display: block; font-size: 16px; }
+.holder-value small { color: var(--muted); font-size: 11px; }
+
+/* 視窗裡的四格數字 */
+.holder-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.holder-stats div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border-top: 3px solid var(--line);
+}
+.holder-stats div.big { border-top-color: var(--big); }
+.holder-stats div.mid { border-top-color: var(--mid); }
+.holder-stats div.small { border-top-color: var(--small); }
+.holder-stats span { color: var(--muted); font-size: 11px; }
+.holder-stats b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.holder-stats em { font-style: normal; font-size: 11px; }
+
+/* 15 級分布 */
+.levels { display: flex; flex-direction: column; gap: 5px; }
+.level-row { display: grid; grid-template-columns: 96px 1fr 56px; align-items: center; gap: 10px; font-size: 12px; }
+.level-name { color: var(--muted); text-align: right; white-space: nowrap; }
+.level-track { height: 10px; background: #16203a; border-radius: 5px; overflow: hidden; }
+.level-fill { display: block; height: 100%; border-radius: 5px; }
+.level-fill.big { background: var(--big); }
+.level-fill.mid { background: var(--mid); }
+.level-fill.small { background: #5b6b8f; }
+.level-value { text-align: right; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 600px) {
+  .search { width: 100%; }
+  .holder-stats { grid-template-columns: repeat(2, 1fr); }
+  .holder-row { grid-template-columns: 22px 1fr 80px 10px; gap: 8px; }
+}
 
 /* 手機上：視窗改成從底部滑出的面板 */
 @media (max-width: 600px) {

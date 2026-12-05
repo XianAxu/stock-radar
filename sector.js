@@ -199,6 +199,7 @@ const 分頁們 = {
   chips: { 區塊: "chips-section", 日期: 雷達資料.日期 },
   volume: { 區塊: "volume-section", 日期: 量能資料.日期 },
   sector: { 區塊: "sector-section", 日期: 族群資料.日期 },
+  holders: { 區塊: "holders-section", 日期: 大戶資料.日期 },
 };
 
 function 切換分頁(分頁) {
