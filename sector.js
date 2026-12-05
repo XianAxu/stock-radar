@@ -103,7 +103,7 @@ function 打開族群(名稱) {
 
   const 表格列 = 族群.成分股
     .map((s) => `
-      <tr>
+      <tr class="clickable" data-code="${s.代號}">
         <td><span class="name">${s.名稱}</span><span class="code">${s.代號}</span></td>
         <td>${s.收盤.toLocaleString("zh-TW")}</td>
         <td class="${漲跌色(s.漲幅)}">${帶正負號(s.漲幅)}%</td>

@@ -85,17 +85,14 @@ function 畫清單() {
   });
 }
 
-// ===== 點開個股：15 級籌碼分布 =====
+// ===== 15 級籌碼分布圖（點開個股時，在「個股總覽」裡顯示） =====
 const 級距名稱 = [
   "1 張以下", "1～5 張", "5～10 張", "10～15 張", "15～20 張", "20～30 張", "30～40 張", "40～50 張",
   "50～100 張", "100～200 張", "200～400 張", "400～600 張", "600～800 張", "800～1,000 張", "1,000 張以上",
 ];
 const 級距群組 = (i) => (i === 14 ? "big" : i >= 8 ? "mid" : "small");   // 第 15 級大戶、9～14 級中實戶、其他散戶
 
-function 打開個股(代號) {
-  const s = 大戶資料.股票.find((x) => x.代號 === 代號);
-  if (!s) return;
-
+function 分布圖(s) {
   const 最大級距 = Math.max(...s.級距, 0.01);
   const 分布列 = s.級距
     .map((比例, i) => `
@@ -106,38 +103,7 @@ function 打開個股(代號) {
       </div>`)
     .reverse()   // 大戶放最上面
     .join("");
-
-  const 格 = (名稱, 值, 變化, 反過來, 類別) => `
-    <div class="${類別}">
-      <span>${名稱}</span>
-      <b>${值}</b>
-      ${變化 !== undefined ? `<em class="${變化 === 0 ? "" : (反過來 ? 變化 < 0 : 變化 > 0) ? "up" : "down"}">${加號(變化)} 週變化</em>` : ""}
-    </div>`;
-
-  document.getElementById("holders-detail").innerHTML = `
-    <div class="dialog-head">
-      <div>
-        <div class="dialog-title">${s.名稱} <span class="code">${s.代號}</span></div>
-        <div class="tile-sub">集保股權分散　${大戶資料.日期}</div>
-      </div>
-      <button class="dialog-close" aria-label="關閉">✕</button>
-    </div>
-
-    ${結構條(s, true)}
-    <div class="holder-stats">
-      ${格("千張大戶", s.千張.toFixed(2) + "%", s.千張變化, false, "big")}
-      ${格("中實戶", s.中實.toFixed(2) + "%", undefined, false, "mid")}
-      ${格("散戶", s.散戶.toFixed(2) + "%", s.散戶變化, true, "small")}
-      ${格("股東人數", 千分位(s.人數), s.人數變化, true, "")}
-    </div>
-
-    <h3 class="dialog-subtitle">各級持股比例</h3>
-    <div class="levels">${分布列}</div>
-    ${有上週 ? "" : `<p class="note">下週起會顯示每週變化。</p>`}`;
-
-  const 視窗 = document.getElementById("holders-dialog");
-  視窗.showModal();
-  視窗.querySelector(".dialog-close").onclick = () => 視窗.close();
+  return `<div class="levels">${分布列}</div>`;
 }
 
 // ===== 一開始的設定 =====
@@ -160,13 +126,7 @@ Object.keys(分類們).forEach((名稱) => {
   document.getElementById("holders-tabs").appendChild(按鈕);
 });
 
+// 點清單裡的股票會打開「個股總覽」，由 stock.js 統一處理
 document.getElementById("holders-search").addEventListener("input", 畫清單);
-document.getElementById("holders-list").addEventListener("click", (事件) => {
-  const 目標 = 事件.target.closest("[data-code]");
-  if (目標) 打開個股(目標.dataset.code);
-});
-document.getElementById("holders-dialog").addEventListener("click", (事件) => {
-  if (事件.target.id === "holders-dialog") 事件.target.close();
-});
 
 畫清單();

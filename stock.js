@@ -1,0 +1,224 @@
+// 個股總覽：把法人、量能、族群、大戶四份資料，用股票代號串在一起
+
+// ===== 1. 建立索引：用代號就能找到每份資料 =====
+const 個股名稱 = {};   // 代號 → 名稱
+const 個股族群 = {};   // 代號 → 族群資料
+族群資料.族群.forEach((g) => {
+  g.成分股.forEach((s) => {
+    個股名稱[s.代號] = s.名稱;
+    個股族群[s.代號] = g;
+  });
+});
+大戶資料.股票.forEach((s) => (個股名稱[s.代號] ??= s.名稱));
+const 個股大戶 = Object.fromEntries(大戶資料.股票.map((s) => [s.代號, s]));
+
+// 族群今日漲跌的名次（1 = 最強）
+const 族群名次 = Object.fromEntries(
+  [...族群資料.族群].sort((a, b) => b.今日漲幅 - a.今日漲幅).map((g, i) => [g.名稱, i + 1])
+);
+
+// 法人買超、賣超名次：[外資, 投信, 自營商, 合計] 的第幾個欄位
+const 法人名稱 = ["外資", "投信", "自營商", "合計"];
+function 算名次(欄) {
+  const 全部 = Object.entries(雷達資料.全部);
+  const 買 = 全部.filter(([, v]) => v[欄] > 0).sort((a, b) => b[1][欄] - a[1][欄]);
+  const 賣 = 全部.filter(([, v]) => v[欄] < 0).sort((a, b) => a[1][欄] - b[1][欄]);
+  const 名次 = {};
+  買.forEach(([代號], i) => (名次[代號] = { 方向: "買超", 名: i + 1 }));
+  賣.forEach(([代號], i) => (名次[代號] = { 方向: "賣超", 名: i + 1 }));
+  return 名次;
+}
+const 法人名次 = [0, 1, 3].map((欄) => ({ 欄, 名次: 算名次(欄) }));
+
+// ===== 2. 小工具 =====
+const 號 = (n, 位 = 2) => (n > 0 ? "+" : "") + n.toFixed(位);
+const 色 = (n) => (n > 0 ? "up" : n < 0 ? "down" : "");
+const 逗 = (n) => n.toLocaleString("zh-TW");
+
+// ===== 3. 自動產生「訊號標籤」：只陳述資料，不做買賣建議 =====
+function 訊號們(代號) {
+  const 標籤 = [];
+  const 法人 = 雷達資料.全部[代號];
+  const 量 = 量能資料.全部[代號];
+  const 族群 = 個股族群[代號];
+  const 大戶 = 個股大戶[代號];
+
+  法人名次.forEach(({ 欄, 名次 }) => {
+    const r = 名次[代號];
+    if (r && r.名 <= 20) 標籤.push([`${法人名稱[欄]}${r.方向}第 ${r.名} 名`, r.方向 === "買超" ? "up" : "down"]);
+  });
+  if (法人 && Math.abs(法人[0]) >= 100 && Math.abs(法人[1]) >= 100) {
+    if (法人[0] > 0 && 法人[1] > 0) 標籤.push(["外資投信同步買超", "up"]);
+    else if (法人[0] < 0 && 法人[1] < 0) 標籤.push(["外資投信同步賣超", "down"]);
+    else 標籤.push(["外資投信看法分歧", "neutral"]);
+  }
+  if (量 && 量[5] >= 2 && 量[3] >= 500) 標籤.push([`量增 ${量[5].toFixed(1)} 倍`, "accent"]);
+  if (量 && 量[2] >= 9.5) 標籤.push(["漲停附近", "up"]);
+  if (量 && 量[2] <= -9.5) 標籤.push(["跌停附近", "down"]);
+  if (族群) {
+    const 名 = 族群名次[族群.名稱];
+    const 總 = 族群資料.族群.length;
+    if (名 <= 3) 標籤.push([`${族群.名稱}族群今日前 3 強`, "up"]);
+    if (名 > 總 - 3) 標籤.push([`${族群.名稱}族群今日後 3 弱`, "down"]);
+  }
+  if (大戶 && 大戶.千張變化 !== undefined) {
+    if (大戶.千張變化 >= 0.5) 標籤.push([`大戶本週 ${號(大戶.千張變化)}`, "up"]);
+    if (大戶.千張變化 <= -0.5) 標籤.push([`大戶本週 ${號(大戶.千張變化)}`, "down"]);
+  }
+  return 標籤;
+}
+
+// ===== 4. 各區塊的 HTML =====
+function 區塊量能(量) {
+  if (!量) return "";
+  const [, , , 張數, 均量, 倍數] = 量;
+  return `
+    <section class="ov-section">
+      <h3>成交量能</h3>
+      <div class="ov-cells">
+        <div><span>成交量</span><b>${逗(張數)} 張</b></div>
+        <div><span>5 日均量</span><b>${逗(均量)} 張</b></div>
+        <div><span>量增倍數</span><b class="${倍數 >= 2 ? "accent" : ""}">${倍數.toFixed(2)} 倍</b></div>
+      </div>
+    </section>`;
+}
+
+function 區塊法人(法人) {
+  if (!法人) return `<section class="ov-section"><h3>三大法人</h3><p class="note">今天沒有法人買賣資料。</p></section>`;
+  const 最大 = Math.max(1, ...法人.map(Math.abs));
+  const 列 = 法人
+    .map((值, i) => {
+      const 長 = (Math.abs(值) / 最大) * 50;
+      const 位 = 值 >= 0 ? `left:50%; width:${長}%` : `right:50%; width:${長}%`;
+      return `
+        <div class="ov-inst ${i === 3 ? "total" : ""}">
+          <span>${法人名稱[i]}</span>
+          <span class="track"><span class="fill ${色(值)}" style="${位}"></span></span>
+          <b class="${色(值)}">${值 > 0 ? "+" : ""}${逗(值)} 張</b>
+        </div>`;
+    })
+    .join("");
+  return `<section class="ov-section"><h3>三大法人買賣超</h3>${列}</section>`;
+}
+
+function 區塊族群(族群) {
+  if (!族群) return "";
+  return `
+    <section class="ov-section">
+      <h3>所屬族群</h3>
+      <button class="ov-sector" data-open-sector="${族群.名稱}">
+        <span class="ov-sector-name">${族群.名稱}<small>今日第 ${族群名次[族群.名稱]} / ${族群資料.族群.length} 名</small></span>
+        <span>今日 <b class="${色(族群.今日漲幅)}">${號(族群.今日漲幅)}%</b></span>
+        <span>5日 <b class="${色(族群.五日漲幅)}">${號(族群.五日漲幅)}%</b></span>
+        <span>資金 <b class="${色(族群.比重變化)}">${號(族群.比重變化)}</b></span>
+        <span class="chevron">›</span>
+      </button>
+    </section>`;
+}
+
+function 區塊大戶(大戶) {
+  if (!大戶) return "";
+  const 變 = (值, 反) => (值 === undefined ? "" : `<em class="${值 === 0 ? "" : (反 ? 值 < 0 : 值 > 0) ? "up" : "down"}">${號(值)} 週變化</em>`);
+  return `
+    <section class="ov-section">
+      <h3>大戶持股 <small>${大戶資料.日期}</small></h3>
+      ${結構條(大戶, true)}
+      <div class="holder-stats">
+        <div class="big"><span>千張大戶</span><b>${大戶.千張.toFixed(2)}%</b>${變(大戶.千張變化)}</div>
+        <div class="mid"><span>中實戶</span><b>${大戶.中實.toFixed(2)}%</b></div>
+        <div class="small"><span>散戶</span><b>${大戶.散戶.toFixed(2)}%</b>${變(大戶.散戶變化, true)}</div>
+        <div><span>股東人數</span><b>${逗(大戶.人數)}</b>${變(大戶.人數變化, true)}</div>
+      </div>
+      <details class="ov-levels">
+        <summary>查看 15 級持股分布</summary>
+        ${分布圖(大戶)}
+      </details>
+    </section>`;
+}
+
+// ===== 5. 打開個股總覽 =====
+function 打開總覽(代號) {
+  const 名稱 = 個股名稱[代號];
+  if (!名稱) return;
+  const 量 = 量能資料.全部[代號];
+  const 族群 = 個股族群[代號];
+
+  // 先關掉其他已打開的視窗（例如從族群視窗點進來）
+  document.querySelectorAll("dialog[open]").forEach((d) => d.close());
+
+  const 標籤 = 訊號們(代號)
+    .map(([文字, 類]) => `<span class="tag ${類}">${文字}</span>`)
+    .join("");
+
+  const 價格 = 量
+    ? `<div class="ov-price">
+         <b class="${色(量[2])}">${逗(量[0])}</b>
+         <span class="${色(量[2])}">${號(量[1])}（${號(量[2])}%）</span>
+       </div>`
+    : "";
+
+  document.getElementById("stock-detail").innerHTML = `
+    <div class="dialog-head">
+      <div>
+        <div class="dialog-title">${名稱} <span class="code">${代號}</span></div>
+        <div class="tile-sub">${族群 ? 族群.名稱 + "・" : ""}資料日期 ${量能資料.日期}</div>
+      </div>
+      <div class="ov-head-right">
+        ${價格}
+        <button class="dialog-close" aria-label="關閉">✕</button>
+      </div>
+    </div>
+    ${標籤 ? `<div class="tags">${標籤}</div>` : ""}
+    ${區塊法人(雷達資料.全部[代號])}
+    ${區塊量能(量)}
+    ${區塊族群(族群)}
+    ${區塊大戶(個股大戶[代號])}
+    <p class="note">標籤由資料自動產生，只描述當天的數字，不代表買賣建議。</p>`;
+
+  const 視窗 = document.getElementById("stock-dialog");
+  視窗.showModal();
+  視窗.querySelector(".dialog-close").onclick = () => 視窗.close();
+  const 族群按鈕 = 視窗.querySelector("[data-open-sector]");
+  if (族群按鈕) 族群按鈕.onclick = () => { 視窗.close(); 打開族群(族群按鈕.dataset.openSector); };
+}
+
+// 整個網站任何有 data-code 的地方（排行的每一列、成分股表格），點了都打開總覽
+document.addEventListener("click", (事件) => {
+  const 目標 = 事件.target.closest("[data-code]");
+  if (目標) 打開總覽(目標.dataset.code);
+});
+document.getElementById("stock-dialog").addEventListener("click", (事件) => {
+  if (事件.target.id === "stock-dialog") 事件.target.close();
+});
+
+// ===== 6. 標題列的全站搜尋 =====
+const 搜尋框 = document.getElementById("global-search");
+const 建議 = document.getElementById("suggest");
+const 所有代號 = Object.keys(個股名稱);
+
+function 更新建議() {
+  const 字 = 搜尋框.value.trim();
+  if (!字) { 建議.hidden = true; return; }
+  const 結果 = 所有代號.filter((c) => c.startsWith(字) || 個股名稱[c].includes(字)).slice(0, 8);
+  建議.innerHTML = 結果.length
+    ? 結果.map((c) => {
+        const 量 = 量能資料.全部[c];
+        const 漲 = 量 ? `<span class="${色(量[2])}">${號(量[2])}%</span>` : "";
+        return `<button data-code="${c}"><span><b>${個股名稱[c]}</b> <span class="code">${c}</span></span>${漲}</button>`;
+      }).join("")
+    : `<div class="suggest-empty">找不到「${字}」</div>`;
+  建議.hidden = false;
+}
+搜尋框.addEventListener("input", 更新建議);
+搜尋框.addEventListener("focus", 更新建議);
+搜尋框.addEventListener("keydown", (事件) => {
+  if (事件.key === "Enter") {
+    const 第一個 = 建議.querySelector("[data-code]");
+    if (第一個) 第一個.click();
+  }
+  if (事件.key === "Escape") 建議.hidden = true;
+});
+建議.addEventListener("click", () => { 建議.hidden = true; 搜尋框.value = ""; 搜尋框.blur(); });
+document.addEventListener("click", (事件) => {
+  if (!事件.target.closest(".global-search")) 建議.hidden = true;
+});

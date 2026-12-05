@@ -9,7 +9,7 @@ function 百分比(數字) {
 function 量能一列(名次, 股票, 長度, 右邊) {
   const 顏色 = 股票.漲幅 > 0 ? "up" : 股票.漲幅 < 0 ? "down" : "";
   return `
-    <li class="row">
+    <li class="row clickable" data-code="${股票.代號}">
       <span class="rank">${名次}</span>
       <div>
         <span class="name">${股票.名稱}</span><span class="code">${股票.代號}</span>

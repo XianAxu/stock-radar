@@ -16,6 +16,11 @@
         <p class="sub">台股盤後研究</p>
       </div>
     </div>
+    <!-- 全站搜尋：輸入代號或名稱，打開個股總覽 -->
+    <div class="global-search">
+      <input class="search" id="global-search" type="search" placeholder="🔍 搜尋股票代號或名稱" autocomplete="off">
+      <div class="suggest" id="suggest" hidden></div>
+    </div>
     <div class="date">資料日期 <strong id="date">—</strong></div>
   </header>
 
@@ -116,12 +121,12 @@
         <ol class="holders-list" id="holders-list"></ol>
       </article>
       <p class="note" id="holders-note"></p>
-
-      <!-- 點個股後跳出的籌碼分布視窗 -->
-      <dialog class="sector-dialog" id="holders-dialog">
-        <div id="holders-detail"></div>
-      </dialog>
     </div>
+
+    <!-- 個股總覽視窗：整個網站點任何股票都會打開它 -->
+    <dialog class="sector-dialog stock-dialog" id="stock-dialog">
+      <div id="stock-detail"></div>
+    </dialog>
   </main>
 
   <footer>
@@ -137,5 +142,6 @@
   <script src="volume.js"></script>
   <script src="holders.js"></script>
   <script src="sector.js"></script>
+  <script src="stock.js"></script>
 </body>
 </html>

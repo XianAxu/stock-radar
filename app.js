@@ -26,7 +26,7 @@ function 一列(名次, 股票, 最大值) {
   }
 
   return `
-    <li class="row">
+    <li class="row clickable" data-code="${股票.代號}">
       <span class="rank">${名次}</span>
       <div>
         <span class="name">${股票.名稱}</span><span class="code">${股票.代號}</span>

@@ -284,6 +284,105 @@ body:has(dialog[open]) { overflow: hidden; }
   .holder-row { grid-template-columns: 22px 1fr 80px 10px; gap: 8px; }
 }
 
+/* ===== 可以點的股票列 ===== */
+.row.clickable:hover, .stock-table tr.clickable:hover { background: rgba(34, 211, 238, 0.05); }
+
+/* ===== 標題列的全站搜尋 ===== */
+.global-search { position: relative; flex: 1; max-width: 320px; margin-left: auto; }
+.global-search .search { width: 100%; }
+.suggest {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 10;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+.suggest button {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 14px;
+  background: none;
+  border: none;
+  border-top: 1px solid var(--line);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  text-align: left;
+}
+.suggest button:first-child { border-top: none; }
+.suggest button:hover { background: rgba(34, 211, 238, 0.08); }
+.suggest-empty { padding: 12px 14px; color: var(--muted); font-size: 13px; }
+
+/* ===== 個股總覽視窗 ===== */
+.stock-dialog { width: min(620px, calc(100vw - 32px)); }
+.ov-head-right { display: flex; align-items: flex-start; gap: 12px; }
+.ov-price { text-align: right; font-variant-numeric: tabular-nums; }
+.ov-price b { display: block; font-size: 24px; line-height: 1.1; }
+.ov-price span { font-size: 13px; }
+
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.tag {
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+.tag.up { color: var(--buy); border-color: rgba(255, 77, 109, 0.45); background: rgba(255, 77, 109, 0.08); }
+.tag.down { color: var(--sell); border-color: rgba(25, 212, 138, 0.45); background: rgba(25, 212, 138, 0.08); }
+.tag.accent { color: var(--accent); border-color: rgba(34, 211, 238, 0.45); background: rgba(34, 211, 238, 0.08); }
+.tag.neutral { color: #fbbf24; border-color: rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.08); }
+
+.ov-section { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.ov-section h3 { margin: 0 0 10px; font-size: 14px; color: var(--muted); font-weight: 600; }
+.ov-section h3 small { font-weight: 400; margin-left: 6px; }
+
+.ov-cells { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ov-cells div { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.03); }
+.ov-cells span { color: var(--muted); font-size: 11px; }
+.ov-cells b { font-size: 15px; font-variant-numeric: tabular-nums; }
+b.accent { color: var(--accent); }
+
+.ov-inst { display: grid; grid-template-columns: 48px 1fr 96px; align-items: center; gap: 10px; padding: 5px 0; font-size: 13px; }
+.ov-inst b { text-align: right; font-variant-numeric: tabular-nums; }
+.ov-inst.total { border-top: 1px dashed var(--line); margin-top: 4px; padding-top: 9px; font-weight: 600; }
+
+.ov-sector {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
+}
+.ov-sector:hover { border-color: rgba(34, 211, 238, 0.5); }
+.ov-sector b { font-size: 13px; }
+.ov-sector-name { color: var(--text); font-size: 15px; font-weight: 700; margin-right: auto; }
+.ov-sector-name small { display: block; color: var(--muted); font-size: 11px; font-weight: 400; }
+
+.ov-levels { margin-top: 12px; }
+.ov-levels summary { cursor: pointer; color: var(--accent); font-size: 13px; margin-bottom: 10px; }
+
+@media (max-width: 600px) {
+  .global-search { order: 3; max-width: none; flex-basis: 100%; }
+  .ov-sector { flex-wrap: wrap; gap: 6px 12px; }
+  .ov-sector-name { flex-basis: 100%; }
+}
+
 /* 手機上：視窗改成從底部滑出的面板 */
 @media (max-width: 600px) {
   .sector-dialog {
