@@ -18,6 +18,7 @@
    == 14 個股總覽視窗（走勢圖、均線）
    == 15 資料健康檢查
    == 16 分頁：ETF
+   == 17 分頁：我的持股
 
    手機版的調整（@media）放在每一區的最後面，改哪一區就看那一區就好。
    螢幕寬度的分界：1000px（平板）、760px（排行改成上下排）、600px（手機）
@@ -1260,3 +1261,80 @@ b.accent { color: var(--accent); }
 .etf-yield-box small { font-size: 11px; color: var(--muted); }
 /* 配息率不代表漲跌，用藍綠色（不用紅綠） */
 .etf-yield { font-size: 16px; color: var(--accent); }
+
+
+/* == 17 分頁：我的持股（持股.js）====================================== */
+/* 輸入表單：代號｜股數｜成本｜加入，手機上兩兩一排 */
+.hold-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.3fr auto;
+  gap: 10px 12px;
+  align-items: end;
+  margin: 14px 0 16px;
+}
+.hold-form label, .hold-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.hold-form label span { color: var(--muted); font-size: 12px; }
+/* 成本欄上面的「每股均價｜總成本」切換：小小的字，選到的變藍綠色 */
+.hold-cost-modes { display: flex; gap: 4px; }
+.hold-cost-modes button {
+  background: none;
+  border: none;
+  border-bottom: 1px solid transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+  padding: 0 2px;
+  cursor: pointer;
+}
+.hold-cost-modes button + button { margin-left: 4px; }
+.hold-cost-modes button:hover { color: var(--text); }
+.hold-cost-modes button.active { color: var(--accent); border-bottom-color: var(--accent); }
+.hold-form input {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-family: inherit;
+  font-size: 15px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.hold-form input:focus { outline: none; border-color: var(--accent); }
+.hold-form input:disabled { color: var(--muted); }
+.hold-buttons { display: flex; gap: 8px; }
+.hold-submit {
+  background: var(--accent);
+  color: var(--bg);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  padding: 8px 20px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.hold-buttons .ghost-btn { border-radius: 8px; }
+.hold-hint { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--muted); min-height: 1.4em; }
+.hold-hint.ok { color: var(--text); }
+.hold-hint.bad { color: var(--yellow); }
+
+.hold-summary { margin: 0 0 16px; }
+
+/* 卡片右上：損益金額＋報酬率；再右邊是 ✎ ✕ */
+.hold-pl { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hold-pl b { display: block; font-size: 18px; line-height: 1.2; }
+.hold-pl span { font-size: 13px; }
+.hold-tools { display: flex; flex-direction: column; gap: 2px; }
+/* 卡片下排：成本｜現價｜市值｜今日 四格 */
+.hold-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; font-variant-numeric: tabular-nums; }
+.hold-grid small { display: block; color: var(--muted); font-size: 11px; }
+.hold-grid b { font-size: 14px; font-weight: 600; white-space: nowrap; }
+
+@media (max-width: 760px) {
+  .hold-form { grid-template-columns: 1fr 1fr; }
+  .hold-form label:first-child { grid-column: 1 / -1; }
+  .hold-buttons { grid-column: 1 / -1; }
+  .hold-submit { flex: 1; }
+}

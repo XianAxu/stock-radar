@@ -41,6 +41,8 @@
       <button data-section="filter">選股篩選</button>
       <button data-section="etf">ETF</button>
       <button data-section="watch">自選股</button>
+      <!-- 我的持股排最右邊 -->
+      <button data-section="hold">我的持股</button>
     </nav>
 
     <!-- ===== 分頁一：法人籌碼 ===== -->
@@ -255,6 +257,40 @@
       <ol class="watch-list" id="watch-list"></ol>
     </div>
 
+    <!-- ===== 我的持股（持股.js）：輸入股數、成本，用今天收盤價算損益 ===== -->
+    <div id="hold-section" hidden>
+      <!-- 新增／修改持股的表單 -->
+      <form class="board hold-form" id="hold-form" autocomplete="off">
+        <label><span>代號</span><input id="hold-code" placeholder="例如 2330" maxlength="7" required></label>
+        <label><span>股數</span><input id="hold-shares" type="number" inputmode="numeric" min="1" step="1" placeholder="1 張 = 1000" required></label>
+        <!-- 成本可以選填「每股均價」或「總成本」（券商 App 上的投資成本金額，比較準） -->
+        <div class="hold-field">
+          <div class="hold-cost-modes" role="group" aria-label="成本的填法">
+            <button type="button" data-cost-mode="均價">每股均價</button>
+            <button type="button" data-cost-mode="總成本">總成本</button>
+          </div>
+          <input id="hold-cost" type="number" inputmode="decimal" min="0" step="any" aria-label="成本" required>
+        </div>
+        <div class="hold-buttons">
+          <button class="hold-submit" id="hold-submit" type="submit">加入</button>
+          <button class="ghost-btn" id="hold-cancel" type="button" hidden>取消</button>
+        </div>
+        <p class="hold-hint" id="hold-hint"></p>
+      </form>
+      <!-- 總市值、總損益、今日損益（持股.js） -->
+      <section class="board market hold-summary" id="hold-summary" hidden></section>
+      <div class="presets" id="hold-sort">
+        <span class="presets-label">排序</span>
+        <div class="watch-sort-buttons">
+          <button class="ghost-btn" data-sort="損益">損益</button>
+          <button class="ghost-btn" data-sort="報酬率">報酬率</button>
+          <button class="ghost-btn" data-sort="市值">市值</button>
+          <button class="ghost-btn" data-sort="今日">今日損益</button>
+        </div>
+      </div>
+      <ol class="watch-list" id="hold-list"></ol>
+    </div>
+
     <!-- 資料健康檢查的詳情視窗 -->
     <dialog class="sector-dialog health-dialog" id="health-dialog">
       <div id="health-detail"></div>
@@ -305,6 +341,7 @@
   <script src="streak.js"></script>
   <script src="filter.js"></script>
   <script src="watchlist.js"></script>
+  <script src="持股.js"></script>
   <script src="health.js"></script>
 </body>
 </html>

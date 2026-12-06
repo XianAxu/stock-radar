@@ -16,6 +16,7 @@ const 分頁們 = {
   filter: { 區塊: "filter-section", 日期: 量能資料.日期 },
   etf: { 區塊: "etf-section", 日期: ETF資料.日期 },
   watch: { 區塊: "watch-section", 日期: 量能資料.日期 },
+  hold: { 區塊: "hold-section", 日期: 量能資料.日期 },
 };
 
 function 切換分頁(分頁) {

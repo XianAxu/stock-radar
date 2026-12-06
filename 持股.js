@@ -1,0 +1,344 @@
+// 我的持股：輸入買了哪一檔、幾股、平均成本，用今天收盤價算市值和損益
+// 清單存在瀏覽器的 localStorage（跟自選股一樣，只存在這台電腦、這個瀏覽器）
+// 用到 工具.js 的：號、色、逗、號逗；stock.js 的：證券名稱、證券行情、是ETF
+// 這個檔案最上層的名字都用「持股」開頭，避免跟其他檔案撞名
+
+// ===== 1. 讀取、儲存 =====
+// 存的格式：[{ 代號: "2330", 股數: 1000, 成本: 580.5 }, ...]（成本＝每股平均買進價，不含手續費）
+const 持股存檔名 = "我的持股";
+
+// 台股的交易成本（算「賣掉大概實拿多少」用）：
+//   手續費 0.1425%（買、賣都收，最低 20 元；這裡不算券商折扣）
+//   證交稅：股票 0.3%、ETF 0.1%（只有賣的時候收）
+const 持股手續費率 = 0.001425;
+const 持股最低手續費 = 20;
+const 持股稅率 = (代號) => (是ETF(代號) ? 0.001 : 0.003);
+
+const 持股像代號 = (c) => typeof c === "string" && /^\d{4,6}[A-Z]?$/.test(c);
+const 持股合理 = (x) => 持股像代號(x?.代號) && Number.isFinite(x.股數) && x.股數 > 0 && Number.isFinite(x.成本) && x.成本 > 0;
+
+function 持股讀取() {
+  try {
+    const 存的 = JSON.parse(localStorage.getItem(持股存檔名));
+    if (Array.isArray(存的)) return 存的.filter(持股合理).map(({ 代號, 股數, 成本 }) => ({ 代號, 股數, 成本 }));
+  } catch {}
+  return [];
+}
+let 持股清單 = 持股讀取();
+let 持股編輯中 = null;          // 正在改哪一檔（代號）；null＝新增模式
+let 持股目前排序 = "損益";
+
+function 持股儲存() {
+  try { localStorage.setItem(持股存檔名, JSON.stringify(持股清單)); } catch {}
+}
+
+// ===== 2. 計算 =====
+// 一檔的各種數字；今天沒有行情（下市、改代號）就回傳 null 的現價，畫面上另外處理
+function 持股計算({ 代號, 股數, 成本 }) {
+  const 行情 = 證券行情(代號);
+  const 總成本 = 股數 * 成本;
+  if (!行情) return { 代號, 股數, 成本, 總成本, 現價: null };
+  const 市值 = 股數 * 行情.收盤;
+  const 帳面損益 = 市值 - 總成本;
+  // 賣掉的費用：手續費（未滿 20 元收 20 元）＋證交稅，兩個都是「小數無條件捨去」（Math.floor）
+  // 例：華邦電 50 股 × 118 = 5,900 元 → 手續費 8.4 元 → 收 20 元；證交稅 17.7 → 17 元；合計 37 元
+  //    加 0.000001 是因為電腦算小數會有一點點誤差（例如 20 可能算成 19.9999999），捨去前先補回來
+  const 捨去 = (n) => Math.floor(n + 1e-6);
+  const 賣出費用 = Math.max(持股最低手續費, 捨去(市值 * 持股手續費率)) + 捨去(市值 * 持股稅率(代號));
+  // 損益＝扣掉賣出費用後的「預估損益」，跟券商 App（例如元大）顯示的算法一樣
+  const 損益 = 帳面損益 - 賣出費用;
+  return {
+    代號, 股數, 成本, 總成本, 市值, 損益, 帳面損益,
+    現價: 行情.收盤,
+    漲幅: 行情.漲幅,
+    報酬率: (損益 / 總成本) * 100,
+    今日損益: 股數 * 行情.漲跌,
+    賣出費用,
+  };
+}
+
+// 股數顯示：剛好整張就寫「2 張」，有零股就寫「1,500 股」
+const 持股股數字 = (股數) => (股數 % 1000 === 0 ? `${逗(股數 / 1000)} 張` : `${逗(股數)} 股`);
+// 金額：四捨五入到元、加千分位
+const 持股元 = (n) => 逗(Math.round(n));
+const 持股號元 = (n) => 號逗(Math.round(n));
+// 成本價最多顯示兩位小數（580 → "580"、580.5 → "580.5"）
+const 持股價 = (n) => n.toLocaleString("zh-TW", { maximumFractionDigits: 2 });
+
+// ===== 3. 畫面 =====
+// 上面的總覽：四張小卡（總市值、總損益、今日損益、賣掉實拿）
+function 持股畫總覽(算好的) {
+  const 區 = document.getElementById("hold-summary");
+  const 有價 = 算好的.filter((x) => x.現價 != null);
+  if (!有價.length) { 區.hidden = true; return; }
+  const 加總 = (欄) => 有價.reduce((s, x) => s + x[欄], 0);
+  const 市值 = 加總("市值"), 成本 = 加總("總成本"), 損益 = 加總("損益"), 今日 = 加總("今日損益"), 費用 = 加總("賣出費用");
+  const 報酬率 = (損益 / 成本) * 100;
+  const 昨天市值 = 市值 - 今日;
+  const 今日率 = 昨天市值 > 0 ? (今日 / 昨天市值) * 100 : 0;
+  const 卡 = (標題, 主, 副, 數值) => `
+    <div class="market-card ${數值 > 0 ? "market-up" : 數值 < 0 ? "market-down" : ""}">
+      <div class="label">${標題}</div>
+      <div class="market-main">${主}</div>
+      <div class="market-sub">${副}</div>
+    </div>`;
+  區.innerHTML = `
+    <div class="board-head">
+      <h2>持股總覽</h2>
+      <span class="market-date">收盤價 ${量能資料.日期}</span>
+    </div>
+    <div class="market-cards">
+      ${卡("總市值", `<b>${持股元(市值)}</b>`, `<span class="market-item">成本 ${持股元(成本)}</span><span class="market-item">${有價.length} 檔</span>`, 0)}
+      ${卡("預估損益", `<b class="${色(損益)}">${持股號元(損益)}</b>`, `<span class="market-item">報酬率 <b class="${色(報酬率)}">${號(報酬率)}%</b></span><span class="market-item">未扣費 ${持股號元(損益 + 費用)}</span>`, 損益)}
+      ${卡("今日損益", `<b class="${色(今日)}">${持股號元(今日)}</b>`, `<span class="market-item">今天 <b class="${色(今日率)}">${號(今日率)}%</b></span>`, 今日)}
+      ${卡("全部賣掉約實拿", `<b>${持股元(市值 - 費用)}</b>`, `<span class="market-item">賣出費用約 ${持股元(費用)}</span>`, 0)}
+    </div>
+    <p class="ov-hint">「預估損益」跟券商 App 一樣，已扣掉賣出手續費 0.1425%（最低 20 元）和證交稅（股票 0.3%、ETF 0.1%），沒算券商折扣。成本請填券商 App 上的「成本均價」，它已經含買進手續費。</p>`;
+  區.hidden = false;
+}
+
+// 一檔一張卡片：左邊色帶跟著「損益」變色（不是今天漲跌）
+function 持股卡片(x, 總市值) {
+  const 名稱 = 證券名稱(x.代號) || x.代號;
+  const 按鈕們 = `
+    <div class="hold-tools">
+      <button class="watch-remove" data-hold-edit="${x.代號}" aria-label="修改" title="修改">✎</button>
+      <button class="watch-remove" data-hold-remove="${x.代號}" aria-label="刪除" title="刪除">✕</button>
+    </div>`;
+  if (x.現價 == null) {
+    return `
+      <li class="watch-card hold-card">
+        <div class="watch-top"><div><span class="name">${名稱}</span><span class="code">${x.代號}</span></div>${按鈕們}</div>
+        <div class="detail">今天沒有這檔的收盤價（可能下市或改代號）。持有 ${持股股數字(x.股數)}，成本 ${持股價(x.成本)}</div>
+      </li>`;
+  }
+  const 比重 = 總市值 > 0 ? (x.市值 / 總市值) * 100 : 0;
+  return `
+    <li class="watch-card hold-card clickable watch-${色(x.損益) || "flat"}" data-code="${x.代號}">
+      <div class="watch-top">
+        <div>
+          <span class="name">${名稱}</span><span class="code">${x.代號}</span>
+          <div class="detail">${持股股數字(x.股數)}・比重 ${比重.toFixed(1)}%</div>
+        </div>
+        <div class="hold-pl">
+          <b class="${色(x.損益)}">${持股號元(x.損益)}</b>
+          <span class="${色(x.報酬率)}">${號(x.報酬率)}%</span>
+        </div>
+        ${按鈕們}
+      </div>
+      <div class="hold-grid">
+        <div><small>成本</small><b>${持股價(x.成本)}</b></div>
+        <div><small>現價</small><b class="${色(x.漲幅)}">${持股價(x.現價)}</b></div>
+        <div><small>市值</small><b>${持股元(x.市值)}</b></div>
+        <div><small>今日</small><b class="${色(x.今日損益)}">${持股號元(x.今日損益)}</b></div>
+      </div>
+    </li>`;
+}
+
+const 持股排序們 = {
+  損益: (x) => x.損益,
+  報酬率: (x) => x.報酬率,
+  市值: (x) => x.市值,
+  今日: (x) => x.今日損益,
+};
+
+function 持股畫() {
+  const 算好的 = 持股清單.map(持股計算);
+  持股畫總覽(算好的);
+
+  // 大分頁按鈕上顯示檔數
+  const 分頁按鈕 = document.querySelector('#sections [data-section="hold"]');
+  if (分頁按鈕) 分頁按鈕.textContent = 持股清單.length ? `我的持股 (${持股清單.length})` : "我的持股";
+
+  document.getElementById("hold-sort").hidden = 持股清單.length < 2;
+  document.querySelectorAll("#hold-sort button").forEach((按鈕) => {
+    按鈕.classList.toggle("active", 按鈕.dataset.sort === 持股目前排序);
+  });
+
+  const 清單 = document.getElementById("hold-list");
+  if (!持股清單.length) {
+    清單.innerHTML = `
+      <li class="watch-empty">
+        <b>還沒有持股</b>
+        <p>在上面輸入股票代號、股數和成本（每股均價或總成本都可以），按「加入」就會用今天的收盤價幫你算損益。</p>
+        <p class="detail">資料只存在這個瀏覽器裡，換電腦或清除瀏覽資料就會不見。</p>
+      </li>`;
+    return;
+  }
+  const 總市值 = 算好的.reduce((s, x) => s + (x.市值 || 0), 0);
+  const 取值 = 持股排序們[持股目前排序];
+  // 沒有行情的排最後
+  const 順序 = [...算好的].sort((a, b) => {
+    if (a.現價 == null) return 1;
+    if (b.現價 == null) return -1;
+    return 取值(b) - 取值(a);
+  });
+  清單.innerHTML = 順序.map((x) => 持股卡片(x, 總市值)).join("");
+}
+
+// ===== 4. 輸入表單 =====
+const 持股表單 = document.getElementById("hold-form");
+const 持股代號框 = document.getElementById("hold-code");
+const 持股股數框 = document.getElementById("hold-shares");
+const 持股成本框 = document.getElementById("hold-cost");
+const 持股提示 = document.getElementById("hold-hint");
+const 持股送出鈕 = document.getElementById("hold-submit");
+const 持股取消鈕 = document.getElementById("hold-cancel");
+
+// 成本的填法：「均價」＝每股平均成本、「總成本」＝這一檔一共花了多少（券商 App 上的「投資成本」）
+// 不管怎麼填，存起來都是「每股成本」（不四捨五入），總成本 ÷ 股數 算出來的小數全部留著，才不會有誤差
+// 選哪一種記在 localStorage，下次打開還是同一種
+const 持股填法存檔名 = "持股成本填法";
+let 持股填法 = localStorage.getItem(持股填法存檔名) === "總成本" ? "總成本" : "均價";
+let 持股編輯填的 = null;   // 修改時，成本欄一開始填的字（沒動過就沿用原本精確的成本）
+
+function 持股畫填法() {
+  document.querySelectorAll("[data-cost-mode]").forEach((按鈕) => {
+    const 選到 = 按鈕.dataset.costMode === 持股填法;
+    按鈕.classList.toggle("active", 選到);
+    按鈕.setAttribute("aria-pressed", 選到);
+  });
+  持股成本框.placeholder = 持股填法 === "均價" ? "例如 580.5" : "例如 20457";
+}
+
+// 把一筆持股的成本，照目前的填法填進成本欄（修改時用）
+function 持股填成本(x) {
+  持股成本框.value = 持股填法 === "均價"
+    ? String(Math.round(x.成本 * 10000) / 10000)     // 均價最多顯示 4 位小數
+    : String(Math.round(x.股數 * x.成本));           // 總成本到元
+  持股編輯填的 = 持股成本框.value;
+}
+
+document.querySelectorAll("[data-cost-mode]").forEach((按鈕) => {
+  按鈕.onclick = () => {
+    const 新填法 = 按鈕.dataset.costMode;
+    if (新填法 === 持股填法) return;
+    const 舊值 = Number(持股成本框.value);
+    const 股數 = Number(持股股數框.value);
+    const 原本 = 持股編輯中 && 持股清單.find((x) => x.代號 === 持股編輯中);
+    const 沒動過 = 原本 && 持股成本框.value === 持股編輯填的;
+    持股填法 = 新填法;
+    try { localStorage.setItem(持股填法存檔名, 持股填法); } catch {}
+    持股畫填法();
+    // 已經填了數字：幫忙換算成另一種填法，不用重打
+    if (沒動過) 持股填成本(原本);
+    else if (舊值 > 0 && 股數 > 0) {
+      持股成本框.value = 持股填法 === "總成本"
+        ? String(Math.round(舊值 * 股數))
+        : String(Math.round((舊值 / 股數) * 10000) / 10000);
+    }
+    持股更新提示();
+  };
+});
+
+// 代號框打字時，下面即時顯示股票名稱和今天收盤價，打錯馬上看得出來
+function 持股更新提示() {
+  const 代號 = 持股代號框.value.trim().toUpperCase();
+  if (!代號) { 持股提示.textContent = "1 張 = 1,000 股；零股直接輸入股數，例如 150"; 持股提示.className = "hold-hint"; return; }
+  const 名稱 = 證券名稱(代號);
+  const 行情 = 證券行情(代號);
+  if (名稱) {
+    const 已有 = 持股清單.find((x) => x.代號 === 代號);
+    const 補充 = 已有 && 持股編輯中 !== 代號 ? `（已持有 ${持股股數字(已有.股數)}，加入會合併、重算平均成本）` : "";
+    // 填總成本時，順便顯示換算出來的每股均價，方便跟券商 App 對照
+    const 股數 = Number(持股股數框.value), 成本值 = Number(持股成本框.value);
+    const 換算 = 持股填法 === "總成本" && 股數 > 0 && 成本值 > 0
+      ? `　每股均價 ${(成本值 / 股數).toLocaleString("zh-TW", { maximumFractionDigits: 4 })}` : "";
+    持股提示.textContent = `${名稱}${行情 ? `　今天收盤 ${持股價(行情.收盤)}` : ""}${換算}${補充}`;
+    持股提示.className = "hold-hint ok";
+  } else {
+    持股提示.textContent = "找不到這個代號（只支援上市、上櫃的股票和 ETF）";
+    持股提示.className = "hold-hint bad";
+  }
+}
+
+function 持股清空表單() {
+  持股編輯中 = null;
+  持股編輯填的 = null;
+  持股表單.reset();
+  持股代號框.disabled = false;
+  持股送出鈕.textContent = "加入";
+  持股取消鈕.hidden = true;
+  持股更新提示();
+}
+
+持股代號框.addEventListener("input", 持股更新提示);
+持股股數框.addEventListener("input", 持股更新提示);
+持股成本框.addEventListener("input", 持股更新提示);
+
+持股表單.addEventListener("submit", (事件) => {
+  事件.preventDefault();   // 不要讓瀏覽器真的送出表單（會重新整理頁面）
+  const 代號 = 持股代號框.value.trim().toUpperCase();
+  const 股數 = Math.round(Number(持股股數框.value));
+  const 填的 = Number(持股成本框.value);
+  if (!證券名稱(代號)) { 持股更新提示(); 持股代號框.focus(); return; }
+  if (!(股數 > 0)) { alert("股數要大於 0"); 持股股數框.focus(); return; }
+  if (!(填的 > 0)) { alert("成本要大於 0"); 持股成本框.focus(); return; }
+
+  const 已有 = 持股清單.find((x) => x.代號 === 代號);
+  // 換算成「每股成本」：填總成本就除以股數（小數全部留著）
+  let 成本 = 持股填法 === "均價" ? 填的 : 填的 / 股數;
+  // 修改時成本欄沒動過：沿用原本精確的數字（畫面上顯示的是四捨五入過的）
+  if (持股編輯中 && 持股成本框.value === 持股編輯填的) {
+    成本 = 持股填法 === "均價" ? 已有.成本 : (已有.股數 * 已有.成本) / 股數;
+  }
+  if (持股編輯中) {
+    // 修改：直接換成新的數字
+    Object.assign(已有, { 股數, 成本 });
+  } else if (已有) {
+    // 同一檔又買：合併，平均成本＝(舊的總成本＋新的總成本) ÷ 總股數
+    const 總股數 = 已有.股數 + 股數;
+    已有.成本 = (已有.股數 * 已有.成本 + 股數 * 成本) / 總股數;
+    已有.股數 = 總股數;
+  } else {
+    持股清單.push({ 代號, 股數, 成本 });
+  }
+  持股儲存();
+  持股清空表單();
+  持股畫();
+});
+
+持股取消鈕.addEventListener("click", 持股清空表單);
+
+// 卡片上的 ✎、✕：不要打開個股總覽（stopPropagation，跟自選股的 ✕ 一樣）
+document.getElementById("hold-list").addEventListener("click", (事件) => {
+  const 改 = 事件.target.closest("[data-hold-edit]");
+  const 刪 = 事件.target.closest("[data-hold-remove]");
+  if (!改 && !刪) return;
+  事件.stopPropagation();
+  if (改) {
+    const x = 持股清單.find((y) => y.代號 === 改.dataset.holdEdit);
+    持股編輯中 = x.代號;
+    持股代號框.value = x.代號;
+    持股代號框.disabled = true;     // 改的時候代號不能換，要換就刪掉重加
+    持股股數框.value = x.股數;
+    持股填成本(x);
+    持股送出鈕.textContent = "更新";
+    持股取消鈕.hidden = false;
+    持股更新提示();
+    持股表單.scrollIntoView({ behavior: "smooth", block: "center" });
+    持股股數框.focus({ preventScroll: true });
+    return;
+  }
+  const 代號 = 刪.dataset.holdRemove;
+  if (!confirm(`確定刪除 ${證券名稱(代號) || 代號} 的持股紀錄？`)) return;
+  持股清單 = 持股清單.filter((x) => x.代號 !== 代號);
+  if (持股編輯中 === 代號) 持股清空表單();
+  持股儲存();
+  持股畫();
+});
+
+document.querySelectorAll("#hold-sort button").forEach((按鈕) => {
+  按鈕.onclick = () => { 持股目前排序 = 按鈕.dataset.sort; 持股畫(); };
+});
+
+// 在別的瀏覽器分頁改了持股，這裡也跟著更新
+window.addEventListener("storage", (事件) => {
+  if (事件.key !== 持股存檔名) return;
+  持股清單 = 持股讀取();
+  持股畫();
+});
+
+持股畫填法();
+持股更新提示();
+持股畫();
