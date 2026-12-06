@@ -34,6 +34,7 @@
     <!-- 切換大分頁：法人籌碼／強弱勢量能 -->
     <nav class="sections" id="sections">
       <button data-section="chips">法人籌碼</button>
+      <button data-section="week">本週回顧</button>
       <button data-section="volume">強弱勢量能</button>
       <button data-section="sector">族群輪動</button>
       <button data-section="holders">大戶持股</button>
@@ -76,6 +77,29 @@
         </article>
       </section>
       <p class="note" id="streak-note"></p>
+    </div>
+
+    <!-- ===== 本週回顧（week.js）：這週市場、族群、個股、法人的整理 ===== -->
+    <div id="week-section" hidden>
+      <!-- 一句話＋四張卡片 -->
+      <section class="board market" id="week-summary"></section>
+
+      <!-- 族群：最強、最弱各 4 個，其他點「看全部」 -->
+      <article class="board week-sectors" id="week-sectors"></article>
+
+      <!-- 個股排行：漲跌幅／外資／投信 切換，按鈕由 week.js 產生 -->
+      <nav class="tabs" id="week-tabs"></nav>
+      <section class="boards">
+        <article class="board buy">
+          <h2 id="week-top-title"></h2>
+          <ol id="week-top"></ol>
+        </article>
+        <article class="board sell">
+          <h2 id="week-bottom-title"></h2>
+          <ol id="week-bottom"></ol>
+        </article>
+      </section>
+      <p class="note" id="week-note"></p>
     </div>
 
     <!-- ===== 分頁二：強弱勢量能 ===== -->
@@ -215,6 +239,7 @@
   <script src="data-margin.js"></script>
   <script src="data-ma.js"></script>
   <script src="data-holidays.js"></script>
+  <script src="data-week.js"></script>
   <script src="app.js"></script>
   <script src="volume.js"></script>
   <script src="holders.js"></script>
@@ -222,6 +247,7 @@
   <script src="chart.js"></script>
   <script src="stock.js"></script>
   <script src="market.js"></script>
+  <script src="week.js"></script>
   <script src="streak.js"></script>
   <script src="filter.js"></script>
   <script src="watchlist.js"></script>

@@ -225,6 +225,7 @@ Object.keys(排序方式).forEach((名稱) => {
 // ===== 大分頁切換：法人籌碼／強弱勢量能／族群輪動 =====
 const 分頁們 = {
   chips: { 區塊: "chips-section", 日期: 雷達資料.日期 },
+  week: { 區塊: "week-section", 日期: 週資料.日期 },
   volume: { 區塊: "volume-section", 日期: 量能資料.日期 },
   sector: { 區塊: "sector-section", 日期: 族群資料.日期 },
   holders: { 區塊: "holders-section", 日期: 大戶資料.日期 },

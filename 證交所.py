@@ -313,6 +313,18 @@ def 抓休市日(年):
     return sorted(列[0] for 列 in 資料.get("data", []) if "交易日" not in 列[1] and 列[0].startswith(str(年)))
 
 
+def 本週範圍(日期們):
+    """從一串由舊到新的交易日（date）找出「本週」：
+    本週們 = 跟最新一天同一週（週一到週五）的交易日
+    基準日 = 本週第一天的前一個交易日（上週最後一天），本週漲跌都跟它的收盤比；找不到就是 None
+    例如最新一天是週四：本週們 = [週一, 週二, 週三, 週四]，基準日 = 上週五"""
+    最新 = 日期們[-1]
+    週一 = 最新 - timedelta(days=最新.weekday())
+    本週們 = [d for d in 日期們 if d >= 週一]
+    之前 = [d for d in 日期們 if d < 週一]
+    return (之前[-1] if 之前 else None), 本週們
+
+
 def 存成網頁資料(檔名, 變數名稱, 資料, 精簡=False):
     """把資料存成網頁可以直接讀的 .js 檔；資料量大時用 精簡=True，不換行、檔案比較小"""
     # newline="\n"：不管在 Windows 還是 GitHub 的 Linux 主機上執行，換行符號都一樣
