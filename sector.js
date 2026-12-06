@@ -15,7 +15,7 @@ let 目前排序 = "今日漲跌";
 // 數字越大顏色越明顯：正的偏紅、負的偏綠，跟台股紅漲綠跌一樣
 function 色帶樣式(值, 最大值) {
   const 強度 = Math.min(1, Math.abs(值) / 最大值);
-  const rgb = 值 > 0 ? "255, 77, 109" : 值 < 0 ? "25, 212, 138" : "125, 138, 165";
+  const rgb = 值 > 0 ? "var(--buy-rgb)" : 值 < 0 ? "var(--sell-rgb)" : "var(--muted-rgb)";   // 顏色定義在 style.css 最上面
   const 色帶 = `rgba(${rgb}, ${(0.35 + 強度 * 0.65).toFixed(2)})`;
   const 染色 = `rgba(${rgb}, ${(0.04 + 強度 * 0.16).toFixed(2)})`;
   return `border-left-color:${色帶}; background-image:linear-gradient(90deg, ${染色}, transparent 75%)`;

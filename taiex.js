@@ -79,8 +79,8 @@ function 大盤畫() {
     <svg class="chart taiex-chart" viewBox="0 0 ${尺.寬} ${尺.高}" role="img" aria-label="${大盤指數們[大盤目前指數]}近 ${天數} 個交易日走勢">
       <defs>
         <linearGradient id="taiex-fill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#22d3ee" stop-opacity="0.22"/>
-          <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+          <stop offset="0" style="stop-color: var(--accent)" stop-opacity="0.22"/>
+          <stop offset="1" style="stop-color: var(--accent)" stop-opacity="0"/>
         </linearGradient>
       </defs>
       <line class="chart-grid" x1="0" x2="${圖寬}" y1="${Y(最高)}" y2="${Y(最高)}"/>

@@ -227,8 +227,8 @@ function 走勢畫圖(代號) {
     <svg class="chart" viewBox="0 0 ${尺.寬} ${尺.高}" role="img" aria-label="近 ${天數} 日收盤價與${下方名}">
       <defs>
         <linearGradient id="chart-fill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#22d3ee" stop-opacity="0.22"/>
-          <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+          <stop offset="0" style="stop-color: var(--accent)" stop-opacity="0.22"/>
+          <stop offset="1" style="stop-color: var(--accent)" stop-opacity="0"/>
         </linearGradient>
       </defs>
       <line class="chart-grid" x1="0" x2="${圖寬}" y1="${價Y(最高)}" y2="${價Y(最高)}"/>
