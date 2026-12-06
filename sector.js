@@ -1,4 +1,4 @@
-// 把 data-sector.js 裡的「族群資料」畫成色塊，並處理所有大分頁的切換
+// 把 data-sector.js 裡的「族群資料」畫成色塊
 
 // 三種排序方式：用哪個欄位排、顯示成什麼樣子
 const 排序方式 = {
@@ -217,29 +217,3 @@ Object.keys(排序方式).forEach((名稱) => {
   document.getElementById("sector-tabs").appendChild(按鈕);
 });
 畫族群();
-
-// ===== 大分頁切換：法人籌碼／強弱勢量能／族群輪動 =====
-const 分頁們 = {
-  chips: { 區塊: "chips-section", 日期: 雷達資料.日期 },
-  week: { 區塊: "week-section", 日期: 週資料.日期 },
-  volume: { 區塊: "volume-section", 日期: 量能資料.日期 },
-  sector: { 區塊: "sector-section", 日期: 族群資料.日期 },
-  holders: { 區塊: "holders-section", 日期: 大戶資料.日期 },
-  filter: { 區塊: "filter-section", 日期: 量能資料.日期 },
-  watch: { 區塊: "watch-section", 日期: 量能資料.日期 },
-};
-
-function 切換分頁(分頁) {
-  for (const [名稱, 設定] of Object.entries(分頁們)) {
-    document.getElementById(設定.區塊).hidden = 名稱 !== 分頁;
-  }
-  document.getElementById("date").textContent = 分頁們[分頁].日期;
-  document.querySelectorAll("#sections button").forEach((按鈕) => {
-    按鈕.classList.toggle("active", 按鈕.dataset.section === 分頁);
-  });
-}
-
-document.querySelectorAll("#sections button").forEach((按鈕) => {
-  按鈕.onclick = () => 切換分頁(按鈕.dataset.section);
-});
-切換分頁("chips");

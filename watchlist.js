@@ -281,7 +281,7 @@ function 自選迷你圖(代號) {
     <span class="spark-label ${色(漲跌)}">${說明.replace("近 ", "").replace(" 日 ", "日 ")}</span>`;
 }
 
-// 切到自選股分頁時才畫迷你圖（sector.js 用 onclick 切換分頁，會比這裡先執行，所以這時分頁已經顯示了）
+// 切到自選股分頁時才畫迷你圖（分頁.js 比這裡先掛上點擊事件，會先執行，所以這時分頁已經顯示了）
 document.querySelector('#sections [data-section="watch"]').addEventListener("click", 自選畫迷你);
 
 // 卡片上的 ✕：移除後不要打開總覽
