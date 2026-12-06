@@ -424,6 +424,105 @@ def 抓除權息(要=是個股):
     return 抓上市除權息(要) + 抓上櫃除權息(要)
 
 
+# ===== 地雷名單：全額交割股、處置股、注意股 =====
+# 這幾份名單常常有一邊剛好是空的（例如上櫃今天沒有處置股），所以跟除權息一樣，不用 合併 的「上櫃沒有就報錯」
+# 網址打不通會直接報錯（地雷名單.py 在排程裡設 continue-on-error，舊的名單會留著，健康檢查會亮燈）
+
+def 西元日期(文字):
+    """把民國日期換成 "2026-12-04"：支援 "115/12/04" 和 "1151204" 兩種寫法"""
+    數字們 = re.findall(r"\d+", 文字)
+    if len(數字們) == 3:
+        年, 月, 日 = (int(x) for x in 數字們)
+    else:
+        文字 = 數字們[0]
+        年, 月, 日 = int(文字[:-4]), int(文字[-4:-2]), int(文字[-2:])
+    return f"{年 + 1911:04d}-{月:02d}-{日:02d}"
+
+
+def 抓全額交割():
+    """全額交割股（交易所的正式名稱是「變更交易方法」）：公司財務出狀況，買之前要先把錢交給券商
+    回傳 {代號: {"分盤": 是否也是分盤交易}}；分盤交易＝不是隨時撮合，而是每隔一段時間才撮合一次"""
+    結果 = {}
+    # 上市：證交所 OpenAPI「集中市場證券變更交易」，PeriodicCallAuctionTrading 是 "**" 代表分盤交易
+    for c in 要資料("https://openapi.twse.com.tw/v1/exchangeReport/TWT85U"):
+        代號 = c["Code"].strip()
+        if 是個股(代號):
+            結果[代號] = {"分盤": "*" in c.get("PeriodicCallAuctionTrading", "")}
+    # 上櫃：櫃買 OpenAPI「變更交易、分盤交易、管理股票與停止交易」，AlteredTrading 是 "Ｙ"（全形）才是變更交易
+    #   這份表也有只是「停止交易」的公司（不算全額交割），所以要看欄位
+    for c in 要資料("https://www.tpex.org.tw/openapi/v1/tpex_cmode"):
+        代號 = c["SecuritiesCompanyCode"].strip()
+        if 是個股(代號) and c.get("AlteredTrading", "").strip():
+            結果[代號] = {"分盤": bool(c.get("PeriodicTrading", "").strip())}
+    return 結果
+
+
+# 處置內容裡「約每二分鐘撮合一次」「約每2分鐘撮合一次」：抓出幾分鐘（國字、半形、全形數字都可能）
+國字數字 = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10, "二十": 20, "二十五": 25}
+
+def 撮合分鐘(內容):
+    找到 = re.search(r"每\s*([0-9０-９一二三四五六七八九十]+)\s*分鐘", 內容 or "")
+    if not 找到:
+        return None
+    文字 = 找到.group(1).translate(str.maketrans("０１２３４５６７８９", "0123456789"))
+    return int(文字) if 文字.isdigit() else 國字數字.get(文字)
+
+
+def 抓處置股():
+    """處置股：漲跌或成交量太異常，被交易所「管制」：改成每隔幾分鐘才撮合一次，買賣可能要先付錢或先交股票
+    回傳 {代號: {"起", "迄", "原因", "次", "分鐘"}}：起迄是 "2026-12-04"；次＝第幾次處置（上櫃沒寫就是 ""）
+    名單上會有「已經公布、明天才開始」的處置；同一檔有兩筆時留比較晚結束的那一筆"""
+    結果 = {}
+    def 加(代號, 一筆):
+        if 是個股(代號) and (代號 not in 結果 or 一筆["迄"] > 結果[代號]["迄"]):
+            結果[代號] = 一筆
+    # 上市：DispositionPeriod "115/12/04～115/12/10"、DispositionMeasures "第一次處置"
+    for c in 要資料("https://openapi.twse.com.tw/v1/announcement/punish"):
+        起, 迄 = re.split(r"[～~]", c["DispositionPeriod"])
+        加(c["Code"].strip(), {"起": 西元日期(起), "迄": 西元日期(迄), "原因": c["ReasonsOfDisposition"].strip(),
+                               "次": c.get("DispositionMeasures", "").strip(), "分鐘": 撮合分鐘(c.get("Detail"))})
+    # 上櫃：DispositionPeriod "1151204~1151210"；也有轉換公司債（5 碼代號），是個股 會擋掉
+    for c in 要資料("https://www.tpex.org.tw/openapi/v1/tpex_disposal_information"):
+        起, 迄 = re.split(r"[～~]", c["DispositionPeriod"])
+        加(c["SecuritiesCompanyCode"].strip(), {"起": 西元日期(起), "迄": 西元日期(迄), "原因": c["DispositionReasons"].strip(),
+                                                 "次": "", "分鐘": 撮合分鐘(c.get("DisposalCondition"))})
+    return 結果
+
+
+def 注意原因(文字):
+    """注意股的原因很長（好幾款條件串在一起），只留第一個條件的白話部分，例如「最近六個營業日累積收盤價漲幅達41.35%」"""
+    文字 = re.sub(r"<[^>]*>", "", 文字)                 # 有些夾了 <font color=...> 這種 HTML 標籤
+    文字 = re.split(r"[（(﹝]第|[。，、；]|且", 文字.strip())[0]   # 只留第一個條件
+    文字 = 文字.replace("(含當日)", "").replace("(自當日之前一個營業日起)", "").strip()
+    return 文字[:50] + "…" if len(文字) > 50 else 文字
+
+
+def 抓注意股():
+    """注意股：漲跌、成交量、週轉率或本益比異常，被交易所點名提醒（連續被點名幾次就會變成處置股）
+    回傳 (日期, {代號: 原因})；日期是 "2026-12-04"
+    櫃買的 OpenAPI 只給最新一天，所以先問櫃買、拿它的日期，再用同一天去問證交所，兩邊才會是同一天的資料"""
+    櫃買 = 要資料("https://www.tpex.org.tw/openapi/v1/tpex_trading_warning_information")
+    日期們 = sorted({c["Date"].strip() for c in 櫃買 if c.get("Date", "").strip()})
+    if not 日期們:
+        return None, {}
+    日期 = 西元日期(日期們[-1])
+    結果 = {}
+    for c in 櫃買:
+        代號 = c["SecuritiesCompanyCode"].strip()
+        if 是個股(代號) and 西元日期(c["Date"]) == 日期:
+            結果[代號] = 注意原因(c["TradingInformation"])
+    # 上市：OpenAPI 只有「當日」（收盤前是空的），所以用網頁版、指定日期
+    資料 = 要資料(f"https://www.twse.com.tw/rwd/zh/announcement/notice?response=json&querytype=1"
+                  f"&startDate={日期.replace('-', '')}&endDate={日期.replace('-', '')}")
+    if 資料.get("stat") == "OK":
+        欄 = {名稱: i for i, 名稱 in enumerate(資料["fields"])}
+        for 列 in 資料.get("data", []):
+            代號 = str(列[欄["證券代號"]]).strip()
+            if 是個股(代號):
+                結果[代號] = 注意原因(列[欄["注意交易資訊"]])
+    return 日期, 結果
+
+
 # ===== 公司基本資料 =====
 def 抓公司資料():
     """上市＋上櫃公司的名稱、產業代碼、發行股數

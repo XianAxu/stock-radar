@@ -211,7 +211,7 @@
         <!-- 排雷開關（排雷.js 的警訊）：預設打開，任何條件的結果都先排掉有嚴重警訊的股票 -->
         <label class="mine-toggle">
           <input type="checkbox" id="filter-mine">
-          <span>排除有嚴重警訊的股票<small>（近四季虧損、成交量太少、營收大衰退）</small></span>
+          <span>排除有嚴重警訊的股票<small>（全額交割、處置股、近四季虧損、成交量太少、營收大衰退）</small></span>
         </label>
         <div id="filter-rules"></div>
         <div class="filter-actions">
@@ -326,6 +326,7 @@
   <script src="data-revenue.js"></script>
   <script src="data-dividend.js"></script>
   <script src="data-etf.js"></script>
+  <script src="data-risk.js"></script>
   <!-- 全站共用的小工具，要排在所有程式前面 -->
   <script src="工具.js"></script>
   <!-- 大分頁切換，要排在其他程式前面（原因寫在 分頁.js 最上面） -->
