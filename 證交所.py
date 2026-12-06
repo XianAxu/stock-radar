@@ -5,6 +5,7 @@
 #   抓上櫃XX(day)：櫃買中心的資料，整理成跟上市「一模一樣的格式」
 #   抓XX(day)    ：把上市、上櫃合併起來；其他程式都用這個，就自動包含上櫃股票
 import json
+import os
 import time
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -81,8 +82,13 @@ def 抓上市行情(day):
             continue
 
         # 漲跌欄長得像 <p style= color:red>+</p>，看裡面是 + 還是 - 決定正負
+        # 「X」是「不比價」（例如減資後恢復交易），證交所的價差會寫 0，但股價其實有變
+        #   先放 None，等一下由 抓行情 用前一天的收盤價補算（見 補漲跌）
         符號欄 = 列[欄["漲跌(+/-)"]]
-        漲跌 = 價差 if "+" in 符號欄 else -價差 if "-" in 符號欄 else 0
+        if "X" in 符號欄:
+            漲跌 = None
+        else:
+            漲跌 = 價差 if "+" in 符號欄 else -價差 if "-" in 符號欄 else 0
         行情[代號] = 整理一檔(代號, 列[欄["證券名稱"]], 收盤, 漲跌, 列[欄["成交股數"]], 列[欄["成交金額"]], "上市")
     return 行情
 
@@ -100,31 +106,68 @@ def 抓上櫃行情(day):
         收盤 = 轉數字(列[欄["收盤"]])
         if not 是個股(代號) or 收盤 is None:
             continue
-        # 櫃買的漲跌欄本身就帶正負號，例如 "-0.10 "；除權息那天可能是文字，就當 0
-        漲跌 = 轉數字(列[欄["漲跌"]]) or 0
+        # 櫃買的漲跌欄本身就帶正負號，例如 "-0.10 "
+        # 除權息那天會寫「除息」這種文字，轉不成數字 → None，等一下由 抓行情 用前一天的收盤價補算
+        漲跌 = 轉數字(列[欄["漲跌"]])
         行情[代號] = 整理一檔(代號, 列[欄["名稱"]], 收盤, 漲跌, 列[欄["成交股數"]], 列[欄["成交金額(元)"]], "上櫃")
     return 行情
 
 
-def 整理一檔(代號, 名稱, 收盤, 漲跌, 股數文字, 金額文字, 市場):
-    """上市、上櫃共用：把一檔股票整理成固定的樣子"""
+def 算漲幅(收盤, 漲跌):
     昨收 = 收盤 - 漲跌
+    return round(漲跌 / 昨收 * 100, 2) if 昨收 > 0 else 0
+
+
+def 整理一檔(代號, 名稱, 收盤, 漲跌, 股數文字, 金額文字, 市場):
+    """上市、上櫃共用：把一檔股票整理成固定的樣子
+    漲跌是 None 代表交易所沒給（不比價、除權息），漲跌、漲幅先放 None，由 補漲跌 補上"""
     return {
         "代號": 代號,
         "名稱": 名稱.strip(),
         "收盤": 收盤,
-        "漲跌": round(漲跌, 2),
-        "漲幅": round(漲跌 / 昨收 * 100, 2) if 昨收 > 0 else 0,
+        "漲跌": None if 漲跌 is None else round(漲跌, 2),
+        "漲幅": None if 漲跌 is None else 算漲幅(收盤, 漲跌),
         "張數": int(轉數字(股數文字) or 0) // 1000,
         "成交金額": int(轉數字(金額文字) or 0),
         "市場": 市場,
     }
 
 
+def 前一天收盤們(day):
+    """從 history/行情（走勢圖.py 存的）找 day 之前最近一天的收盤價：{代號: 收盤}；找不到就回傳 {}"""
+    資料夾 = os.path.join("history", "行情")
+    if not os.path.isdir(資料夾):
+        return {}
+    之前 = sorted(f for f in os.listdir(資料夾) if f.endswith(".json") and f < f"{day:%Y%m%d}.json")
+    if not 之前:
+        return {}
+    with open(os.path.join(資料夾, 之前[-1]), encoding="utf-8") as 檔案:
+        紀錄 = json.load(檔案)
+    return {代號: (v[0] if isinstance(v, list) else v) for 代號, v in 紀錄.items()}
+
+
+def 補漲跌(行情, day):
+    """交易所沒給漲跌的股票（不比價、除權息），改用「今天收盤 − 前一天收盤」
+    注意：除權息那天的跌幅會包含配掉的股利，跟看盤軟體（用參考價算）可能不一樣
+    前一天沒有紀錄就只好當作 0（跟以前一樣）"""
+    缺的 = [s for s in 行情.values() if s["漲跌"] is None]
+    if not 缺的:
+        return 行情
+    前收們 = 前一天收盤們(day)
+    for 股票 in 缺的:
+        前收 = 前收們.get(股票["代號"])
+        漲跌 = round(股票["收盤"] - 前收, 2) if 前收 else 0
+        股票["漲跌"] = 漲跌
+        股票["漲幅"] = 算漲幅(股票["收盤"], 漲跌)
+    print(f"{day}：{len(缺的)} 檔交易所沒給漲跌（不比價、除權息），用前一天收盤補算")
+    return 行情
+
+
 def 抓行情(day):
     """上市＋上櫃的收盤行情"""
     上市 = 抓上市行情(day)
-    return 合併(上市, 抓上櫃行情(day) if 上市 else None, "行情")
+    行情 = 合併(上市, 抓上櫃行情(day) if 上市 else None, "行情")
+    return 補漲跌(行情, day) if 行情 else 行情
 
 
 # ===== 三大法人 =====
