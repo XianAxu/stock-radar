@@ -208,6 +208,11 @@
       <!-- 條件清單 -->
       <article class="board">
         <h2>篩選條件</h2>
+        <!-- 排雷開關（排雷.js 的警訊）：預設打開，任何條件的結果都先排掉有嚴重警訊的股票 -->
+        <label class="mine-toggle">
+          <input type="checkbox" id="filter-mine">
+          <span>排除有嚴重警訊的股票<small>（近四季虧損、成交量太少、營收大衰退）</small></span>
+        </label>
         <div id="filter-rules"></div>
         <div class="filter-actions">
           <button class="ghost-btn" id="filter-add">＋ 新增條件</button>
@@ -331,6 +336,8 @@
   <script src="sector.js"></script>
   <script src="chart.js"></script>
   <script src="stock.js"></script>
+  <!-- 排雷（健康檢查）：要在 stock.js 後面、filter.js 和 watchlist.js 前面 -->
+  <script src="排雷.js"></script>
   <!-- ETF 總覽：用到 stock.js 的區塊和小工具，要排在它後面 -->
   <script src="etf.js"></script>
   <!-- 創新高／新低清單：用到 stock.js 的名字，要排在它後面 -->

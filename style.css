@@ -19,6 +19,7 @@
    == 15 資料健康檢查
    == 16 分頁：ETF
    == 17 分頁：我的持股
+   == 18 排雷（健康檢查）
 
    手機版的調整（@media）放在每一區的最後面，改哪一區就看那一區就好。
    螢幕寬度的分界：1000px（平板）、760px（排行改成上下排）、600px（手機）
@@ -365,6 +366,8 @@ h1 { margin: 0; font-size: 24px; letter-spacing: 1px; }
 .tag.down { color: var(--sell); border-color: rgba(var(--sell-rgb), 0.45); background: rgba(var(--sell-rgb), 0.08); }
 .tag.accent { color: var(--accent); border-color: rgba(var(--accent-rgb), 0.45); background: rgba(var(--accent-rgb), 0.08); }
 .tag.neutral { color: var(--yellow); border-color: rgba(var(--yellow-rgb), 0.45); background: rgba(var(--yellow-rgb), 0.08); }
+/* 嚴重警訊（排雷.js）：用橘色，不用紅色，因為台股的紅色代表「漲」 */
+.tag.danger { color: var(--orange); border-color: rgba(var(--orange-rgb), 0.5); background: rgba(var(--orange-rgb), 0.08); }
 
 /* 股票表格（族群成分股、選股結果） */
 .stock-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -1337,4 +1340,46 @@ b.accent { color: var(--accent); }
   .hold-form label:first-child { grid-column: 1 / -1; }
   .hold-buttons { grid-column: 1 / -1; }
   .hold-submit { flex: 1; }
+}
+
+
+/* == 18 排雷（健康檢查，排雷.js）==================================== */
+/* 嚴重＝橘色、注意＝黃色（紅綠留給漲跌）；深色底＋左邊一條色帶 */
+.mine-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.mine-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--yellow);
+  border-radius: 8px;
+  background: rgba(var(--yellow-rgb), 0.04);
+}
+.mine-row.mine-severe { border-left-color: var(--orange); background: rgba(var(--orange-rgb), 0.06); }
+.mine-row .tag { flex: none; margin-top: 1px; }
+.mine-row > div { min-width: 0; }   /* 文字太長時可以換行，不會把卡片撐寬 */
+.mine-row b { font-size: 14px; }
+.mine-value { margin-left: 8px; font-size: 13px; color: var(--text); }
+.mine-ok { margin: 0; font-size: 14px; color: var(--accent); }
+.mine-more { margin-top: 8px; }
+.mine-more summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+.mine-items { margin: 8px 0 0; padding-left: 4px; list-style: none; font-size: 12px; color: var(--muted); line-height: 1.8; }
+.mine-dot-severe { color: var(--orange); }
+.mine-dot-warn { color: var(--yellow); }
+
+/* 選股篩選：排除開關、結果標題的小字、警訊欄 */
+.mine-toggle { display: flex; align-items: center; gap: 8px; padding: 4px 0 10px; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 14px; }
+.mine-toggle input { width: 16px; height: 16px; accent-color: var(--accent); flex: none; }
+.mine-toggle small { color: var(--muted); font-size: 12px; margin-left: 4px; }
+.mine-removed { display: block; margin-top: 4px; font-size: 12px; font-weight: 400; color: var(--muted); }
+.mine-count { display: inline-flex; gap: 6px; }
+.mine-count b { font-size: 12px; font-weight: 600; }
+.mine-c-severe { color: var(--orange); }
+.mine-c-warn { color: var(--yellow); }
+.mine-none { color: var(--muted); }
+
+@media (max-width: 600px) {
+  .mine-value { display: block; margin: 2px 0 0; }   /* 手機上數字說明換到下一行 */
+  .mine-toggle small { display: block; margin: 2px 0 0; }
 }
