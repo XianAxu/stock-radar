@@ -225,6 +225,8 @@
     <div id="watch-section" hidden>
       <!-- 今日異動：自選股今天發生了什麼（watchlist.js） -->
       <section class="board watch-alert" id="watch-alert" hidden></section>
+      <!-- 除權息行事曆：自選股接下來要除權息的日子，下面可以點開看全市場（watchlist.js） -->
+      <section class="board watch-dividend" id="watch-dividend"></section>
       <div class="presets" id="watch-sort">
         <span class="presets-label">排序</span>
         <div class="watch-sort-buttons">
@@ -264,6 +266,7 @@
   <script src="data-index.js"></script>
   <script src="data-value.js"></script>
   <script src="data-revenue.js"></script>
+  <script src="data-dividend.js"></script>
   <!-- 全站共用的小工具，要排在所有程式前面 -->
   <script src="工具.js"></script>
   <!-- 大分頁切換，要排在其他程式前面（原因寫在 分頁.js 最上面） -->

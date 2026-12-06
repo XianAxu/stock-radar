@@ -151,6 +151,9 @@ function 自選異動們(代號) {
     const 比 = 昨天 > 0 ? (融[1] / 昨天) * 100 : 0;
     if (昨天 >= 1000 && Math.abs(比) >= 5) 加(`融資一天${比 > 0 ? "增" : "減"} ${Math.abs(比).toFixed(0)}%`, "neutral", 2);
   }
+  // 6.5 今天、明天要除權息（stock.js 的 個股除權息）
+  個股除權息(代號).filter((筆) => 筆.天數 === 0 || 筆.天數 === 1)
+    .forEach((筆) => 加(`${除權息倒數(筆.天數)}除${筆.類型}`, "neutral", 3));
   // 7. 大戶持股（每週）變化 0.5 個百分點以上
   if (大戶?.千張變化 >= 0.5) 加(`大戶本週 ${號(大戶.千張變化)}`, "up", 1);
   if (大戶?.千張變化 <= -0.5) 加(`大戶本週 ${號(大戶.千張變化)}`, "down", 1);
@@ -209,8 +212,58 @@ function 自選畫異動() {
   區.hidden = false;
 }
 
+// ===== 3.6 除權息行事曆 =====
+// 上面列自選股的（過去 7 天到之後），下面「全市場」點開才看，避免太亂
+function 自選除權息一列({ 代號, 筆 }) {
+  const 過了 = 筆.天數 < 0;
+  const 倒數 = 除權息倒數(筆.天數);
+  return `
+    <li class="dividend-row clickable ${過了 ? "past" : 筆.天數 <= 1 ? "soon" : ""}" data-code="${代號}">
+      <div class="dividend-date"><b>${短日期(筆.日期)}</b><small>${倒數}</small></div>
+      <div class="dividend-main">
+        <span class="name">${個股名稱[代號] || 代號}</span><span class="code">${代號}</span>
+        <span class="tag neutral">除${筆.類型}</span>
+        <div class="detail">${除權息內容(筆, 代號)}</div>
+      </div>
+    </li>`;
+}
+
+// 把一串代號的除權息攤平成一筆一列，照日期排；要不要包含已經除過的由 含過去 決定
+function 自選除權息清單(代號們, 含過去) {
+  return 代號們
+    .flatMap((代號) => 個股除權息(代號).map((筆) => ({ 代號, 筆 })))
+    .filter(({ 筆 }) => 含過去 || 筆.天數 >= 0)
+    .sort((a, b) => a.筆.日期.localeCompare(b.筆.日期));
+}
+
+function 自選畫除權息() {
+  const 區 = document.getElementById("watch-dividend");
+  const 我的 = 自選除權息清單(自選清單, true);
+  const 全市場 = 自選除權息清單(Object.keys(除權息資料.全部), false).filter(({ 代號 }) => !是自選(代號));
+
+  const 句子 = !自選清單.length
+    ? "加入自選股後，這裡會列出它們接下來要除權息的日子。"
+    : 我的.length
+      ? `你的自選股有 <b>${我的.length}</b> 筆除權息（含最近 7 天剛除過的）`
+      : "你的自選股最近沒有要除權息。";
+  區.innerHTML = `
+    <div class="board-head">
+      <h2>除權息行事曆</h2>
+      <span class="market-date">更新 ${除權息資料.日期}</span>
+    </div>
+    <p class="watch-alert-text">${句子}</p>
+    ${我的.length ? `<ol class="dividend-list">${我的.map(自選除權息一列).join("")}</ol>` : ""}
+    ${全市場.length ? `
+      <details class="watch-alert-more">
+        <summary>全市場接下來要除權息的還有 ${全市場.length} 筆</summary>
+        <ol class="dividend-list">${全市場.map(自選除權息一列).join("")}</ol>
+      </details>` : ""}
+    <p class="ov-hint">除息＝發現金股利，那天股價會先扣掉股利；除權＝配股票或辦現金增資，股價也會依比例調整。預告表通常只公布接下來 1～3 週。</p>`;
+}
+
 function 自選畫() {
   自選畫異動();
+  自選畫除權息();
   // 大分頁按鈕上顯示檔數
   const 分頁按鈕 = document.querySelector('#sections [data-section="watch"]');
   if (分頁按鈕) 分頁按鈕.textContent = 自選清單.length ? `自選股 (${自選清單.length})` : "自選股";

@@ -343,6 +343,53 @@ def 抓月營收(年, 月):
     return {**上市, **上櫃}
 
 
+# ===== 除權除息預告表 =====
+# 證交所、櫃買中心公布「接下來要除權息」的股票；表裡也會留著最近幾天已經除過的
+# 回傳 [{"代號", "日期"（2026-12-08）, "類型"（息／權／權息）, "現金"（每股現金股利，還沒公告是 None）, "股票"（每股配幾股）,
+#        "現增"（現金增資每股認購幾股）, "認購價"}]
+#   「除權」不一定是配股票：公司辦現金增資（要股東拿錢認購新股）也會除權，這時 股票 是 0、現增 有數字
+def 預告一筆(代號, 日期, 類型, 現金文字, 配股文字, 現增文字, 認購價文字):
+    類型 = 類型.replace("除", "").strip()   # 櫃買寫「除息」、證交所寫「息」，統一成 息／權／權息
+    現金 = 轉數字(re.sub(r"<[^>]*>", "", str(現金文字)))   # 還沒公告時會是「待公告…」的文字 → None
+    return {"代號": 代號, "日期": f"{日期:%Y-%m-%d}", "類型": 類型,
+            "現金": round(現金, 4) if 現金 else None, "股票": round(轉數字(str(配股文字)) or 0, 6),
+            "現增": round(轉數字(str(現增文字)) or 0, 6), "認購價": 轉數字(str(認購價文字)) or 0}
+
+
+def 抓上市除權息():
+    資料 = 要資料("https://www.twse.com.tw/rwd/zh/exRight/TWT48U?response=json")
+    if 資料.get("stat") != "OK":
+        return []
+    欄 = {名稱: i for i, 名稱 in enumerate(資料["fields"])}
+    結果 = []
+    for 列 in 資料.get("data", []):
+        代號 = 列[欄["股票代號"]].strip()
+        if not 是個股(代號):
+            continue
+        年, 月, 日 = (int(x) for x in re.findall(r"\d+", 列[欄["除權除息日期"]]))   # "115年12月08日"
+        結果.append(預告一筆(代號, datetime(年 + 1911, 月, 日), 列[欄["除權息"]], 列[欄["現金股利"]], 列[欄["無償配股率"]],
+                             列[欄["現金增資配股率"]], 列[欄["現金增資認購價"]]))
+    return 結果
+
+
+def 抓上櫃除權息():
+    結果 = []
+    for c in 要資料("https://www.tpex.org.tw/openapi/v1/tpex_exright_prepost"):
+        代號 = c["SecuritiesCompanyCode"].strip()
+        if not 是個股(代號):
+            continue
+        文字 = c["ExRrightsExDividendDate"].strip()   # "1151126" = 民國 115 年 11 月 26 日
+        日期 = datetime(int(文字[:-4]) + 1911, int(文字[-4:-2]), int(文字[-2:]))
+        結果.append(預告一筆(代號, 日期, c["ExRrightsExDividend"], c["CashDividend"], c["StockDividendRatio"],
+                             c["SubscriptionRatioToNewSharesIssued"], c["SubscriptionPricePerShare"]))
+    return 結果
+
+
+def 抓除權息():
+    """上市＋上櫃的除權除息預告；這份表常常有一邊剛好沒有股票要除權息，所以不用 合併 的「上櫃沒有就報錯」"""
+    return 抓上市除權息() + 抓上櫃除權息()
+
+
 # ===== 公司基本資料 =====
 def 抓公司資料():
     """上市＋上櫃公司的名稱、產業代碼、發行股數

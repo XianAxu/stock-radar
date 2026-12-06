@@ -950,6 +950,36 @@ body:has(dialog[open]) { overflow: hidden; }
 }
 
 
+/* --- 除權息行事曆（watchlist.js 的 自選畫除權息）---
+   除權息不代表漲跌，所以左邊色帶用藍綠色，今天、明天的用黃色提醒，已經除過的變淡 */
+.watch-dividend { margin: 0 0 16px; }
+.watch-dividend .board-head { margin-bottom: 8px; }
+.dividend-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.dividend-row {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 10px;
+}
+.dividend-row.soon { border-left-color: var(--yellow); background-image: linear-gradient(90deg, rgba(var(--yellow-rgb), 0.06), transparent 60%); }
+.dividend-row.past { border-left-color: var(--line); opacity: 0.6; }
+.dividend-row:hover { border-top-color: var(--accent); border-right-color: var(--accent); border-bottom-color: var(--accent); }
+.dividend-date { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+.dividend-date b { font-size: 14px; }
+.dividend-date small { font-size: 12px; color: var(--muted); }
+.dividend-row.soon .dividend-date small { color: var(--yellow); }
+.dividend-main .tag { margin-left: 8px; vertical-align: 1px; }
+.watch-dividend .watch-alert-more { margin-top: 10px; }
+@media (max-width: 600px) {
+  .dividend-row { grid-template-columns: 78px 1fr; gap: 10px; padding: 8px 10px; }
+  .dividend-date b { font-size: 13px; }
+}
+
+
 /* == 14 個股總覽視窗 ================================================= */
 /* --- 標題列右邊：價格、☆、✕ --- */
 .ov-head-right { display: flex; align-items: flex-start; gap: 12px; }
