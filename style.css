@@ -1362,6 +1362,26 @@ b.accent { color: var(--accent); }
 .mine-row b { font-size: 14px; }
 .mine-value { margin-left: 8px; font-size: 13px; color: var(--text); }
 .mine-ok { margin: 0; font-size: 14px; color: var(--accent); }
+/* 「注意」收起來的那一列：跟警訊列一樣的深色底＋左邊黃色帶，後面寫各項名稱，點開看詳細 */
+.mine-list + .mine-warns { margin-top: 6px; }
+.mine-warns > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--yellow);
+  border-radius: 8px;
+  background: rgba(var(--yellow-rgb), 0.04);
+  cursor: pointer;
+  list-style: none;   /* 拿掉瀏覽器預設的三角形，改用下面的 › */
+}
+.mine-warns > summary::-webkit-details-marker { display: none; }
+.mine-warns > summary b { flex: none; font-size: 14px; color: var(--yellow); }
+.mine-warns > summary span { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); }
+.mine-warns > summary::after { content: "›"; flex: none; color: var(--muted); transition: transform 0.15s; }
+.mine-warns[open] > summary::after { transform: rotate(90deg); }
+.mine-warns[open] > summary { margin-bottom: 6px; }
 .mine-more { margin-top: 8px; }
 .mine-more summary { cursor: pointer; color: var(--muted); font-size: 12px; }
 .mine-items { margin: 8px 0 0; padding-left: 4px; list-style: none; font-size: 12px; color: var(--muted); line-height: 1.8; }

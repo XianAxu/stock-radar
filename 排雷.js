@@ -129,15 +129,24 @@ function 排雷區塊(代號) {
         <div class="detail">${x.原因}</div>
       </div>
     </li>`;
-  const 嚴重 = 警訊們.filter((x) => x.等級 === "嚴重").length;
+  // 嚴重的全部列出來；注意的先只寫名稱，點開才看詳細（警訊多時才不會把走勢圖擠到很下面）
+  const 嚴重們 = 警訊們.filter((x) => x.等級 === "嚴重");
+  const 注意們 = 警訊們.filter((x) => x.等級 === "注意");
+  const 嚴重 = 嚴重們.length;
+  const 注意區 = 注意們.length
+    ? `<details class="mine-warns">
+         <summary><b>${注意們.length} 項注意</b><span>${注意們.map((x) => x.名稱).join("・")}</span></summary>
+         <ol class="mine-list">${注意們.map(一列).join("")}</ol>
+       </details>`
+    : "";
   const 摘要 = !警訊們.length
     ? `<p class="mine-ok">✓ 九項檢查都沒有警訊</p>`
-    : `<ol class="mine-list">${警訊們.map(一列).join("")}</ol>`;
+    : `${嚴重 ? `<ol class="mine-list">${嚴重們.map(一列).join("")}</ol>` : ""}${注意區}`;
   // 檢查了哪些項目：點開才看，避免太亂
   const 項目們 = 排雷檢查們.map((x) => `<li><span class="${x.等級 === "嚴重" ? "mine-dot-severe" : "mine-dot-warn"}">●</span> ${x.名稱}：${x.原因}</li>`).join("");
   return `
     <section class="ov-section">
-      <h3>健康檢查 <small>${嚴重 ? `${嚴重} 項嚴重、` : ""}${警訊們.length - 嚴重} 項注意</small></h3>
+      <h3>健康檢查${警訊們.length ? ` <small>${[嚴重 && `${嚴重} 項嚴重`, 注意們.length && `${注意們.length} 項注意`].filter(Boolean).join("、")}</small>` : ""}</h3>
       ${摘要}
       <details class="mine-more">
         <summary>檢查了哪些項目？</summary>
