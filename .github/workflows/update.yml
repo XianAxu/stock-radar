@@ -61,6 +61,10 @@ jobs:
         run: python 地雷名單.py
         continue-on-error: true   # 失敗就沿用舊名單，健康檢查會亮燈
 
+      - name: 抓最新一季財報、董監質押（排雷第三階段，存在 history/財報），產生 data-finance.js
+        run: python 財報.py
+        continue-on-error: true   # 失敗就沿用舊資料，健康檢查會亮燈
+
       - name: 抓 ETF 行情、法人（存在 history/ETF行情、history/ETF法人），產生 data-etf.js、data-etf-chart.js
         run: python ETF.py
         continue-on-error: true   # ETF 失敗不要擋住個股資料，健康檢查會亮燈
@@ -69,7 +73,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data.js data-volume.js data-sector.js data-streak.js data-chart.js data-ma.js data-week.js data-index.js data-value.js data-revenue.js data-dividend.js data-risk.js data-etf.js data-etf-chart.js history/法人 history/行情 history/月營收 history/ETF行情 history/ETF法人
+          git add -A data.js data-volume.js data-sector.js data-streak.js data-chart.js data-ma.js data-week.js data-index.js data-value.js data-revenue.js data-dividend.js data-risk.js data-finance.js data-etf.js data-etf-chart.js history/法人 history/行情 history/月營收 history/財報 history/ETF行情 history/ETF法人
           if git diff --cached --quiet; then
             echo "資料沒有變化，不用更新"
           else

@@ -1104,6 +1104,9 @@ body:has(dialog[open]) { overflow: hidden; }
 .ov-cells div { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.03); }
 .ov-cells span { color: var(--muted); font-size: 11px; }
 .ov-cells b { font-size: 15px; font-variant-numeric: tabular-nums; }
+/* 財務體質：超過排雷門檻的數字（注意＝黃、嚴重＝橘，不用紅綠，紅綠留給漲跌） */
+.ov-cells b.ov-warn { color: var(--yellow); }
+.ov-cells b.ov-danger { color: var(--orange); }
 b.accent { color: var(--accent); }
 
 /* 法人：名稱、長條、張數 */

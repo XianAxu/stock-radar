@@ -222,6 +222,32 @@ function 區塊基本面(代號) {
     </section>`;
 }
 
+// 財務體質（data-finance.js，財報.py 每天更新）：最新一季的獲利能力、負債、董監質押
+// 超過排雷門檻的格子用黃色（排雷.js 的 排雷門檻），讓人一眼看到哪裡要注意
+function 區塊財報(代號) {
+  const 財 = typeof 財報資料 !== "undefined" ? 財報資料.全部[代號] : null;
+  if (!財) return "";
+  const [季, 毛利, 營益, 純益, EPS, 負債, 流動, 淨值, ROE, 質押] = 財;
+  const 百 = (n, 警) => (n == null ? "<b>—</b>" : `<b class="${警 ? "ov-warn" : 色(n) === "down" ? "down" : ""}">${n.toFixed(1)}%</b>`);
+  const 門 = 排雷門檻;
+  return `
+    <section class="ov-section">
+      <h3>財務體質 <small>${排雷季字(季)}（獲利是今年累計）${財報資料.質押月份 ? `・質押是 ${Number(財報資料.質押月份.slice(5))} 月` : ""}</small></h3>
+      <div class="ov-cells">
+        <div><span>毛利率</span>${百(毛利)}</div>
+        <div><span>營業利益率</span>${百(營益)}</div>
+        <div><span>稅後純益率</span>${百(純益)}</div>
+        <div><span>每股盈餘（累計）</span><b class="${EPS < 0 ? "down" : ""}">${EPS == null ? "—" : EPS.toFixed(2) + " 元"}</b></div>
+        <div><span>ROE（換算全年）</span>${百(ROE)}</div>
+        <div><span>每股淨值</span><b class="${淨值 != null && 淨值 < 門.最低淨值 ? "ov-danger" : ""}">${淨值 == null ? "—" : 淨值.toFixed(2) + " 元"}</b></div>
+        <div><span>負債比</span>${百(負債, 負債 > 門.負債比)}</div>
+        <div><span>流動比</span>${百(流動, 流動 != null && 流動 < 門.流動比)}</div>
+        <div><span>董監質押</span>${百(質押, 質押 >= 門.董監質押)}</div>
+      </div>
+      <p class="ov-hint">毛利率＝賣東西賺的差價；營業利益率＝扣掉營運開銷後本業賺多少；ROE＝用股東的錢一年能賺幾 %。負債比＝負債 ÷ 資產；流動比＝一年內能變現的資產 ÷ 一年內要還的負債。黃色＝超過排雷的注意門檻。</p>
+    </section>`;
+}
+
 function 區塊法人(法人, 法人代號) {
   if (!法人) return `<section class="ov-section"><h3>三大法人</h3><p class="note">今天沒有法人買賣資料。</p></section>`;
   const 最大 = Math.max(1, ...法人.map(Math.abs));
@@ -355,6 +381,7 @@ function 打開總覽(代號) {
     ${區塊法人(雷達資料.全部[代號], 代號)}
     ${區塊量能(量)}
     ${區塊基本面(代號)}
+    ${區塊財報(代號)}
     ${區塊融資(融資資料.全部[代號])}
     ${區塊族群(族群)}
     ${區塊大戶(個股大戶[代號])}
