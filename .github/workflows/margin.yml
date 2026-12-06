@@ -25,11 +25,15 @@ jobs:
       - name: 存融資融券紀錄、產生 data-margin.js
         run: python 融資融券.py
 
+      # 走勢圖的「融資」長條要用今天的融資資料，傍晚跑的時候還沒有，所以這裡再跑一次補上
+      - name: 重新產生走勢圖資料（data-chart.js）
+        run: python 走勢圖.py
+
       - name: 有新資料就存檔上傳
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data-margin.js history/融資融券
+          git add -A data-margin.js history/融資融券 data-chart.js data-ma.js history/行情
           if git diff --cached --quiet; then
             echo "資料沒有變化，不用更新"
           else

@@ -1,4 +1,4 @@
-// 個股走勢圖：上面是收盤價折線，下面是外資（或投信）每天的買賣超長條
+// 個股走勢圖：上面是收盤價折線，下面是長條（可以切換：外資、投信買賣超，成交量，融資增減）
 // 用 SVG 自己畫，不用額外的套件
 // data-chart.js 比較大，等第一次打開個股總覽才載入（「延遲載入」），首頁才不會變慢
 // 這個檔案最上層的名字都用「走勢」開頭，避免跟其他檔案撞名
@@ -27,7 +27,20 @@ const 走勢尺寸 = {
   條上: 168, 條下: 238, // 長條區的上下
   高: 258,           // 最下面放日期
 };
-const 走勢法人名 = { 1: "外資", 2: "投信" };
+// 下面長條圖可以切換的四種：從資料裡拿哪一條數列、長條怎麼畫
+//   正負：以中線為 0，增加往上（紅）、減少往下（綠）
+//   量：從底部往上長，顏色跟著那天股價漲跌（台股看盤軟體的習慣）
+// 走勢資料.全部[代號] 的五條數列：[收盤們, 外資們, 投信們, 張數們, 融資餘額們]
+const 走勢下方們 = {
+  外資: { 種類: "正負", 取值: (數列) => 數列[1] },
+  投信: { 種類: "正負", 取值: (數列) => 數列[2] },
+  成交量: { 種類: "量", 取值: (數列) => 數列[3] || [] },
+  // 資料存的是每天的融資餘額，跟前一天相減才是「增減」；前一天沒資料就算不出來
+  融資: { 種類: "正負", 取值: (數列) => 走勢相減(數列[4] || []) },
+};
+function 走勢相減(餘額們) {
+  return 餘額們.map((v, i) => (v != null && 餘額們[i - 1] != null ? v - 餘額們[i - 1] : null));
+}
 // 均線：顏色刻意不用紅綠（紅綠代表漲跌），5 日線黃色、20 日線紫色
 const 走勢均線設定 = [
   { 天: 5, 名: "5日線", 類: "ma5" },
@@ -56,7 +69,7 @@ function 走勢路徑(值們, X, Y) {
   });
   return 路徑;
 }
-let 走勢目前法人 = 1;   // 1 = 外資、2 = 投信（對應資料裡的第幾條數列）
+let 走勢目前下方 = "外資";   // 下面長條圖目前顯示哪一種（記住使用者的選擇，換股票也一樣）
 
 // 個股總覽裡先放一個空位，等資料載入後再畫進去
 function 走勢區塊(代號) {
@@ -65,8 +78,8 @@ function 走勢區塊(代號) {
       <div class="board-head">
         <h3>近期走勢</h3>
         <div class="mini-tabs chart-tabs">
-          ${Object.entries(走勢法人名).map(([欄, 名]) =>
-            `<button data-chart-inst="${欄}" class="${Number(欄) === 走勢目前法人 ? "active" : ""}">${名}</button>`).join("")}
+          ${Object.keys(走勢下方們).map((名) =>
+            `<button data-chart-view="${名}" class="${名 === 走勢目前下方 ? "active" : ""}">${名}</button>`).join("")}
         </div>
       </div>
       <div class="chart-info"></div>
@@ -94,8 +107,11 @@ function 走勢畫圖(代號) {
     return;
   }
 
-  const [收盤們, ...法人們] = 數列;
-  const 法人值 = 法人們[走勢目前法人 - 1];
+  const 收盤們 = 數列[0];
+  const 下方名 = 走勢目前下方;
+  const 下方 = 走勢下方們[下方名];
+  const 下方值 = 下方.取值(數列);
+  const 融資餘額們 = 數列[4] || [];
   const 日期們 = 走勢資料.日期們;
   const 天數 = 日期們.length;
   const 尺 = 走勢尺寸;
@@ -124,14 +140,26 @@ function 走勢畫圖(代號) {
   const 最後 = 收盤們.length - 1 - [...收盤們].reverse().findIndex((v) => v != null);
   const 面積 = `${線} L${X(最後).toFixed(1)},${尺.價下} L${X(第一).toFixed(1)},${尺.價下} Z`;
 
-  // 長條：以中線為 0，買超往上（紅）、賣超往下（綠）
-  const 最大量 = Math.max(1, ...法人值.map((v) => Math.abs(v ?? 0)));
-  const 中線 = (尺.條上 + 尺.條下) / 2;
+  // 每一天比前一個有資料的日子漲跌幾 %（成交量長條的顏色、滑過時的文字都會用到）
+  const 當天漲們 = 收盤們.map((收, i) => {
+    const 前 = 收盤們.slice(0, i).reverse().find((v) => v != null);
+    return 收 != null && 前 ? ((收 - 前) / 前) * 100 : null;
+  });
+
+  // 長條
+  //   正負（法人、融資）：以中線為 0，增加往上（紅）、減少往下（綠）
+  //   量（成交量）：底線為 0，往上長；那天漲是紅、跌是綠、平盤灰
+  const 是量 = 下方.種類 === "量";
+  const 最大量 = Math.max(1, ...下方值.map((v) => Math.abs(v ?? 0)));
+  const 中線 = 是量 ? 尺.條下 : (尺.條上 + 尺.條下) / 2;
   const 條寬 = Math.max(1, 間隔 * 0.62);
-  const 長條們 = 法人值.map((v, i) => {
+  const 長條們 = 下方值.map((v, i) => {
     if (!v) return "";
     const 長 = (Math.abs(v) / 最大量) * (中線 - 尺.條上);
-    return `<rect class="${v > 0 ? "bar-up" : "bar-down"}" x="${(X(i) - 條寬 / 2).toFixed(1)}" y="${(v > 0 ? 中線 - 長 : 中線).toFixed(1)}" width="${條寬.toFixed(1)}" height="${Math.max(0.5, 長).toFixed(1)}"/>`;
+    const 類 = 是量
+      ? (當天漲們[i] > 0 ? "bar-up" : 當天漲們[i] < 0 ? "bar-down" : "bar-flat")
+      : (v > 0 ? "bar-up" : "bar-down");
+    return `<rect class="${類}" x="${(X(i) - 條寬 / 2).toFixed(1)}" y="${(v > 0 ? 中線 - 長 : 中線).toFixed(1)}" width="${條寬.toFixed(1)}" height="${Math.max(0.5, 長).toFixed(1)}"/>`;
   }).join("");
 
   // 日期：第一天、中間、最後一天
@@ -140,7 +168,7 @@ function 走勢畫圖(代號) {
     .join("");
 
   區.querySelector(".chart-box").innerHTML = `
-    <svg class="chart" viewBox="0 0 ${尺.寬} ${尺.高}" role="img" aria-label="近 ${天數} 日收盤價與${走勢法人名[走勢目前法人]}買賣超">
+    <svg class="chart" viewBox="0 0 ${尺.寬} ${尺.高}" role="img" aria-label="近 ${天數} 日收盤價與${下方名}">
       <defs>
         <linearGradient id="chart-fill" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="#22d3ee" stop-opacity="0.22"/>
@@ -155,7 +183,7 @@ function 走勢畫圖(代號) {
       ${均線路徑}
       <path class="chart-line" d="${線}"/>
       <line class="chart-zero" x1="0" x2="${圖寬}" y1="${中線}" y2="${中線}"/>
-      <text class="chart-label" x="${圖寬 + 6}" y="${尺.條上 + 8}">${走勢法人名[走勢目前法人]}</text>
+      <text class="chart-label" x="${圖寬 + 6}" y="${尺.條上 + 8}">${下方名}</text>
       ${長條們}
       ${日期標}
       <line class="chart-cross" y1="${尺.價上}" y2="${尺.條下}" visibility="hidden"/>
@@ -163,10 +191,8 @@ function 走勢畫圖(代號) {
       <rect class="chart-touch" x="0" y="0" width="${圖寬}" height="${尺.高}"/>
     </svg>`;
 
-  // 區間摘要：這段期間漲跌多少、法人累計買賣超
+  // 區間摘要：這段期間漲跌多少、下面長條那一種的重點
   const 漲跌 = ((收盤們[最後] - 收盤們[第一]) / 收盤們[第一]) * 100;
-  const 有法人 = 法人值.filter((v) => v != null);
-  const 累計 = 有法人.reduce((a, b) => a + b, 0);
   // 最新收盤價在 20 日線之上還是之下、差幾 %
   const 月線 = 均線們.find((m) => m.天 === 20)?.值們[最後];
   const 離月線 = 月線 ? ((收盤們[最後] - 月線) / 月線) * 100 : null;
@@ -174,8 +200,8 @@ function 走勢畫圖(代號) {
     : `・收盤在 20 日線<b class="${色(離月線)}">${離月線 >= 0 ? "之上" : "之下"} ${號(離月線)}%</b>`;
   區.querySelector(".chart-summary").innerHTML = `
     ${最後 - 第一 + 1} 日漲跌 <b class="${色(漲跌)}">${號(漲跌)}%</b>${月線文字}
-    ・${走勢法人名[走勢目前法人]}累計 <b class="${色(累計)}">${累計 > 0 ? "+" : ""}${逗(累計)} 張</b>（${有法人.length} 天）
-    ${有法人.length < 天數 ? `<br><small>法人紀錄從 ${日期們[法人值.findIndex((v) => v != null)] ?? "—"} 開始累積，之後會自動補滿。</small>` : ""}`;
+    ・${走勢下方摘要(下方名, 下方值, 融資餘額們)}
+    ${走勢缺資料說明(下方名, 下方值, 日期們)}`;
 
   // ===== 4. 滑過（手機用手指拖）時，顯示那一天的數字 =====
   const svg = 區.querySelector("svg");
@@ -185,13 +211,11 @@ function 走勢畫圖(代號) {
 
   function 顯示(i, 標出來) {
     const 收 = 收盤們[i];
-    const 前 = 收盤們.slice(0, i).reverse().find((v) => v != null);   // 前一個有資料的日子
-    const 當天漲 = 收 != null && 前 ? ((收 - 前) / 前) * 100 : null;
-    const 法 = 法人值[i];
+    const 當天漲 = 當天漲們[i];
     資訊.innerHTML = `
       <span class="chart-day">${日期們[i]}</span>
       <span>收盤 <b>${收 != null ? 逗(收) : "—"}</b>${當天漲 != null ? ` <b class="${色(當天漲)}">${號(當天漲)}%</b>` : ""}</span>
-      <span>${走勢法人名[走勢目前法人]} ${法 != null ? `<b class="${色(法)}">${法 > 0 ? "+" : ""}${逗(法)} 張</b>` : "<b>—</b>"}</span>
+      <span>${走勢下方當天(下方名, 下方值[i], 融資餘額們[i])}</span>
       ${均線們.map((m) => `<span class="chart-legend"><i class="${m.類}"></i>${m.名} <b>${m.值們[i] != null ? 逗(Math.round(m.值們[i] * 100) / 100) : "—"}</b></span>`).join("")}`;
     const 看得到 = 標出來 && 收 != null ? "visible" : "hidden";
     十字線.setAttribute("visibility", 標出來 ? "visible" : "hidden");
@@ -214,12 +238,51 @@ function 走勢畫圖(代號) {
   顯示(最後, false);   // 一開始顯示最新一天
 }
 
-// 切換外資／投信：記住選擇，重畫目前這張圖
+// ===== 5. 下面長條圖的文字：摘要、滑過時那一天、缺資料的說明 =====
+const 走勢帶號 = (v) => `${v > 0 ? "+" : ""}${逗(v)}`;
+
+function 走勢下方摘要(名, 值們, 融資餘額們) {
+  const 有值 = 值們.filter((v) => v != null);
+  if (!有值.length) return `${名}<b>還沒有資料</b>`;
+  if (名 === "成交量") {
+    // 最新一天的量是近 20 日平均的幾倍
+    const 最近 = 有值.slice(-20);
+    const 均量 = 最近.reduce((a, b) => a + b, 0) / 最近.length;
+    const 倍 = 有值.at(-1) / 均量;
+    return `近 ${最近.length} 日均量 <b>${逗(Math.round(均量))} 張</b>，最新一天是 <b class="${倍 >= 2 ? "accent" : ""}">${倍.toFixed(1)} 倍</b>`;
+  }
+  const 累計 = 有值.reduce((a, b) => a + b, 0);
+  const 文字 = `${名}${名 === "融資" ? "增減" : ""}累計 <b class="${色(累計)}">${走勢帶號(累計)} 張</b>（${有值.length} 天）`;
+  if (名 !== "融資") return 文字;
+  const 餘額 = 融資餘額們.filter((v) => v != null).at(-1);
+  return `${文字}，目前餘額 <b>${逗(餘額)} 張</b>`;
+}
+
+function 走勢下方當天(名, 值, 融資餘額) {
+  if (值 == null) return `${名} <b>—</b>`;
+  if (名 === "成交量") return `成交量 <b>${逗(值)} 張</b>`;
+  if (名 === "融資") return `融資 <b class="${色(值)}">${走勢帶號(值)} 張</b> <small>餘額 ${逗(融資餘額)}</small>`;
+  return `${名} <b class="${色(值)}">${走勢帶號(值)} 張</b>`;
+}
+
+// 資料不滿 60 天（剛開始累積）或最新一天還沒公布時，在摘要下面補一句說明
+function 走勢缺資料說明(名, 值們, 日期們) {
+  const 第一個 = 值們.findIndex((v) => v != null);
+  if (第一個 < 0) return "";
+  const 說明 = [];
+  if (第一個 > 1) 說明.push(`${名}紀錄從 ${日期們[第一個]} 開始累積，之後會自動補滿。`);
+  if (值們.at(-1) == null) {
+    說明.push(名 === "融資" ? "融資資料晚上才公布，最新一天大約 22:30 後更新。" : `最新一天的${名}資料還沒有。`);
+  }
+  return 說明.length ? `<br><small>${說明.join("")}</small>` : "";
+}
+
+// 切換下面的長條圖：記住選擇，重畫目前這張圖
 document.addEventListener("click", (事件) => {
-  const 按鈕 = 事件.target.closest("[data-chart-inst]");
+  const 按鈕 = 事件.target.closest("[data-chart-view]");
   if (!按鈕) return;
-  走勢目前法人 = Number(按鈕.dataset.chartInst);
+  走勢目前下方 = 按鈕.dataset.chartView;
   const 區 = 按鈕.closest("[data-chart-code]");
-  區.querySelectorAll("[data-chart-inst]").forEach((b) => b.classList.toggle("active", b === 按鈕));
+  區.querySelectorAll("[data-chart-view]").forEach((b) => b.classList.toggle("active", b === 按鈕));
   走勢畫圖(區.dataset.chartCode);
 });

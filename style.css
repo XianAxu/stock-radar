@@ -961,6 +961,7 @@ b.accent { color: var(--accent); }
 .chart-label, .chart-date { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 .bar-up { fill: var(--buy); opacity: 0.85; }
 .bar-down { fill: var(--sell); opacity: 0.85; }
+.bar-flat { fill: var(--muted); opacity: 0.85; }   /* 成交量長條：平盤那天 */
 .chart-cross { stroke: var(--muted); stroke-dasharray: 2 3; }
 .chart-dot { fill: var(--bg); stroke: var(--accent); stroke-width: 2; }
 .chart-touch { fill: transparent; cursor: crosshair; }
