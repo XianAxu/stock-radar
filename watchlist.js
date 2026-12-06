@@ -104,7 +104,110 @@ function 自選卡片(代號) {
     </li>`;
 }
 
+// ===== 3.5 今日異動：把自選股「今天發生的變化」集中成一張卡片 =====
+// 跟卡片上的標籤不同：標籤是「現在的狀態」（例如族群前 3 強），這裡只挑「今天才發生、值得注意」的事
+// 分數越高越重要，用來決定哪檔排前面、哪個異動先寫
+function 自選異動們(代號) {
+  const 異動 = [];
+  const 加 = (文字, 類, 分數) => 異動.push({ 文字, 類, 分數 });
+  const 量 = 量能資料.全部[代號];
+  const 法人 = 雷達資料.全部[代號];
+  const 連 = 連續資料.全部[代號];
+  const 均 = 均線資料.全部[代號];
+  const 融 = 融資資料.全部[代號];
+  const 大戶 = 個股大戶[代號];
+
+  // 1. 價格：漲跌停附近、或單日漲跌超過 5%
+  if (量) {
+    const 漲跌 = 量[2];
+    if (Math.abs(漲跌) >= 9.5) 加(漲跌 > 0 ? "漲停附近" : "跌停附近", 色(漲跌), 5);
+    else if (Math.abs(漲跌) >= 5) 加(`${漲跌 > 0 ? "大漲" : "大跌"} ${Math.abs(漲跌).toFixed(1)}%`, 色(漲跌), 4);
+  }
+  // 2. 均線：今天剛站上、剛跌破 20 日線（第 3 個數字 1 / -1 代表今天才發生）
+  if (均?.[2] === 1) 加("今天站上 20 日線", "up", 4);
+  if (均?.[2] === -1) 加("今天跌破 20 日線", "down", 4);
+  // 3. 成交量：量是 5 日均量的 2 倍以上，而且至少 500 張（太冷門的股票量本來就忽大忽小）
+  if (量 && 量[5] >= 2 && 量[3] >= 500) 加(`爆量 ${量[5].toFixed(1)} 倍`, "accent", 3);
+  // 4. 法人：今天買賣超排進全市場前 10 名
+  法人名次.forEach(({ 欄, 名次 }) => {
+    const r = 名次[代號];
+    if (r && r.名 <= 10) 加(`${法人名稱[欄]}${r.方向}第 ${r.名} 名`, r.方向 === "買超" ? "up" : "down", 3);
+  });
+  // 5. 外資、投信「今天剛好連續滿 3 天」：已經連很多天的不算今天的新變化（卡片上本來就會寫「連買N天」）
+  if (連) {
+    [["外資", 連[0]], ["投信", 連[1]]].forEach(([名, 天數]) => {
+      if (Math.abs(天數) === 3) 加(`${名}連${天數 > 0 ? "買" : "賣"}滿 3 天`, 天數 > 0 ? "up" : "down", 2);
+    });
+  }
+  if (法人 && 法人[0] >= 100 && 法人[1] >= 100) 加("外資投信同步買超", "up", 2);
+  if (法人 && 法人[0] <= -100 && 法人[1] <= -100) 加("外資投信同步賣超", "down", 2);
+  // 6. 融資一天增減超過 5%（融資餘額至少 1,000 張）；黃色，因為融資只是籌碼變化、不代表漲跌
+  //    融資資料比其他資料晚公布，日期不是今天就不算「今日」異動
+  if (融 && 融資資料.日期 === 雷達資料.日期) {
+    const 昨天 = 融[0] - 融[1];
+    const 比 = 昨天 > 0 ? (融[1] / 昨天) * 100 : 0;
+    if (昨天 >= 1000 && Math.abs(比) >= 5) 加(`融資一天${比 > 0 ? "增" : "減"} ${Math.abs(比).toFixed(0)}%`, "neutral", 2);
+  }
+  // 7. 大戶持股（每週）變化 0.5 個百分點以上
+  if (大戶?.千張變化 >= 0.5) 加(`大戶本週 ${號(大戶.千張變化)}`, "up", 1);
+  if (大戶?.千張變化 <= -0.5) 加(`大戶本週 ${號(大戶.千張變化)}`, "down", 1);
+
+  return 異動.sort((a, b) => b.分數 - a.分數);
+}
+
+const 自選異動顯示 = 5;   // 先顯示最重要的 5 檔，其他的點開再看
+
+function 自選異動一列({ 代號, 異動 }) {
+  const 量 = 量能資料.全部[代號];
+  // 左邊色帶：紅色異動多就紅、綠色多就綠，一樣多就灰
+  const 多 = 異動.filter((x) => x.類 === "up").length - 異動.filter((x) => x.類 === "down").length;
+  const 標籤 = 異動.slice(0, 4).map((x) => `<span class="tag ${x.類}">${x.文字}</span>`).join("");
+  return `
+    <li class="watch-alert-row clickable watch-alert-${色(多) || "flat"}" data-code="${代號}">
+      <div class="watch-alert-name">
+        <span class="name">${個股名稱[代號]}</span><span class="code">${代號}</span>
+        ${量 ? `<span class="watch-alert-change ${色(量[2])}">${號(量[2])}%</span>` : ""}
+      </div>
+      <div class="watch-alert-tags">${標籤}</div>
+    </li>`;
+}
+
+function 自選畫異動() {
+  const 區 = document.getElementById("watch-alert");
+  const 有資料 = 自選清單.filter((c) => 個股名稱[c]);
+  if (!有資料.length) { 區.hidden = true; return; }
+
+  // 有異動的才列出來，最重要的那個異動分數高的排前面；同分再比異動個數
+  const 名單 = 有資料
+    .map((代號) => ({ 代號, 異動: 自選異動們(代號) }))
+    .filter((x) => x.異動.length)
+    .sort((a, b) => b.異動[0].分數 - a.異動[0].分數 || b.異動.length - a.異動.length);
+
+  const 句子 = 名單.length
+    ? `你的 ${有資料.length} 檔自選股，今天有 <b>${名單.length}</b> 檔出現異動`
+    : `你的 ${有資料.length} 檔自選股今天都沒有明顯異動`;
+  const 前面 = 名單.slice(0, 自選異動顯示).map(自選異動一列).join("");
+  const 後面 = 名單.slice(自選異動顯示);
+  const 更多 = 後面.length
+    ? `<details class="watch-alert-more">
+         <summary>還有 ${後面.length} 檔有異動</summary>
+         <ol class="watch-alert-list">${後面.map(自選異動一列).join("")}</ol>
+       </details>`
+    : "";
+
+  區.innerHTML = `
+    <div class="board-head">
+      <h2>今日異動</h2>
+      <span class="market-date">${雷達資料.日期}</span>
+    </div>
+    <p class="watch-alert-text">${句子}</p>
+    ${前面 ? `<ol class="watch-alert-list">${前面}</ol>` : ""}
+    ${更多}`;
+  區.hidden = false;
+}
+
 function 自選畫() {
+  自選畫異動();
   // 大分頁按鈕上顯示檔數
   const 分頁按鈕 = document.querySelector('#sections [data-section="watch"]');
   if (分頁按鈕) 分頁按鈕.textContent = 自選清單.length ? `自選股 (${自選清單.length})` : "自選股";

@@ -771,6 +771,32 @@ body:has(dialog[open]) { overflow: hidden; }
 
 
 /* == 12 分頁：自選股 ================================================= */
+/* --- 今日異動卡片：一句話＋一檔一列（名稱、漲跌｜異動標籤） --- */
+.watch-alert { margin: 14px 0 16px; }
+.watch-alert .board-head { margin-bottom: 8px; }
+.watch-alert-text { margin: 0 0 10px; font-size: 15px; color: var(--text); }
+.watch-alert-text b { color: var(--accent); }
+.watch-alert-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+/* 深色底＋左邊一條色帶（紅色異動多＝紅、綠色多＝綠），淡淡染色 */
+.watch-alert-row {
+  display: grid;
+  grid-template-columns: 210px 1fr;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--muted);
+  border-radius: 10px;
+}
+.watch-alert-row.watch-alert-up { border-left-color: var(--buy); background-image: linear-gradient(90deg, rgba(255, 77, 109, 0.06), transparent 60%); }
+.watch-alert-row.watch-alert-down { border-left-color: var(--sell); background-image: linear-gradient(90deg, rgba(25, 212, 138, 0.06), transparent 60%); }
+.watch-alert-row:hover { border-top-color: var(--accent); border-right-color: var(--accent); border-bottom-color: var(--accent); }
+.watch-alert-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.watch-alert-change { margin-left: 8px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.watch-alert-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.watch-alert-more { margin-top: 8px; }
+.watch-alert-more summary { cursor: pointer; color: var(--accent); font-size: 13px; margin-bottom: 8px; }
+
 .watch-sort-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
 .watch-sort-buttons .active { color: var(--accent); border-color: var(--accent); background: rgba(34, 211, 238, 0.08); }
 
@@ -843,6 +869,8 @@ body:has(dialog[open]) { overflow: hidden; }
 
 @media (max-width: 760px) {
   .watch-list { grid-template-columns: 1fr; }
+  .watch-alert-row { grid-template-columns: 1fr; }   /* 手機上名稱一行、標籤換到下一行 */
+  .watch-alert-text { font-size: 14px; }
 }
 
 
