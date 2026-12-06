@@ -3,10 +3,6 @@
 const 有上週 = 大戶資料.上週日期 !== null;
 const 顯示筆數 = 30;
 
-function 加號(數字, 位數 = 2) {
-  return (數字 > 0 ? "+" : "") + 數字.toFixed(位數);
-}
-const 千分位 = (數字) => 數字.toLocaleString("zh-TW");
 
 // 排行分類：第一週還沒有變化資料，先看「現在的樣子」；之後改看「每週變化」
 // 排序：用哪個值排；方向 1 = 大到小，-1 = 小到大；顯示：右邊的數字長怎樣
@@ -20,7 +16,7 @@ const 分類們 = 有上週
   : {
       大戶最集中: { 排序: (s) => s.千張, 方向: 1, 顯示: (s) => 比例標籤(s.千張, "千張大戶") },
       散戶最多: { 排序: (s) => s.散戶, 方向: 1, 顯示: (s) => 比例標籤(s.散戶, "散戶") },
-      股東最多: { 排序: (s) => s.人數, 方向: 1, 顯示: (s) => `<b>${千分位(s.人數)}</b><small>股東人數</small>` },
+      股東最多: { 排序: (s) => s.人數, 方向: 1, 顯示: (s) => `<b>${逗(s.人數)}</b><small>股東人數</small>` },
     };
 let 目前分類 = Object.keys(分類們)[0];
 
@@ -28,7 +24,7 @@ let 目前分類 = Object.keys(分類們)[0];
 function 變化標籤(值, 單位, 反過來 = false) {
   const 好 = 反過來 ? 值 < 0 : 值 > 0;
   const 色 = 值 === 0 ? "" : 好 ? "up" : "down";
-  return `<b class="${色}">${加號(值)}</b><small>${單位}</small>`;
+  return `<b class="${色}">${號(值)}</b><small>${單位}</small>`;
 }
 function 比例標籤(值, 名稱) {
   return `<b>${值.toFixed(2)}%</b><small>${名稱}</small>`;
@@ -49,7 +45,7 @@ function 大戶一列(名次, s) {
   const 變化 = (值, 反過來) => {
     if (值 === undefined) return "";
     const 好 = 反過來 ? 值 < 0 : 值 > 0;
-    return ` <span class="${值 === 0 ? "" : 好 ? "up" : "down"}">${加號(值)}</span>`;
+    return ` <span class="${值 === 0 ? "" : 好 ? "up" : "down"}">${號(值)}</span>`;
   };
   return `
     <li class="holder-row clickable" data-code="${s.代號}">
@@ -58,7 +54,7 @@ function 大戶一列(名次, s) {
         <div><span class="name">${s.名稱}</span><span class="code">${s.代號}</span></div>
         ${結構條(s)}
         <div class="detail">
-          大戶 ${s.千張.toFixed(1)}%${變化(s.千張變化)}・散戶 ${s.散戶.toFixed(1)}%${變化(s.散戶變化, true)}・股東 ${千分位(s.人數)} 人${s.人數變化 !== undefined ? 變化(s.人數變化, true) + "%" : ""}
+          大戶 ${s.千張.toFixed(1)}%${變化(s.千張變化)}・散戶 ${s.散戶.toFixed(1)}%${變化(s.散戶變化, true)}・股東 ${逗(s.人數)} 人${s.人數變化 !== undefined ? 變化(s.人數變化, true) + "%" : ""}
         </div>
       </div>
       <span class="holder-value">${分類們[目前分類].顯示(s)}</span>

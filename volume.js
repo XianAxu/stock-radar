@@ -1,13 +1,7 @@
 // 把 data-volume.js 裡的「量能資料」畫成網頁，並處理大分頁的切換
 
-// 漲跌幅加上正負號，例如 9.91 → "+9.91%"
-function 百分比(數字) {
-  return (數字 > 0 ? "+" : "") + 數字.toFixed(2) + "%";
-}
-
 // 產生量能排行的一列；右邊要顯示什麼，由「右邊」這個函式決定
 function 量能一列(名次, 股票, 長度, 右邊) {
-  const 顏色 = 股票.漲幅 > 0 ? "up" : 股票.漲幅 < 0 ? "down" : "";
   return `
     <li class="row clickable" data-code="${股票.代號}">
       <span class="rank">${名次}</span>
@@ -15,7 +9,7 @@ function 量能一列(名次, 股票, 長度, 右邊) {
         <span class="name">${股票.名稱}</span><span class="code">${股票.代號}</span>
         <div class="detail">
           收盤 ${股票.收盤.toLocaleString("zh-TW")}
-          <span class="${顏色}">${百分比(股票.漲幅)}</span>
+          <span class="${色(股票.漲幅)}">${號(股票.漲幅)}%</span>
           　成交 ${股票.張數.toLocaleString("zh-TW")} 張
           　均量 ${股票.均量.toLocaleString("zh-TW")} 張
         </div>
@@ -38,8 +32,8 @@ function 畫量能() {
   document.getElementById("volume-note").textContent =
     `只列入今天成交量 ${條件.最少張數.toLocaleString("zh-TW")} 張以上的個股；均量 = 前 ${條件.均量天數} 個交易日的平均成交量。`;
 
-  畫量能排行("strong-list", 量能資料.排行.強勢, (s) => s.漲幅, (s) => 百分比(s.漲幅));
-  畫量能排行("weak-list", 量能資料.排行.弱勢, (s) => s.漲幅, (s) => 百分比(s.漲幅));
+  畫量能排行("strong-list", 量能資料.排行.強勢, (s) => s.漲幅, (s) => `${號(s.漲幅)}%`);
+  畫量能排行("weak-list", 量能資料.排行.弱勢, (s) => s.漲幅, (s) => `${號(s.漲幅)}%`);
   畫量能排行("surge-list", 量能資料.排行.量增, (s) => s.倍數, (s) => s.倍數.toFixed(1) + " 倍");
 }
 

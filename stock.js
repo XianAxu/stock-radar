@@ -33,10 +33,7 @@ function 算名次(欄) {
 }
 const 法人名次 = [0, 1, 3].map((欄) => ({ 欄, 名次: 算名次(欄) }));
 
-// ===== 2. 小工具 =====
-const 號 = (n, 位 = 2) => (n > 0 ? "+" : "") + n.toFixed(位);
-const 色 = (n) => (n > 0 ? "up" : n < 0 ? "down" : "");
-const 逗 = (n) => n.toLocaleString("zh-TW");
+// ===== 2. 小工具：號、色、逗 等都在 工具.js =====
 
 // ===== 3. 自動產生「訊號標籤」：只陳述資料，不做買賣建議 =====
 function 訊號們(代號) {
@@ -115,7 +112,7 @@ function 區塊法人(法人, 法人代號) {
         <div class="ov-inst ${i === 3 ? "total" : ""}">
           <span>${法人名稱[i]}</span>
           <span class="track"><span class="fill ${色(值)}" style="${位}"></span></span>
-          <b class="${色(值)}">${值 > 0 ? "+" : ""}${逗(值)} 張</b>
+          <b class="${色(值)}">${號逗(值)} 張</b>
         </div>`;
     })
     .join("");
@@ -130,7 +127,7 @@ function 連續說明(代號) {
     if (天數 === 0) return `${名}今日無買賣`;
     const 天 = Math.abs(天數) >= 連續資料.回看天數 ? `${Math.abs(天數)}+` : Math.abs(天數);
     const 方向 = 天數 > 0 ? "買" : "賣";
-    return `${名}<b class="${天數 > 0 ? "up" : "down"}">連${方向} ${天} 天</b>（累計 ${累計 > 0 ? "+" : ""}${逗(累計)} 張）`;
+    return `${名}<b class="${天數 > 0 ? "up" : "down"}">連${方向} ${天} 天</b>（累計 ${號逗(累計)} 張）`;
   };
   return `<div class="ov-streak">${一個("外資", 連[0], 連[2])}・${一個("投信", 連[1], 連[3])}</div>`;
 }
@@ -144,7 +141,7 @@ function 融資幾日比(融) {
 function 區塊融資(融) {
   if (!融) return "";
   const [資餘, 資增, 資幾日, 券餘, 券增, 券幾日, 券資比, 使用率] = 融;
-  const 增減 = (n) => `<b class="${色(n)}">${n > 0 ? "+" : ""}${逗(n)} 張</b>`;
+  const 增減 = (n) => `<b class="${色(n)}">${號逗(n)} 張</b>`;
   const 幾 = 融資資料.幾日;
   return `
     <section class="ov-section">

@@ -124,7 +124,7 @@ function 格式化值(欄, 數) {
   const 設定 = 欄位們[欄];
   const 文字 = 數.toLocaleString("zh-TW", { minimumFractionDigits: 設定.位數, maximumFractionDigits: 設定.位數 });
   const 有正負 = /漲幅|買賣超|合計|連續|變化|增減|距|站上/.test(欄);
-  const 顏色 = 有正負 ? (數 > 0 ? "up" : 數 < 0 ? "down" : "") : "";
+  const 顏色 = 有正負 ? 色(數) : "";
   return `<span class="${顏色}">${有正負 && 數 > 0 ? "+" : ""}${文字}</span>`;
 }
 

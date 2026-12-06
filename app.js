@@ -2,12 +2,6 @@
 const 法人們 = ["合計", "外資", "投信", "自營商"];
 let 目前法人 = "合計";
 
-// 數字加上千分位和正負號，例如 29918 → "+29,918"
-function 格式化(張數) {
-  const 符號 = 張數 > 0 ? "+" : "";
-  return 符號 + 張數.toLocaleString("zh-TW");
-}
-
 // 產生排行榜的一列
 function 一列(名次, 股票, 最大值) {
   const 張數 = 股票[目前法人];
@@ -19,8 +13,7 @@ function 一列(名次, 股票, 最大值) {
     明細 = ["外資", "投信", "自營商"]
       .map((名) => {
         const 值 = 股票[名];
-        const 顏色 = 值 > 0 ? "up" : 值 < 0 ? "down" : "";
-        return `${名} <span class="${顏色}">${格式化(值)}</span>`;
+        return `${名} <span class="${色(值)}">${號逗(值)}</span>`;
       })
       .join("　");
   }
@@ -33,7 +26,7 @@ function 一列(名次, 股票, 最大值) {
         ${明細 ? `<div class="detail">${明細}</div>` : ""}
         <div class="bar" style="width:${長度}%"></div>
       </div>
-      <span class="amount">${格式化(張數)}</span>
+      <span class="amount">${號逗(張數)}</span>
     </li>`;
 }
 
@@ -52,10 +45,10 @@ function 畫摘要(買超, 賣超) {
   const 加總 = (清單) => 清單.reduce((和, s) => 和 + s[目前法人], 0);
 
   document.getElementById("summary").innerHTML = [
-    卡片(`${目前法人}買超第一`, 買超[0] ? `<span class="up">${買超[0].名稱}</span><small>${格式化(買超[0][目前法人])} 張</small>` : "—"),
-    卡片(`${目前法人}賣超第一`, 賣超[0] ? `<span class="down">${賣超[0].名稱}</span><small>${格式化(賣超[0][目前法人])} 張</small>` : "—"),
-    卡片("買超前 20 名合計", `<span class="up">${格式化(加總(買超))}</span><small>張</small>`),
-    卡片("賣超前 20 名合計", `<span class="down">${格式化(加總(賣超))}</span><small>張</small>`),
+    卡片(`${目前法人}買超第一`, 買超[0] ? `<span class="up">${買超[0].名稱}</span><small>${號逗(買超[0][目前法人])} 張</small>` : "—"),
+    卡片(`${目前法人}賣超第一`, 賣超[0] ? `<span class="down">${賣超[0].名稱}</span><small>${號逗(賣超[0][目前法人])} 張</small>` : "—"),
+    卡片("買超前 20 名合計", `<span class="up">${號逗(加總(買超))}</span><small>張</small>`),
+    卡片("賣超前 20 名合計", `<span class="down">${號逗(加總(賣超))}</span><small>張</small>`),
   ].join("");
 }
 

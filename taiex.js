@@ -1,6 +1,6 @@
 // 首頁的大盤卡片：今天加權（櫃買）指數多少點、漲跌多少，加上近 1～3 個月的走勢線
 // 資料：data-index.js（大盤.py）
-// 用到 stock.js 的：號、色、逗；chart.js 的：走勢路徑（把數字變成 SVG 折線）
+// 用到 工具.js 的：號、色、逗、兩位小數、短日期；chart.js 的：走勢路徑（把數字變成 SVG 折線）
 // 這個檔案最上層的名字都用「大盤」開頭，避免跟其他檔案撞名
 
 const 大盤指數們 = { 加權: "加權指數", 櫃買: "櫃買指數" };
@@ -13,19 +13,13 @@ let 大盤目前區間 = "1 個月";
 //   手機：固定 600（跟個股走勢圖一樣），手機版 CSS 會把圖裡的字放大
 const 大盤尺寸 = { 寬: 600, 右邊留白: 80, 上: 14, 下: 150, 高: 172 };
 
-const 大盤點數 = (n) => n.toLocaleString("zh-TW", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const 大盤短日期 = (日期) => {
-  const 星期 = "日一二三四五六"[new Date(日期 + "T00:00:00Z").getUTCDay()];
-  return `${日期.slice(5).replace("-", "/")}（${星期}）`;
-};
-
 // 某一天的文字：指數、比前一天漲跌幾點、幾 %
 function 大盤當天(日期們, 值們, i) {
   const 收 = 值們[i], 前 = 值們[i - 1];
   const 漲跌 = 收 != null && 前 != null
-    ? `<b class="${色(收 - 前)}">${收 - 前 > 0 ? "▲" : 收 - 前 < 0 ? "▼" : ""} ${大盤點數(Math.abs(收 - 前))} 點（${號((收 / 前 - 1) * 100)}%）</b>`
+    ? `<b class="${色(收 - 前)}">${收 - 前 > 0 ? "▲" : 收 - 前 < 0 ? "▼" : ""} ${兩位小數(Math.abs(收 - 前))} 點（${號((收 / 前 - 1) * 100)}%）</b>`
     : "";
-  return { 日期: 大盤短日期(日期們[i]), 收: 收 != null ? 大盤點數(收) : "—", 漲跌 };
+  return { 日期: 短日期(日期們[i]), 收: 收 != null ? 兩位小數(收) : "—", 漲跌 };
 }
 
 function 大盤畫() {
@@ -109,7 +103,7 @@ function 大盤畫() {
   function 顯示(i) {
     if (i == null) {
       資訊.innerHTML = 區間幅 == null ? "" :
-        `<span>近 ${天數} 個交易日 <b class="${色(區間幅)}">${號(區間幅)}%</b></span><span>最高 <b>${大盤點數(最高)}</b></span><span>最低 <b>${大盤點數(最低)}</b></span>`;
+        `<span>近 ${天數} 個交易日 <b class="${色(區間幅)}">${號(區間幅)}%</b></span><span>最高 <b>${兩位小數(最高)}</b></span><span>最低 <b>${兩位小數(最低)}</b></span>`;
       十字線.setAttribute("visibility", "hidden");
       圓點.setAttribute("visibility", "hidden");
       return;

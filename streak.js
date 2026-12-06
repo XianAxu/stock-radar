@@ -12,13 +12,12 @@ function 天數文字(天數) {
 
 function 連續一列(名次, s, 最多天) {
   const 名稱 = 個股名稱[s.代號] || s.代號;
-  const 號 = (n) => (n > 0 ? "+" : "") + n.toLocaleString("zh-TW");
   return `
     <li class="row clickable" data-code="${s.代號}">
       <span class="rank">${名次}</span>
       <div>
         <span class="name">${名稱}</span><span class="code">${s.代號}</span>
-        <div class="detail">累計 ${號(s.累計)} 張・今日 ${號(s.今日)} 張</div>
+        <div class="detail">累計 ${號逗(s.累計)} 張・今日 ${號逗(s.今日)} 張</div>
         <div class="bar" style="width:${Math.max(4, (s.天數 / 最多天) * 100)}%"></div>
       </div>
       <span class="amount">${天數文字(s.天數)}</span>

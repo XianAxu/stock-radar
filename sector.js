@@ -10,9 +10,6 @@ const 排序方式 = {
 const 重點數量 = 4;   // 最強、最弱各做幾張詳細卡片
 let 目前排序 = "今日漲跌";
 
-function 帶正負號(數字, 位數 = 2) {
-  return (數字 > 0 ? "+" : "") + 數字.toFixed(位數);
-}
 
 // 色塊底色維持深色，只在左邊加一條色帶、背景淡淡染色
 // 數字越大顏色越明顯：正的偏紅、負的偏綠，跟台股紅漲綠跌一樣
@@ -24,7 +21,6 @@ function 色帶樣式(值, 最大值) {
   return `border-left-color:${色帶}; background-image:linear-gradient(90deg, ${染色}, transparent 75%)`;
 }
 
-const 漲跌色 = (值) => (值 > 0 ? "up" : 值 < 0 ? "down" : "");
 
 // 族群近 20 日走勢的迷你折線圖：族群指數第一天 = 100，虛線是起點（100）的位置
 // 線在虛線上面 = 比 20 天前漲，下面 = 跌；寬 100、高 32 的座標，實際大小由 CSS 決定
@@ -37,7 +33,7 @@ function 族群走勢圖(族群) {
   const 點們 = 值們.map((v, i) => `${((i / (值們.length - 1)) * 100).toFixed(1)},${Y(v)}`).join(" ");
   const 漲跌 = 族群.二十日漲幅;
   const 顏色 = 漲跌 > 0 ? "up" : 漲跌 < 0 ? "down" : "flat";
-  const 說明 = `近 ${值們.length - 1} 日 ${帶正負號(漲跌)}%`;
+  const 說明 = `近 ${值們.length - 1} 日 ${號(漲跌)}%`;
   // preserveAspectRatio="none"：圖可以被拉成任何寬高；non-scaling-stroke：拉伸時線條粗細不變
   return `
     <div class="tile-trend">
@@ -45,7 +41,7 @@ function 族群走勢圖(族群) {
         <line class="trend-base" x1="0" x2="100" y1="${Y(100)}" y2="${Y(100)}" vector-effect="non-scaling-stroke"/>
         <polyline class="spark-${顏色}" points="${點們}" vector-effect="non-scaling-stroke"/>
       </svg>
-      <span>近 ${值們.length - 1} 日<b class="${漲跌色(漲跌)}">${帶正負號(漲跌)}%</b></span>
+      <span>近 ${值們.length - 1} 日<b class="${色(漲跌)}">${號(漲跌)}%</b></span>
     </div>`;
 }
 
@@ -53,7 +49,7 @@ function 一個色塊(族群, 欄位, 最大值) {
   const 設定 = 排序方式[目前排序];
   // 每檔領漲股包成一個不會被拆開的小區塊
   const 領漲 = 族群.領漲股
-    .map((s) => `<span class="leader">${s.名稱} <span class="${漲跌色(s.漲幅)}">${帶正負號(s.漲幅)}%</span></span>`)
+    .map((s) => `<span class="leader">${s.名稱} <span class="${色(s.漲幅)}">${號(s.漲幅)}%</span></span>`)
     .join("");
 
   // 上漲、下跌家數畫成一條比例條，沒漲沒跌的就是平盤
@@ -65,7 +61,7 @@ function 一個色塊(族群, 欄位, 最大值) {
   const 小格 = (標題, 欄名, 單位) => {
     const 值 = 族群[欄名];
     const 標示 = 欄名 === 欄位 ? "active" : "";
-    return `<div class="${標示}"><span>${標題}</span><b class="${漲跌色(值)}">${帶正負號(值)}${單位}</b></div>`;
+    return `<div class="${標示}"><span>${標題}</span><b class="${色(值)}">${號(值)}${單位}</b></div>`;
   };
 
   return `
@@ -75,8 +71,8 @@ function 一個色塊(族群, 欄位, 最大值) {
           <div class="tile-name">${族群.名稱}</div>
           <div class="tile-sub">成交 ${Math.round(族群.成交億).toLocaleString("zh-TW")} 億・佔 ${族群.成交比重.toFixed(1)}%</div>
         </div>
-        <div class="tile-main ${漲跌色(族群[欄位])}">
-          ${帶正負號(族群[欄位])}${設定.單位}
+        <div class="tile-main ${色(族群[欄位])}">
+          ${號(族群[欄位])}${設定.單位}
           <small>${設定.說明}</small>
         </div>
       </div>
@@ -110,8 +106,8 @@ function 清單一行(名次, 族群, 欄位, 最大值) {
     <li class="sector-row clickable" data-sector="${族群.名稱}">
       <span class="rank">${名次}</span>
       <span class="sector-name">${族群.名稱}<small>佔 ${族群.成交比重.toFixed(1)}%</small></span>
-      <span class="track"><span class="fill ${漲跌色(值)}" style="${位置}"></span></span>
-      <b class="sector-value ${漲跌色(值)}">${帶正負號(值)}${排序方式[目前排序].單位}</b>
+      <span class="track"><span class="fill ${色(值)}" style="${位置}"></span></span>
+      <b class="sector-value ${色(值)}">${號(值)}${排序方式[目前排序].單位}</b>
       <span class="chevron">›</span>
     </li>`;
 }
@@ -125,14 +121,14 @@ function 打開族群(名稱) {
   const 漲比例 = (族群.上漲家數 / 族群.家數) * 100;
   const 跌比例 = (族群.下跌家數 / 族群.家數) * 100;
   const 小格 = (標題, 值, 單位) =>
-    `<div><span>${標題}</span><b class="${漲跌色(值)}">${帶正負號(值)}${單位}</b></div>`;
+    `<div><span>${標題}</span><b class="${色(值)}">${號(值)}${單位}</b></div>`;
 
   const 表格列 = 族群.成分股
     .map((s) => `
       <tr class="clickable" data-code="${s.代號}">
         <td><span class="name">${s.名稱}</span><span class="code">${s.代號}</span></td>
         <td>${s.收盤.toLocaleString("zh-TW")}</td>
-        <td class="${漲跌色(s.漲幅)}">${帶正負號(s.漲幅)}%</td>
+        <td class="${色(s.漲幅)}">${號(s.漲幅)}%</td>
         <td>${s.成交億.toFixed(2)}</td>
       </tr>`)
     .join("");
