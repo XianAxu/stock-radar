@@ -260,6 +260,16 @@ def 抓最近幾天(天數):
     return 每日行情
 
 
+def 抓休市日(年):
+    """證交所公布的某一年「市場休市日」；回傳 ["2026-12-25", ...]，還沒公布就回傳 []
+    表裡也有「國曆新年開始交易日」「農曆春節前最後交易日」這種有開盤的日子，名稱有「交易日」的要排除
+    上櫃跟上市同一天休市，所以只要問證交所"""
+    資料 = 要資料(f"https://www.twse.com.tw/rwd/zh/holidaySchedule/holidaySchedule?date={年}0101&response=json")
+    if 資料.get("stat") != "ok":
+        return []
+    return sorted(列[0] for 列 in 資料.get("data", []) if "交易日" not in 列[1] and 列[0].startswith(str(年)))
+
+
 def 存成網頁資料(檔名, 變數名稱, 資料, 精簡=False):
     """把資料存成網頁可以直接讀的 .js 檔；資料量大時用 精簡=True，不換行、檔案比較小"""
     # newline="\n"：不管在 Windows 還是 GitHub 的 Linux 主機上執行，換行符號都一樣

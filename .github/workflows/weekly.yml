@@ -25,11 +25,16 @@ jobs:
       - name: 抓集保資料、產生 data-holders.js
         run: python 大戶持股.py
 
+      # 休市日一年才變一次，抓失敗也沒關係（沿用舊檔），所以不要讓它擋住大戶持股的更新
+      - name: 抓證交所休市日、產生 data-holidays.js
+        run: python 休市日.py
+        continue-on-error: true
+
       - name: 有新資料就存檔上傳
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data-holders.js history/
+          git add data-holders.js data-holidays.js history/
           if git diff --cached --quiet; then
             echo "資料沒有變化，不用更新"
           else
