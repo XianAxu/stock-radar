@@ -47,6 +47,27 @@ const 走勢均線設定 = [
   { 天: 20, 名: "20日線", 類: "ma20" },
 ];
 
+// 所屬族群的走勢：族群輪動.py 算的「族群指數」（第一天 = 100）
+// 換算成跟個股同一個起點的價格，疊在收盤價上，一眼看出個股比族群強還是弱
+//   例如個股第一天 50 元、族群指數從 100 漲到 110 → 族群線最後畫在 55 元的位置
+// 兩邊最後一天要是同一天才畫（不然日期對不起來）；天數不同時從最後一天往前對齊
+function 走勢族群線(代號, 收盤們, 日期們) {
+  const 族群 = 個股族群[代號];
+  const 指數們 = 族群?.長走勢;
+  if (!指數們 || 族群資料.日期 !== 日期們.at(-1)) return null;
+  const 少 = 日期們.length - 指數們.length;   // 族群少幾天（前面補 null）
+  const 對齊 = 日期們.map((_, i) => (i - 少 >= 0 ? 指數們[i - 少] : null));
+  // 起點：個股和族群都有資料的第一天
+  const 起 = 收盤們.findIndex((v, i) => v != null && 對齊[i] != null);
+  if (起 < 0) return null;
+  return {
+    名稱: 族群.名稱,
+    指數們: 對齊,
+    起,
+    值們: 對齊.map((v, i) => (v != null && i >= 起 ? (收盤們[起] * v) / 對齊[起] : null)),
+  };
+}
+
 // 算 N 日均線：每一天往前找 N 個「有收盤價的日子」取平均；不滿 N 天就是 null（不畫）
 function 走勢算均線(收盤們, 天) {
   return 收盤們.map((v, i) => {
@@ -121,12 +142,13 @@ function 走勢畫圖(代號) {
 
   // 均線：每一天的「最近 N 天收盤價平均」（5 日線、20 日線）
   const 均線們 = 走勢均線設定.map((設定) => ({ ...設定, 值們: 走勢算均線(收盤們, 設定.天) }));
+  const 族群線 = 走勢族群線(代號, 收盤們, 日期們);
 
   // 價格：最高的在最上面、最低的在最下面
-  // 上下範圍要把均線也算進去，不然均線可能超出圖外
+  // 上下範圍要把均線、族群線也算進去，不然可能超出圖外
   const 有價 = 收盤們.filter((v) => v != null);
   const 最高 = Math.max(...有價), 最低 = Math.min(...有價);   // 標在右邊的是收盤價的最高、最低
-  const 全部值 = 有價.concat(...均線們.map((m) => m.值們.filter((v) => v != null)));
+  const 全部值 = 有價.concat(...[...均線們, ...(族群線 ? [族群線] : [])].map((m) => m.值們.filter((v) => v != null)));
   const 軸高 = Math.max(...全部值), 軸低 = Math.min(...全部值);
   const 範圍 = 軸高 - 軸低 || 1;
   const 價Y = (v) => 尺.價下 - ((v - 軸低) / 範圍) * (尺.價下 - 尺.價上);
@@ -135,6 +157,7 @@ function 走勢畫圖(代號) {
   const 均線路徑 = 均線們
     .map((m) => `<path class="chart-ma ${m.類}" d="${走勢路徑(m.值們, X, 價Y)}"/>`)
     .join("");
+  const 族群路徑 = 族群線 ? `<path class="chart-sector" d="${走勢路徑(族群線.值們, X, 價Y)}"/>` : "";
   // 折線下方淡淡的面積：把線的頭尾往下拉到底部，圍成一塊
   const 第一 = 收盤們.findIndex((v) => v != null);
   const 最後 = 收盤們.length - 1 - [...收盤們].reverse().findIndex((v) => v != null);
@@ -180,6 +203,7 @@ function 走勢畫圖(代號) {
       <text class="chart-label" x="${圖寬 + 6}" y="${價Y(最高) + 4}">${逗(最高)}</text>
       <text class="chart-label" x="${圖寬 + 6}" y="${價Y(最低) + 4}">${逗(最低)}</text>
       <path class="chart-area" d="${面積}"/>
+      ${族群路徑}
       ${均線路徑}
       <path class="chart-line" d="${線}"/>
       <line class="chart-zero" x1="0" x2="${圖寬}" y1="${中線}" y2="${中線}"/>
@@ -198,9 +222,19 @@ function 走勢畫圖(代號) {
   const 離月線 = 月線 ? ((收盤們[最後] - 月線) / 月線) * 100 : null;
   const 月線文字 = 離月線 == null ? ""
     : `・收盤在 20 日線<b class="${色(離月線)}">${離月線 >= 0 ? "之上" : "之下"} ${號(離月線)}%</b>`;
+  // 跟族群比：同一段期間（從兩邊都有資料的第一天算起）個股和族群各漲跌多少
+  let 族群文字 = "";
+  if (族群線 && 族群線.指數們[最後] != null) {
+    const 個股段 = ((收盤們[最後] - 收盤們[族群線.起]) / 收盤們[族群線.起]) * 100;
+    const 族群段 = (族群線.指數們[最後] / 族群線.指數們[族群線.起] - 1) * 100;
+    const 差 = 個股段 - 族群段;
+    const 同期 = 族群線.起 === 第一 ? "同期" : `${日期們[族群線.起].slice(5).replace("-", "/")} 起`;
+    族群文字 = `<br>${同期}${族群線.名稱}族群 <b class="${色(族群段)}">${號(族群段)}%</b>，`
+      + `個股<b class="${色(差)}">${差 >= 0 ? "強於" : "弱於"}族群 ${Math.abs(差).toFixed(2)} 個百分點</b>`;
+  }
   區.querySelector(".chart-summary").innerHTML = `
     ${最後 - 第一 + 1} 日漲跌 <b class="${色(漲跌)}">${號(漲跌)}%</b>${月線文字}
-    ・${走勢下方摘要(下方名, 下方值, 融資餘額們)}
+    ・${走勢下方摘要(下方名, 下方值, 融資餘額們)}${族群文字}
     ${走勢缺資料說明(下方名, 下方值, 日期們)}`;
 
   // ===== 4. 滑過（手機用手指拖）時，顯示那一天的數字 =====
@@ -216,12 +250,19 @@ function 走勢畫圖(代號) {
       <span class="chart-day">${日期們[i]}</span>
       <span>收盤 <b>${收 != null ? 逗(收) : "—"}</b>${當天漲 != null ? ` <b class="${色(當天漲)}">${號(當天漲)}%</b>` : ""}</span>
       <span>${走勢下方當天(下方名, 下方值[i], 融資餘額們[i])}</span>
-      ${均線們.map((m) => `<span class="chart-legend"><i class="${m.類}"></i>${m.名} <b>${m.值們[i] != null ? 逗(Math.round(m.值們[i] * 100) / 100) : "—"}</b></span>`).join("")}`;
+      ${均線們.map((m) => `<span class="chart-legend"><i class="${m.類}"></i>${m.名} <b>${m.值們[i] != null ? 逗(Math.round(m.值們[i] * 100) / 100) : "—"}</b></span>`).join("")}
+      ${族群線 ? `<span class="chart-legend"><i class="sector"></i>${族群線.名稱} <b class="${色(族群當天(i))}">${族群當天(i) != null ? `${號(族群當天(i))}%` : "—"}</b></span>` : ""}`;
     const 看得到 = 標出來 && 收 != null ? "visible" : "hidden";
     十字線.setAttribute("visibility", 標出來 ? "visible" : "hidden");
     十字線.setAttribute("x1", X(i)); 十字線.setAttribute("x2", X(i));
     圓點.setAttribute("visibility", 看得到);
     if (收 != null) { 圓點.setAttribute("cx", X(i)); 圓點.setAttribute("cy", 價Y(收)); }
+  }
+
+  // 族群那一天的漲跌 %（比前一天的族群指數）
+  function 族群當天(i) {
+    const 今 = 族群線?.指數們[i], 前 = 族群線?.指數們[i - 1];
+    return 今 != null && 前 != null ? (今 / 前 - 1) * 100 : null;
   }
 
   // 把滑鼠（手指）的位置換算成第幾天
