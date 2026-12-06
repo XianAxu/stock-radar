@@ -34,6 +34,33 @@ def 是個股(代號):
     return len(代號) == 4 and 代號.isdigit() and not 代號.startswith("00")
 
 
+def 是ETF(代號):
+    """00 開頭的 ETF：0050（4 碼）、006208（6 碼）、00631L（5 碼數字＋1 個英文字母）都算"""
+    return 代號.startswith("00") and re.fullmatch(r"\d{4,6}[A-Z]?", 代號) is not None
+
+
+def ETF類型(代號):
+    """看代號最後的英文字母分類（交易所的命名規則）；沒有字母的是一般股票型（含海外股票）"""
+    字母 = 代號[-1]
+    if 字母 == "L":
+        return "槓桿"
+    if 字母 == "R":
+        return "反向"
+    if 字母 in "BCD":
+        return "債券"   # B 債券、C 債券（含期貨）、D 主動式債券
+    if 字母 == "A":
+        return "主動"
+    if 字母 == "U":
+        return "期貨"   # 黃金、石油、美元指數等
+    if 字母 == "T":
+        return "平衡"   # 股票＋債券
+    return "股票"
+
+
+# 下面「抓XX」的函式都有一個 要= 的選項：決定留下哪些代號，預設 是個股（排除 ETF）
+#   ETF.py 會傳 要=是ETF，就只留 ETF；其他程式不用改，照舊只拿到個股
+
+
 def 合併(上市, 上櫃, 名稱):
     """把上市、上櫃兩份 {代號: 資料} 合成一份
     上市沒資料（假日）就回傳 None；上市有、上櫃卻沒有，代表櫃買中心還沒公布，直接報錯，
@@ -61,7 +88,7 @@ def 櫃買表(資料):
 
 
 # ===== 收盤行情 =====
-def 抓上市行情(day):
+def 抓上市行情(day, 要=是個股):
     """抓某一天所有上市個股的收盤行情；那天沒開盤就回傳 None"""
     資料 = 要資料(f"https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date={day:%Y%m%d}&type=ALLBUT0999&response=json")
     if 資料.get("stat") != "OK":
@@ -74,7 +101,7 @@ def 抓上市行情(day):
     行情 = {}
     for 列 in 表["data"]:
         代號 = 列[欄["證券代號"]].strip()
-        if not 是個股(代號):
+        if not 要(代號):
             continue
 
         收盤 = 轉數字(列[欄["收盤價"]])
@@ -94,7 +121,7 @@ def 抓上市行情(day):
     return 行情
 
 
-def 抓上櫃行情(day):
+def 抓上櫃行情(day, 要=是個股):
     """抓某一天所有上櫃個股的收盤行情，格式跟 抓上市行情 一樣"""
     表 = 櫃買表(要資料(f"https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date={櫃買日期(day)}&type=EW&response=json"))
     if not 表:
@@ -105,7 +132,7 @@ def 抓上櫃行情(day):
     for 列 in 表["data"]:
         代號 = 列[欄["代號"]].strip()
         收盤 = 轉數字(列[欄["收盤"]])
-        if not 是個股(代號) or 收盤 is None:
+        if not 要(代號) or 收盤 is None:
             continue
         # 櫃買的漲跌欄本身就帶正負號，例如 "-0.10 "
         # 除權息那天會寫「除息」這種文字，轉不成數字 → None，等一下由 抓行情 用前一天的收盤價補算
@@ -134,22 +161,22 @@ def 整理一檔(代號, 名稱, 收盤, 漲跌, 股數文字, 金額文字, 市
     }
 
 
-def 前一天收盤們(day):
-    """從 history/行情（走勢圖.py 存的）找 day 之前最近一天的收盤價：{代號: 收盤}；找不到就回傳 {}"""
-    之前 = [d for d in 紀錄日期們("行情") if d < day]
+def 前一天收盤們(day, 種類="行情"):
+    """從 history/行情（走勢圖.py 存的；ETF 是 history/ETF行情）找 day 之前最近一天的收盤價：{代號: 收盤}；找不到就回傳 {}"""
+    之前 = [d for d in 紀錄日期們(種類) if d < day]
     if not 之前:
         return {}
-    return {代號: 收盤 for 代號, (收盤, _) in 讀紀錄("行情", 之前[-1]).items()}
+    return {代號: 收盤 for 代號, (收盤, _) in 讀紀錄(種類, 之前[-1]).items()}
 
 
-def 補漲跌(行情, day):
+def 補漲跌(行情, day, 種類="行情"):
     """交易所沒給漲跌的股票（不比價、除權息），改用「今天收盤 − 前一天收盤」
     注意：除權息那天的跌幅會包含配掉的股利，跟看盤軟體（用參考價算）可能不一樣
     前一天沒有紀錄就只好當作 0（跟以前一樣）"""
     缺的 = [s for s in 行情.values() if s["漲跌"] is None]
     if not 缺的:
         return 行情
-    前收們 = 前一天收盤們(day)
+    前收們 = 前一天收盤們(day, 種類)
     for 股票 in 缺的:
         前收 = 前收們.get(股票["代號"])
         漲跌 = round(股票["收盤"] - 前收, 2) if 前收 else 0
@@ -159,15 +186,15 @@ def 補漲跌(行情, day):
     return 行情
 
 
-def 抓行情(day):
-    """上市＋上櫃的收盤行情"""
-    上市 = 抓上市行情(day)
-    行情 = 合併(上市, 抓上櫃行情(day) if 上市 else None, "行情")
-    return 補漲跌(行情, day) if 行情 else 行情
+def 抓行情(day, 要=是個股):
+    """上市＋上櫃的收盤行情；要=是ETF 時改抓 ETF，補漲跌改用 history/ETF行情"""
+    上市 = 抓上市行情(day, 要)
+    行情 = 合併(上市, 抓上櫃行情(day, 要) if 上市 else None, "行情")
+    return 補漲跌(行情, day, "ETF行情" if 要 is 是ETF else "行情") if 行情 else 行情
 
 
 # ===== 三大法人 =====
-def 抓上市法人(day):
+def 抓上市法人(day, 要=是個股):
     """抓某一天上市個股的三大法人買賣超（單位：張）；那天沒資料就回傳 None
     回傳 {代號: [外資, 投信, 自營商, 合計]}"""
     資料 = 要資料(f"https://www.twse.com.tw/rwd/zh/fund/T86?date={day:%Y%m%d}&selectType=ALLBUT0999&response=json")
@@ -179,12 +206,12 @@ def 抓上市法人(day):
     法人 = {}
     for 列 in 資料["data"]:
         代號 = 列[欄["證券代號"]].strip()
-        if 是個股(代號):
+        if 要(代號):
             法人[代號] = [int(轉數字(列[欄[名]]) or 0) // 1000 for 名 in 欄位們]
     return 法人
 
 
-def 抓上櫃法人(day):
+def 抓上櫃法人(day, 要=是個股):
     """櫃買中心的三大法人，格式跟 抓上市法人 一樣
     這張表的欄位名稱全部重複（一直是「買進股數、賣出股數、買賣超股數」），只能靠位置：
       外資(不含外資自營商) 2-4、外資自營商 5-7、外資合計 8-10、投信 11-13、
@@ -199,15 +226,15 @@ def 抓上櫃法人(day):
     法人 = {}
     for 列 in 表["data"]:
         代號 = 列[0].strip()
-        if 是個股(代號):
+        if 要(代號):
             法人[代號] = [int(轉數字(列[i]) or 0) // 1000 for i in (4, 13, 22, 23)]
     return 法人
 
 
-def 抓法人(day):
+def 抓法人(day, 要=是個股):
     """上市＋上櫃的三大法人"""
-    上市 = 抓上市法人(day)
-    return 合併(上市, 抓上櫃法人(day) if 上市 else None, "法人")
+    上市 = 抓上市法人(day, 要)
+    return 合併(上市, 抓上櫃法人(day, 要) if 上市 else None, "法人")
 
 
 # ===== 融資融券 =====
@@ -356,7 +383,7 @@ def 預告一筆(代號, 日期, 類型, 現金文字, 配股文字, 現增文�
             "現增": round(轉數字(str(現增文字)) or 0, 6), "認購價": 轉數字(str(認購價文字)) or 0}
 
 
-def 抓上市除權息():
+def 抓上市除權息(要=是個股):
     資料 = 要資料("https://www.twse.com.tw/rwd/zh/exRight/TWT48U?response=json")
     if 資料.get("stat") != "OK":
         return []
@@ -364,7 +391,7 @@ def 抓上市除權息():
     結果 = []
     for 列 in 資料.get("data", []):
         代號 = 列[欄["股票代號"]].strip()
-        if not 是個股(代號):
+        if not 要(代號):
             continue
         年, 月, 日 = (int(x) for x in re.findall(r"\d+", 列[欄["除權除息日期"]]))   # "115年12月08日"
         結果.append(預告一筆(代號, datetime(年 + 1911, 月, 日), 列[欄["除權息"]], 列[欄["現金股利"]], 列[欄["無償配股率"]],
@@ -372,11 +399,11 @@ def 抓上市除權息():
     return 結果
 
 
-def 抓上櫃除權息():
+def 抓上櫃除權息(要=是個股):
     結果 = []
     for c in 要資料("https://www.tpex.org.tw/openapi/v1/tpex_exright_prepost"):
         代號 = c["SecuritiesCompanyCode"].strip()
-        if not 是個股(代號):
+        if not 要(代號):
             continue
         文字 = c["ExRrightsExDividendDate"].strip()   # "1151126" = 民國 115 年 11 月 26 日
         日期 = datetime(int(文字[:-4]) + 1911, int(文字[-4:-2]), int(文字[-2:]))
@@ -385,9 +412,9 @@ def 抓上櫃除權息():
     return 結果
 
 
-def 抓除權息():
+def 抓除權息(要=是個股):
     """上市＋上櫃的除權除息預告；這份表常常有一邊剛好沒有股票要除權息，所以不用 合併 的「上櫃沒有就報錯」"""
-    return 抓上市除權息() + 抓上櫃除權息()
+    return 抓上市除權息(要) + 抓上櫃除權息(要)
 
 
 # ===== 公司基本資料 =====
@@ -491,6 +518,8 @@ def 本週範圍(日期們):
 #     "法人"     {代號: [外資, 投信, 自營商, 合計]}（法人連續.py 存）
 #     "融資融券" 抓融資() 的結果（融資融券.py 存）
 #     "月營收"   抓月營收() 的結果（月營收.py 存；每個月一份，檔名用那個月的 1 號，例如 20261101.json）
+#     "ETF行情"  {代號: [收盤, 張數]}（ETF.py 存，格式跟 "行情" 一樣）
+#     "ETF法人"  {代號: [外資, 投信, 自營商, 合計]}（ETF.py 存，格式跟 "法人" 一樣）
 # 以前每支程式各寫一份「路徑怎麼組、檔案怎麼讀、怎麼往回補抓」，現在都用這裡的
 
 def 紀錄路徑(種類, day):

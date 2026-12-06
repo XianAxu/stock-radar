@@ -18,7 +18,7 @@
     </div>
     <!-- 全站搜尋：輸入代號或名稱，打開個股總覽 -->
     <div class="global-search">
-      <input class="search" id="global-search" type="search" placeholder="🔍 搜尋股票代號或名稱" autocomplete="off">
+      <input class="search" id="global-search" type="search" placeholder="🔍 搜尋股票、ETF 代號或名稱" autocomplete="off">
       <div class="suggest" id="suggest" hidden></div>
     </div>
     <div class="date">
@@ -252,7 +252,7 @@
   </main>
 
   <footer>
-    資料來源：臺灣證券交易所、證券櫃檯買賣中心、臺灣集中保管結算所（上市、上櫃個股，不含 ETF）。僅供研究參考，非投資建議。
+    資料來源：臺灣證券交易所、證券櫃檯買賣中心、臺灣集中保管結算所（上市、上櫃個股與 ETF）。僅供研究參考，非投資建議。
   </footer>
 
   <!-- 先載入資料，再載入畫圖的程式 -->
@@ -269,6 +269,7 @@
   <script src="data-value.js"></script>
   <script src="data-revenue.js"></script>
   <script src="data-dividend.js"></script>
+  <script src="data-etf.js"></script>
   <!-- 全站共用的小工具，要排在所有程式前面 -->
   <script src="工具.js"></script>
   <!-- 大分頁切換，要排在其他程式前面（原因寫在 分頁.js 最上面） -->
@@ -279,6 +280,8 @@
   <script src="sector.js"></script>
   <script src="chart.js"></script>
   <script src="stock.js"></script>
+  <!-- ETF 總覽：用到 stock.js 的區塊和小工具，要排在它後面 -->
+  <script src="etf.js"></script>
   <!-- 創新高／新低清單：用到 stock.js 的名字，要排在它後面 -->
   <script src="新高.js"></script>
   <script src="market.js"></script>

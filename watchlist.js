@@ -1,6 +1,7 @@
 // 自選股：在個股總覽按 ☆ 選分組加入，在「自選股」分頁集中看；可以分成好幾組（自選1、自選2…，可改名）
 // 清單存在瀏覽器的 localStorage（只存在這台電腦、這個瀏覽器，不用登入）
-// 用到 工具.js 的：號、色、逗、號逗；stock.js 的：個股名稱、個股族群、訊號們
+// 用到 工具.js 的：號、色、逗、號逗；stock.js 的：個股名稱、個股族群、訊號們、是ETF、證券名稱、證券行情、ETF全部
+// ETF 也能加進自選（卡片、異動用 data-etf.js 的資料，見 自選ETF卡片、自選ETF異動們）
 // 這個檔案最上層的名字都用「自選」開頭，避免跟其他檔案撞名
 
 // ===== 1. 讀取、儲存分組 =====
@@ -140,13 +141,35 @@ document.addEventListener("change", (事件) => {
 // ===== 3. 自選股分頁 =====
 const 自選排序們 = {
   加入順序: null,
-  今日漲幅: (代號) => 量能資料.全部[代號]?.[2],
-  法人合計: (代號) => 雷達資料.全部[代號]?.[3],
+  今日漲幅: (代號) => 證券行情(代號)?.漲幅,
+  法人合計: (代號) => 雷達資料.全部[代號]?.[3] ?? ETF全部[代號]?.[12],
 };
 let 自選目前排序 = "加入順序";
 
+// ETF 的卡片：跟個股一樣的版面，第二行寫類型，法人沒有連續天數
+function 自選ETF卡片(代號) {
+  const [名稱, 類型, , 收盤, , 漲幅, , , , 外資, 投信] = ETF全部[代號];
+  const 一個法人 = (名, 值) => `<span>${名} <b class="${色(值)}">${號逗(值)}</b></span>`;
+  return `
+    <li class="watch-card clickable watch-${色(漲幅) || "flat"}" data-code="${代號}">
+      <div class="watch-top">
+        <div>
+          <span class="name">${名稱}</span><span class="code">${代號}</span>
+          <div class="detail">ETF・${類型}型</div>
+        </div>
+        <span class="watch-spark" data-spark="${代號}"></span>
+        <div class="watch-right">
+          <div class="watch-price"><b class="${色(漲幅)}">${逗(收盤)}</b><span class="${色(漲幅)}">${號(漲幅)}%</span></div>
+          <button class="watch-remove" data-remove="${代號}" aria-label="移出自選股" title="移出自選股">✕</button>
+        </div>
+      </div>
+      <div class="watch-inst">${一個法人("外資", 外資)}${一個法人("投信", 投信)}</div>
+    </li>`;
+}
+
 // 一檔股票一張卡片：左邊色帶跟著漲跌變色
 function 自選卡片(代號) {
+  if (是ETF(代號)) return 自選ETF卡片(代號);
   const 名稱 = 個股名稱[代號];
   const 移除 = `<button class="watch-remove" data-remove="${代號}" aria-label="移出自選股" title="移出自選股">✕</button>`;
   if (!名稱) {
@@ -198,7 +221,22 @@ function 自選卡片(代號) {
 // ===== 3.5 今日異動：把自選股「今天發生的變化」集中成一張卡片 =====
 // 跟卡片上的標籤不同：標籤是「現在的狀態」（例如族群前 3 強），這裡只挑「今天才發生、值得注意」的事
 // 分數越高越重要，用來決定哪檔排前面、哪個異動先寫
+// ETF 的異動比較少：ETF 漲跌通常比個股小，門檻用 3%；加上爆量、法人同步、除權息
+function 自選ETF異動們(代號) {
+  const 異動 = [];
+  const 加 = (文字, 類, 分數) => 異動.push({ 文字, 類, 分數 });
+  const [, , , , , 漲幅, 張數, , 倍數, 外資, 投信] = ETF全部[代號];
+  if (Math.abs(漲幅) >= 3) 加(`${漲幅 > 0 ? "大漲" : "大跌"} ${Math.abs(漲幅).toFixed(1)}%`, 色(漲幅), 4);
+  if (倍數 >= 2 && 張數 >= 1000) 加(`爆量 ${倍數.toFixed(1)} 倍`, "accent", 3);
+  if (外資 >= 500 && 投信 >= 500) 加("外資投信同步買超", "up", 2);
+  if (外資 <= -500 && 投信 <= -500) 加("外資投信同步賣超", "down", 2);
+  個股除權息(代號).filter((筆) => 筆.天數 === 0 || 筆.天數 === 1)
+    .forEach((筆) => 加(`${除權息倒數(筆.天數)}除${筆.類型}`, "neutral", 3));
+  return 異動.sort((a, b) => b.分數 - a.分數);
+}
+
 function 自選異動們(代號) {
+  if (是ETF(代號)) return 自選ETF異動們(代號);
   const 異動 = [];
   const 加 = (文字, 類, 分數) => 異動.push({ 文字, 類, 分數 });
   const 量 = 量能資料.全部[代號];
@@ -255,15 +293,15 @@ function 自選異動們(代號) {
 const 自選異動顯示 = 5;   // 先顯示最重要的 5 檔，其他的點開再看
 
 function 自選異動一列({ 代號, 異動 }) {
-  const 量 = 量能資料.全部[代號];
+  const 行情 = 證券行情(代號);
   // 左邊色帶：紅色異動多就紅、綠色多就綠，一樣多就灰
   const 多 = 異動.filter((x) => x.類 === "up").length - 異動.filter((x) => x.類 === "down").length;
   const 標籤 = 異動.slice(0, 4).map((x) => `<span class="tag ${x.類}">${x.文字}</span>`).join("");
   return `
     <li class="watch-alert-row clickable watch-alert-${色(多) || "flat"}" data-code="${代號}">
       <div class="watch-alert-name">
-        <span class="name">${個股名稱[代號]}</span><span class="code">${代號}</span>
-        ${量 ? `<span class="watch-alert-change ${色(量[2])}">${號(量[2])}%</span>` : ""}
+        <span class="name">${證券名稱(代號)}</span><span class="code">${代號}</span>
+        ${行情 ? `<span class="watch-alert-change ${色(行情.漲幅)}">${號(行情.漲幅)}%</span>` : ""}
       </div>
       <div class="watch-alert-tags">${標籤}</div>
     </li>`;
@@ -271,7 +309,7 @@ function 自選異動一列({ 代號, 異動 }) {
 
 function 自選畫異動() {
   const 區 = document.getElementById("watch-alert");
-  const 有資料 = 自選清單().filter((c) => 個股名稱[c]);
+  const 有資料 = 自選清單().filter((c) => 證券名稱(c));
   if (!有資料.length) { 區.hidden = true; return; }
 
   // 有異動的才列出來，最重要的那個異動分數高的排前面；同分再比異動個數
@@ -312,7 +350,7 @@ function 自選除權息一列({ 代號, 筆 }) {
     <li class="dividend-row clickable ${過了 ? "past" : 筆.天數 <= 1 ? "soon" : ""}" data-code="${代號}">
       <div class="dividend-date"><b>${短日期(筆.日期)}</b><small>${倒數}</small></div>
       <div class="dividend-main">
-        <span class="name">${個股名稱[代號] || 代號}</span><span class="code">${代號}</span>
+        <span class="name">${證券名稱(代號) || 代號}</span><span class="code">${代號}</span>
         <span class="tag neutral">除${筆.類型}</span>
         <div class="detail">${除權息內容(筆, 代號)}</div>
       </div>
@@ -373,7 +411,7 @@ function 自選畫() {
     清單.innerHTML = `
       <li class="watch-empty">
         <b>「${自選跳脫(自選資料.分組們[自選資料.目前].名稱)}」還沒有股票</b>
-        <p>用上方的搜尋框找一檔股票，在個股總覽右上角按 <span class="star-demo">☆</span>，勾選這個分組就會加進來。</p>
+        <p>用上方的搜尋框找一檔股票或 ETF，在總覽右上角按 <span class="star-demo">☆</span>，勾選這個分組就會加進來。</p>
         <p class="detail">清單只存在這個瀏覽器裡，換電腦或清除瀏覽資料就會不見。</p>
       </li>`;
     return;

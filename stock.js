@@ -18,6 +18,19 @@ const 個股市場 = (代號) => (個股上櫃.has(代號) ? "上櫃" : "上市"
 const 個股新高 = new Set(均線資料.新高 || []);
 const 個股新低 = new Set(均線資料.新低 || []);
 
+// ETF（data-etf.js，ETF.py 每天更新）：不在個股的排行裡，但搜尋、自選股、除權息都會用到
+// 下面三個小工具「個股或 ETF 都能查」，其他檔案要同時處理兩種時用這些（ETF 總覽在 etf.js）
+const ETF全部 = typeof ETF資料 !== "undefined" ? ETF資料.全部 : {};   // 檔案沒載入就當作沒有 ETF
+const 是ETF = (代號) => Object.hasOwn(ETF全部, 代號);
+const 證券名稱 = (代號) => 個股名稱[代號] || ETF全部[代號]?.[0];
+// 收盤、漲跌、漲幅（%）、張數：個股看量能資料，ETF 看 ETF資料
+function 證券行情(代號) {
+  const 量 = 量能資料.全部[代號];
+  if (量) return { 收盤: 量[0], 漲跌: 量[1], 漲幅: 量[2], 張數: 量[3] };
+  const e = ETF全部[代號];
+  return e ? { 收盤: e[3], 漲跌: e[4], 漲幅: e[5], 張數: e[6] } : null;
+}
+
 // 族群今日漲跌的名次（1 = 最強）
 const 族群名次 = Object.fromEntries(
   [...族群資料.族群].sort((a, b) => b.今日漲幅 - a.今日漲幅).map((g, i) => [g.名稱, i + 1])
@@ -58,7 +71,7 @@ function 個股除權息(代號) {
 function 除權息內容(筆, 代號) {
   const 部分 = [];
   if (筆.現金) {
-    const 收盤 = 量能資料.全部[代號]?.[0];
+    const 收盤 = 證券行情(代號)?.收盤;
     const 比 = 收盤 ? `（約 ${((筆.現金 / 收盤) * 100).toFixed(2)}%）` : "";
     部分.push(`現金 ${+筆.現金.toFixed(4)} 元${比}`);
   } else if (筆.類型.includes("息")) {
@@ -304,6 +317,7 @@ function 區塊大戶(大戶) {
 
 // ===== 5. 打開個股總覽 =====
 function 打開總覽(代號) {
+  if (是ETF(代號)) return ETF打開總覽(代號);   // ETF 的總覽長得不一樣（etf.js）
   const 名稱 = 個股名稱[代號];
   if (!名稱) return;
   const 量 = 量能資料.全部[代號];
@@ -365,18 +379,22 @@ document.getElementById("stock-dialog").addEventListener("click", (事件) => {
 // ===== 6. 標題列的全站搜尋 =====
 const 搜尋框 = document.getElementById("global-search");
 const 建議 = document.getElementById("suggest");
-const 所有代號 = Object.keys(個股名稱);
+// 個股在前、ETF 在後；打 00 開頭的代號或「高股息」這種名稱就會找到 ETF
+const 所有代號 = [...Object.keys(個股名稱), ...Object.keys(ETF全部)];
 
 function 更新建議() {
-  const 字 = 搜尋框.value.trim();
+  const 字 = 搜尋框.value.trim().toUpperCase();   // ETF 代號的英文字母是大寫（00631L），打小寫也找得到
   if (!字) { 建議.hidden = true; return; }
-  const 結果 = 所有代號.filter((c) => c.startsWith(字) || 個股名稱[c].includes(字)).slice(0, 8);
+  const 結果 = 所有代號
+    .filter((c) => c.startsWith(字) || 證券名稱(c).toUpperCase().includes(字))
+    .sort((a, b) => (b === 字) - (a === 字))   // 代號打完整的排第一個（按 Enter 就是它）
+    .slice(0, 8);
   建議.innerHTML = 結果.length
     ? 結果.map((c) => {
-        const 量 = 量能資料.全部[c];
-        const 漲 = 量 ? `<span class="${色(量[2])}">${號(量[2])}%</span>` : "";
-        const 櫃 = 個股上櫃.has(c) ? `<span class="market-tag">櫃</span>` : "";
-        return `<button data-code="${c}"><span><b>${個股名稱[c]}</b> <span class="code">${c}</span>${櫃}</span>${漲}</button>`;
+        const 行情 = 證券行情(c);
+        const 漲 = 行情 ? `<span class="${色(行情.漲幅)}">${號(行情.漲幅)}%</span>` : "";
+        const 標 = 是ETF(c) ? `<span class="market-tag">ETF</span>` : 個股上櫃.has(c) ? `<span class="market-tag">櫃</span>` : "";
+        return `<button data-code="${c}"><span><b>${證券名稱(c)}</b> <span class="code">${c}</span>${標}</span>${漲}</button>`;
       }).join("")
     : `<div class="suggest-empty">找不到「${字}」</div>`;
   建議.hidden = false;

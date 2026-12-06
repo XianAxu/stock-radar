@@ -4,19 +4,39 @@
 // 這個檔案最上層的名字都用「走勢」開頭，避免跟其他檔案撞名
 
 // ===== 1. 延遲載入資料 =====
+// 個股的 data-chart.js 和 ETF 的 data-etf-chart.js（ETF.py）一起載入，載完把 ETF 併進 走勢資料.全部，
+// 後面畫圖、自選股迷你圖就不用分個股還是 ETF
 let 走勢載入中 = null;   // 正在載入的 Promise；載入過一次就不用再載
 
-function 走勢載入() {
-  if (typeof 走勢資料 !== "undefined") return Promise.resolve();
-  走勢載入中 ??= new Promise((成功, 失敗) => {
-    // 動態加一個 <script src="data-chart.js">，跟寫在 index.html 裡的效果一樣，只是時間晚一點
+// 動態加一個 <script src="...">，跟寫在 index.html 裡的效果一樣，只是時間晚一點
+function 走勢載入檔案(檔名) {
+  return new Promise((成功, 失敗) => {
     const 標籤 = document.createElement("script");
-    標籤.src = "data-chart.js";
+    標籤.src = 檔名;
     標籤.onload = 成功;
-    標籤.onerror = () => { 走勢載入中 = null; 失敗(); };   // 失敗了下次可以再試
+    標籤.onerror = () => { 標籤.remove(); 失敗(); };
     document.head.appendChild(標籤);
   });
+}
+
+function 走勢載入() {
+  走勢載入中 ??= Promise.all([
+    走勢載入檔案("data-chart.js"),
+    走勢載入檔案("data-etf-chart.js").catch(() => {}),   // ETF 走勢載入失敗不影響個股
+  ])
+    .then(走勢併入ETF)
+    .catch((錯誤) => { 走勢載入中 = null; throw 錯誤; });   // 失敗了下次可以再試
   return 走勢載入中;
+}
+
+// ETF 走勢的日期照個股的日期們對齊（同一天放同一格）；個股有、ETF 沒有的那天放 null
+function 走勢併入ETF() {
+  if (typeof ETF走勢資料 === "undefined") return;
+  const 第幾天 = new Map(ETF走勢資料.日期們.map((日期, i) => [日期, i]));
+  const 對應 = 走勢資料.日期們.map((日期) => 第幾天.get(日期));
+  Object.entries(ETF走勢資料.全部).forEach(([代號, 數列們]) => {
+    走勢資料.全部[代號] = 數列們.map((數列) => 對應.map((i) => (i === undefined ? null : 數列[i])));
+  });
 }
 
 // ===== 2. 圖的尺寸（SVG 的座標，實際大小會跟著畫面縮放） =====
@@ -38,6 +58,9 @@ const 走勢下方們 = {
   // 資料存的是每天的融資餘額，跟前一天相減才是「增減」；前一天沒資料就算不出來
   融資: { 種類: "正負", 取值: (數列) => 走勢相減(數列[4] || []) },
 };
+// ETF 沒有抓融資，不顯示「融資」按鈕；之前選了融資，換到 ETF 時先顯示外資
+const 走勢可選們 = (代號) => Object.keys(走勢下方們).filter((名) => !(名 === "融資" && 是ETF(代號)));
+const 走勢顯示哪個 = (代號) => (走勢可選們(代號).includes(走勢目前下方) ? 走勢目前下方 : "外資");
 function 走勢相減(餘額們) {
   return 餘額們.map((v, i) => (v != null && 餘額們[i - 1] != null ? v - 餘額們[i - 1] : null));
 }
@@ -132,8 +155,8 @@ function 走勢區塊(代號) {
       <div class="board-head">
         <h3>近期走勢</h3>
         <div class="mini-tabs chart-tabs">
-          ${Object.keys(走勢下方們).map((名) =>
-            `<button data-chart-view="${名}" class="${名 === 走勢目前下方 ? "active" : ""}">${名}</button>`).join("")}
+          ${走勢可選們(代號).map((名) =>
+            `<button data-chart-view="${名}" class="${名 === 走勢顯示哪個(代號) ? "active" : ""}">${名}</button>`).join("")}
         </div>
       </div>
       <div class="chart-info"></div>
@@ -157,12 +180,12 @@ function 走勢畫圖(代號) {
   if (!區) return;   // 資料載入期間使用者已經關掉或換了別檔股票
   const 數列 = 走勢資料.全部[代號];
   if (!數列) {
-    區.querySelector(".chart-box").innerHTML = `<p class="note">沒有這檔股票的走勢資料。</p>`;
+    區.querySelector(".chart-box").innerHTML = `<p class="note">沒有這檔的走勢資料。</p>`;
     return;
   }
 
   const 收盤們 = 數列[0];
-  const 下方名 = 走勢目前下方;
+  const 下方名 = 走勢顯示哪個(代號);
   const 下方 = 走勢下方們[下方名];
   const 下方值 = 下方.取值(數列);
   const 融資餘額們 = 數列[4] || [];
