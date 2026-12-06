@@ -5,3 +5,6 @@ __pycache__/
 
 # 專案筆記先只放本機，不上傳
 CLAUDE.md
+
+# 回測用的歷史資料很大，只放本機
+backtest/
