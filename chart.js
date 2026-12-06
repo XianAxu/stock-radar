@@ -80,6 +80,39 @@ function 走勢算均線(收盤們, 天) {
   });
 }
 
+// 折線圖的「滑過看數字」：個股走勢圖和首頁大盤（taiex.js）共用
+//   滑鼠移過去（手機用手指拖）時，十字線和圓點跟著移到那一天，再呼叫 寫文字(第幾天) 讓各自的圖更新上面那行字
+//   滑鼠離開時呼叫 寫文字(null)，十字線和圓點藏起來
+// SVG 裡要有 .chart-cross（十字線）、.chart-dot（圓點）、.chart-touch（接收滑鼠的透明方塊）
+// 設定：寬 = SVG 座標的寬度、天數、間隔 = 每天佔多寬、X / Y = 第幾天、數值 → 座標、值們 = 圓點要放在哪條線上
+function 走勢滑過(svg, { 寬, 天數, 間隔, X, Y, 值們, 寫文字 }) {
+  const 十字線 = svg.querySelector(".chart-cross");
+  const 圓點 = svg.querySelector(".chart-dot");
+
+  function 標出(i) {
+    寫文字(i);
+    const 值 = i == null ? null : 值們[i];
+    十字線.setAttribute("visibility", i == null ? "hidden" : "visible");
+    圓點.setAttribute("visibility", 值 == null ? "hidden" : "visible");   // 那天沒資料就不放圓點
+    if (i != null) { 十字線.setAttribute("x1", X(i)); 十字線.setAttribute("x2", X(i)); }
+    if (值 != null) { 圓點.setAttribute("cx", X(i)); 圓點.setAttribute("cy", Y(值)); }
+  }
+
+  // 把滑鼠（手指）的位置換算成第幾天：SVG 實際顯示的大小跟座標不一樣，要先換算成座標
+  function 第幾天(事件) {
+    const 框 = svg.getBoundingClientRect();
+    const x = ((事件.clientX - 框.left) / 框.width) * 寬;
+    return Math.min(天數 - 1, Math.max(0, Math.floor(x / 間隔)));
+  }
+
+  const 觸控區 = svg.querySelector(".chart-touch");
+  觸控區.addEventListener("pointermove", (事件) => 標出(第幾天(事件)));
+  觸控區.addEventListener("pointerdown", (事件) => 標出(第幾天(事件)));
+  觸控區.addEventListener("pointerleave", () => 標出(null));
+  觸控區.addEventListener("pointercancel", () => 標出(null));
+  標出(null);   // 一開始：沒有滑過的樣子
+}
+
 // 把一串數字變成 SVG 的折線路徑；遇到 null 就斷開，下一段用 M 重新起筆
 function 走勢路徑(值們, X, Y) {
   let 路徑 = "", 斷開 = true;
@@ -238,12 +271,10 @@ function 走勢畫圖(代號) {
     ${走勢缺資料說明(下方名, 下方值, 日期們)}`;
 
   // ===== 4. 滑過（手機用手指拖）時，顯示那一天的數字 =====
-  const svg = 區.querySelector("svg");
-  const 十字線 = svg.querySelector(".chart-cross");
-  const 圓點 = svg.querySelector(".chart-dot");
+  //   沒有滑過時，上面那行顯示最新一天
   const 資訊 = 區.querySelector(".chart-info");
 
-  function 顯示(i, 標出來) {
+  function 顯示(i) {
     const 收 = 收盤們[i];
     const 當天漲 = 當天漲們[i];
     資訊.innerHTML = `
@@ -252,11 +283,6 @@ function 走勢畫圖(代號) {
       <span>${走勢下方當天(下方名, 下方值[i], 融資餘額們[i])}</span>
       ${均線們.map((m) => `<span class="chart-legend"><i class="${m.類}"></i>${m.名} <b>${m.值們[i] != null ? 逗(Math.round(m.值們[i] * 100) / 100) : "—"}</b></span>`).join("")}
       ${族群線 ? `<span class="chart-legend"><i class="sector"></i>${族群線.名稱} <b class="${色(族群當天(i))}">${族群當天(i) != null ? `${號(族群當天(i))}%` : "—"}</b></span>` : ""}`;
-    const 看得到 = 標出來 && 收 != null ? "visible" : "hidden";
-    十字線.setAttribute("visibility", 標出來 ? "visible" : "hidden");
-    十字線.setAttribute("x1", X(i)); 十字線.setAttribute("x2", X(i));
-    圓點.setAttribute("visibility", 看得到);
-    if (收 != null) { 圓點.setAttribute("cx", X(i)); 圓點.setAttribute("cy", 價Y(收)); }
   }
 
   // 族群那一天的漲跌 %（比前一天的族群指數）
@@ -265,18 +291,10 @@ function 走勢畫圖(代號) {
     return 今 != null && 前 != null ? (今 / 前 - 1) * 100 : null;
   }
 
-  // 把滑鼠（手指）的位置換算成第幾天
-  function 第幾天(事件) {
-    const 框 = svg.getBoundingClientRect();
-    const x = ((事件.clientX - 框.left) / 框.width) * 尺.寬;
-    return Math.min(天數 - 1, Math.max(0, Math.floor(x / 間隔)));
-  }
-  const 觸控區 = svg.querySelector(".chart-touch");
-  觸控區.addEventListener("pointermove", (事件) => 顯示(第幾天(事件), true));
-  觸控區.addEventListener("pointerdown", (事件) => 顯示(第幾天(事件), true));
-  觸控區.addEventListener("pointerleave", () => 顯示(最後, false));
-  觸控區.addEventListener("pointercancel", () => 顯示(最後, false));
-  顯示(最後, false);   // 一開始顯示最新一天
+  走勢滑過(區.querySelector("svg"), {
+    寬: 尺.寬, 天數, 間隔, X, Y: 價Y, 值們: 收盤們,
+    寫文字: (i) => 顯示(i ?? 最後),
+  });
 }
 
 // ===== 5. 下面長條圖的文字：摘要、滑過時那一天、缺資料的說明 =====

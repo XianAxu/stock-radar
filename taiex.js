@@ -1,6 +1,6 @@
 // 首頁的大盤卡片：今天加權（櫃買）指數多少點、漲跌多少，加上近 1～3 個月的走勢線
 // 資料：data-index.js（大盤.py）
-// 用到 工具.js 的：號、色、逗、兩位小數、短日期；chart.js 的：走勢路徑（把數字變成 SVG 折線）
+// 用到 工具.js 的：號、色、逗、兩位小數、短日期；chart.js 的：走勢路徑（把數字變成 SVG 折線）、走勢滑過（滑過看數字）
 // 這個檔案最上層的名字都用「大盤」開頭，避免跟其他檔案撞名
 
 const 大盤指數們 = { 加權: "加權指數", 櫃買: "櫃買指數" };
@@ -96,38 +96,19 @@ function 大盤畫() {
     </svg>`;
 
   // 滑過（手機用手指拖）時，上面那行顯示那一天的指數；離開時顯示區間漲跌
-  const svg = 區.querySelector("svg");
-  const 十字線 = svg.querySelector(".chart-cross");
-  const 圓點 = svg.querySelector(".chart-dot");
   const 資訊 = 區.querySelector(".taiex-info");
-  function 顯示(i) {
-    if (i == null) {
-      資訊.innerHTML = 區間幅 == null ? "" :
-        `<span>近 ${天數} 個交易日 <b class="${色(區間幅)}">${號(區間幅)}%</b></span><span>最高 <b>${兩位小數(最高)}</b></span><span>最低 <b>${兩位小數(最低)}</b></span>`;
-      十字線.setAttribute("visibility", "hidden");
-      圓點.setAttribute("visibility", "hidden");
-      return;
-    }
-    const 當天 = 大盤當天(大盤資料.日期們, 全部值們, i + 位移);
-    資訊.innerHTML = `<span class="chart-day">${當天.日期}</span><span><b>${當天.收}</b></span><span>${當天.漲跌}</span>`;
-    十字線.setAttribute("visibility", "visible");
-    十字線.setAttribute("x1", X(i)); 十字線.setAttribute("x2", X(i));
-    if (值們[i] != null) {
-      圓點.setAttribute("visibility", "visible");
-      圓點.setAttribute("cx", X(i)); 圓點.setAttribute("cy", Y(值們[i]));
-    }
-  }
-  function 第幾天(事件) {
-    const 框 = svg.getBoundingClientRect();
-    const x = ((事件.clientX - 框.left) / 框.width) * 尺.寬;
-    return Math.min(天數 - 1, Math.max(0, Math.floor(x / 間隔)));
-  }
-  const 觸控區 = svg.querySelector(".chart-touch");
-  觸控區.addEventListener("pointermove", (事件) => 顯示(第幾天(事件)));
-  觸控區.addEventListener("pointerdown", (事件) => 顯示(第幾天(事件)));
-  觸控區.addEventListener("pointerleave", () => 顯示(null));
-  觸控區.addEventListener("pointercancel", () => 顯示(null));
-  顯示(null);
+  走勢滑過(區.querySelector("svg"), {
+    寬: 尺.寬, 天數, 間隔, X, Y, 值們,
+    寫文字: (i) => {
+      if (i == null) {
+        資訊.innerHTML = 區間幅 == null ? "" :
+          `<span>近 ${天數} 個交易日 <b class="${色(區間幅)}">${號(區間幅)}%</b></span><span>最高 <b>${兩位小數(最高)}</b></span><span>最低 <b>${兩位小數(最低)}</b></span>`;
+        return;
+      }
+      const 當天 = 大盤當天(大盤資料.日期們, 全部值們, i + 位移);
+      資訊.innerHTML = `<span class="chart-day">${當天.日期}</span><span><b>${當天.收}</b></span><span>${當天.漲跌}</span>`;
+    },
+  });
 }
 
 // 切換 加權／櫃買、1 個月／3 個月
