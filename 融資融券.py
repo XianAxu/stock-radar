@@ -3,53 +3,16 @@
 #   融券 = 跟券商借股票來賣（看壞才會這樣做），之後要買回來還
 #   券資比 = 融券餘額 ÷ 融資餘額；很高時，空方之後回補買進可能推升股價（俗稱「軋空」）
 # 證交所在「晚上」才公布當天的資料，所以這支程式要晚上跑
-import json
-import os
-import time
-from datetime import datetime, timedelta
-
-from 證交所 import 台灣時區, 抓融資, 存成網頁資料
+from 證交所 import 抓融資, 補齊紀錄, 讀紀錄, 存成網頁資料
 
 回看天數 = 6       # 要算「5 日增減」，需要今天加上前面 5 個交易日
 保留天數 = 60      # history 裡最多留幾天
-紀錄資料夾 = os.path.join("history", "融資融券")
 
-os.makedirs(紀錄資料夾, exist_ok=True)
-
-
-def 紀錄路徑(day):
-    return os.path.join(紀錄資料夾, f"{day:%Y%m%d}.json")
-
-
-# 1. 從今天往前找最近 6 個交易日：存過的直接用，沒有的才向證交所要（跟 法人連續.py 一樣的做法）
-交易日 = []
-day = datetime.now(台灣時區).date()
-for _ in range(回看天數 * 2 + 10):
-    if len(交易日) == 回看天數:
-        break
-    if day.weekday() < 5:   # 週六日一定沒開盤，不用問
-        if os.path.exists(紀錄路徑(day)):
-            交易日.append(day)
-        else:
-            資料 = 抓融資(day)
-            if 資料:
-                with open(紀錄路徑(day), "w", encoding="utf-8", newline="\n") as 檔案:
-                    json.dump(資料, 檔案, separators=(",", ":"))
-                交易日.append(day)
-                print(f"抓到 {day} 的融資融券資料")
-            time.sleep(3)   # 對證交所有禮貌一點
-    day -= timedelta(days=1)
-
-# 刪掉太舊的紀錄
-所有紀錄 = sorted(f for f in os.listdir(紀錄資料夾) if f.endswith(".json"))
-for 舊檔 in 所有紀錄[:-保留天數]:
-    os.remove(os.path.join(紀錄資料夾, 舊檔))
+# 1. 從今天往前找最近 6 個交易日：存過的直接用，沒有的才向證交所要（證交所.py 的 補齊紀錄）
+交易日 = 補齊紀錄("融資融券", 回看天數, 抓融資, 保留天數, "融資融券資料")
 
 # 2. 讀進每天的資料（最新的一天在最前面）
-每日 = []
-for d in 交易日:
-    with open(紀錄路徑(d), encoding="utf-8") as 檔案:
-        每日.append(json.load(檔案))
+每日 = [讀紀錄("融資融券", d) for d in 交易日]
 今天 = 每日[0]
 最舊 = 每日[-1]   # 用來算「幾日增減」的那一天
 

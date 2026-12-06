@@ -1,53 +1,16 @@
 # 法人連續買賣超：每天存一份法人資料，算出每檔股票外資、投信「連續買（賣）超幾天」
-import json
-import os
-import time
-from datetime import datetime, timedelta
-
-from 證交所 import 台灣時區, 抓法人, 存成網頁資料
+from 證交所 import 抓法人, 補齊紀錄, 讀紀錄, 存成網頁資料
 
 回看天數 = 20      # 至少要有最近幾個交易日的資料；第一次執行會自動往回補抓
 保留天數 = 120     # history 裡最多留幾天，太舊的刪掉，避免檔案越來越多
 名次數 = 20
-紀錄資料夾 = os.path.join("history", "法人")
 法人名稱 = ["外資", "投信", "自營商", "合計"]
 
-os.makedirs(紀錄資料夾, exist_ok=True)
-
-
-def 紀錄路徑(day):
-    return os.path.join(紀錄資料夾, f"{day:%Y%m%d}.json")
-
-
-# 1. 從今天往前找最近 20 個交易日：已經存過的直接用，沒有的才向證交所要
-交易日 = []
-day = datetime.now(台灣時區).date()
-for _ in range(回看天數 * 2 + 10):
-    if len(交易日) == 回看天數:
-        break
-    if day.weekday() < 5:   # 週六日一定沒開盤，不用問
-        if os.path.exists(紀錄路徑(day)):
-            交易日.append(day)
-        else:
-            法人 = 抓法人(day)
-            if 法人:
-                with open(紀錄路徑(day), "w", encoding="utf-8") as 檔案:
-                    json.dump(法人, 檔案, separators=(",", ":"))
-                交易日.append(day)
-                print(f"補抓 {day} 的法人資料")
-            time.sleep(3)   # 對證交所有禮貌一點
-    day -= timedelta(days=1)
-
-# 刪掉太舊的紀錄
-所有紀錄 = sorted(f for f in os.listdir(紀錄資料夾) if f.endswith(".json"))
-for 舊檔 in 所有紀錄[:-保留天數]:
-    os.remove(os.path.join(紀錄資料夾, 舊檔))
+# 1. 從今天往前找最近 20 個交易日：已經存過的直接用，沒有的才向證交所要（證交所.py 的 補齊紀錄）
+交易日 = 補齊紀錄("法人", 回看天數, 抓法人, 保留天數, "法人資料")
 
 # 2. 讀進最近的每日資料（最新的一天在最前面）
-每日 = []
-for d in 交易日:
-    with open(紀錄路徑(d), encoding="utf-8") as 檔案:
-        每日.append(json.load(檔案))
+每日 = [讀紀錄("法人", d) for d in 交易日]
 今天 = 每日[0]
 
 

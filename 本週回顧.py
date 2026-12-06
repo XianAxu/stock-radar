@@ -6,22 +6,7 @@
 #   大盤（加權、櫃買指數）在 大盤.py 抓，網頁上一起用
 #   全市場和族群的本週漲跌在 族群輪動.py 算（要用到每家公司的股數），網頁上兩份資料一起用
 #   週中執行時就是「本週至今」，例如週三跑 = 週一到週三
-import json
-import os
-from datetime import datetime
-
-from 證交所 import 是個股, 本週範圍, 存成網頁資料
-
-行情資料夾 = os.path.join("history", "行情")
-法人資料夾 = os.path.join("history", "法人")
-
-
-def 讀紀錄(資料夾, day):
-    路徑 = os.path.join(資料夾, f"{day:%Y%m%d}.json")
-    if not os.path.exists(路徑):
-        return {}
-    with open(路徑, encoding="utf-8") as 檔案:
-        return json.load(檔案)
+from 證交所 import 是個股, 本週範圍, 紀錄日期們, 讀紀錄, 存成網頁資料
 
 
 def 收盤張數(值):
@@ -30,15 +15,13 @@ def 收盤張數(值):
 
 
 # 1. 找出本週有哪幾個交易日，和上週最後一天（基準日）
-日期們 = sorted(datetime.strptime(f[:8], "%Y%m%d").date()
-             for f in os.listdir(行情資料夾) if f.endswith(".json"))
-基準日, 本週們 = 本週範圍(日期們)
+基準日, 本週們 = 本週範圍(紀錄日期們("行情"))
 if 基準日 is None:
     raise RuntimeError("history/行情 找不到上週的收盤價，算不出本週漲跌")
 
-基準 = 讀紀錄(行情資料夾, 基準日)
-每日行情 = [讀紀錄(行情資料夾, d) for d in 本週們]
-每日法人 = [讀紀錄(法人資料夾, d) for d in 本週們]
+基準 = 讀紀錄("行情", 基準日)
+每日行情 = [讀紀錄("行情", d) for d in 本週們]
+每日法人 = [讀紀錄("法人", d) for d in 本週們]
 法人天數 = sum(1 for 當天 in 每日法人 if 當天)
 
 # 2. 每檔股票：本週漲幅、本週平均每天成交張數、外資和投信本週累計買賣超（張）

@@ -5,73 +5,26 @@
 #         融資晚上才公布，傍晚跑的時候最新一天還沒有；晚上 margin.yml 會再跑一次補上
 # 產生的 data-chart.js 比較大，網頁只在打開個股總覽時才載入它
 # 另外產生一個小的 data-ma.js（均線距離、60 日價格位置），給選股篩選用
-import json
-import os
-import time
-from datetime import datetime, timedelta
-
-from 證交所 import 台灣時區, 抓行情, 存成網頁資料
+from 證交所 import 抓行情, 補齊紀錄, 讀紀錄, 存成網頁資料
 
 圖天數 = 60        # 走勢圖畫幾個交易日
 保留天數 = 120     # history/行情 最多留幾天
-行情資料夾 = os.path.join("history", "行情")
-法人資料夾 = os.path.join("history", "法人")
-融資資料夾 = os.path.join("history", "融資融券")
-
-os.makedirs(行情資料夾, exist_ok=True)
 
 
-def 行情路徑(day):
-    return os.path.join(行情資料夾, f"{day:%Y%m%d}.json")
+def 抓收盤張數(day):
+    """向證交所要某一天的行情，只留收盤價和成交張數：{代號: [收盤, 張數]}（檔案比較小）"""
+    行情 = 抓行情(day)
+    return {代號: [股票["收盤"], 股票["張數"]] for 代號, 股票 in 行情.items()} if 行情 else None
 
 
-def 法人路徑(day):
-    return os.path.join(法人資料夾, f"{day:%Y%m%d}.json")
-
-
-def 融資路徑(day):
-    return os.path.join(融資資料夾, f"{day:%Y%m%d}.json")
-
-
-# 1. 從今天往前找最近 60 個交易日的收盤價和成交量：存過的直接用，沒有的才向證交所要
-交易日 = []
-day = datetime.now(台灣時區).date()
-for _ in range(圖天數 * 2 + 20):
-    if len(交易日) == 圖天數:
-        break
-    if day.weekday() < 5:   # 週六日一定沒開盤，不用問
-        if os.path.exists(行情路徑(day)):
-            交易日.append(day)
-        else:
-            行情 = 抓行情(day)
-            if 行情:
-                # 只存收盤價和成交張數：{代號: [收盤, 張數]}
-                當天 = {代號: [股票["收盤"], 股票["張數"]] for 代號, 股票 in 行情.items()}
-                with open(行情路徑(day), "w", encoding="utf-8", newline="\n") as 檔案:
-                    json.dump(當天, 檔案, separators=(",", ":"))
-                交易日.append(day)
-                print(f"補抓 {day} 的收盤價")
-            time.sleep(3)   # 對證交所有禮貌一點
-    day -= timedelta(days=1)
-
+# 1. 從今天往前找最近 60 個交易日的收盤價和成交量：存過的直接用，沒有的才向證交所要（證交所.py 的 補齊紀錄）
+交易日 = 補齊紀錄("行情", 圖天數, 抓收盤張數, 保留天數, "收盤價")
 交易日.reverse()   # 改成舊的在前、新的在後，畫圖時由左到右
 
-# 刪掉太舊的紀錄
-所有紀錄 = sorted(f for f in os.listdir(行情資料夾) if f.endswith(".json"))
-for 舊檔 in 所有紀錄[:-保留天數]:
-    os.remove(os.path.join(行情資料夾, 舊檔))
-
-
-def 讀檔(路徑):
-    if not os.path.exists(路徑):
-        return {}   # 那天沒有紀錄（例如法人紀錄還沒累積到那麼久以前）
-    with open(路徑, encoding="utf-8") as 檔案:
-        return json.load(檔案)
-
-
-每日行情 = [讀檔(行情路徑(d)) for d in 交易日]
-每日法人 = [讀檔(法人路徑(d)) for d in 交易日]
-每日融資 = [讀檔(融資路徑(d)) for d in 交易日]
+# 法人、融資不用另外抓：直接讀 法人連續.py、融資融券.py 存好的紀錄；那天沒有紀錄就是 {}
+每日行情 = [讀紀錄("行情", d) for d in 交易日]
+每日法人 = [讀紀錄("法人", d) for d in 交易日]
+每日融資 = [讀紀錄("融資融券", d) for d in 交易日]
 
 
 def 第幾個(當天, 代號, 位置):

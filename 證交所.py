@@ -135,15 +135,10 @@ def 整理一檔(代號, 名稱, 收盤, 漲跌, 股數文字, 金額文字, 市
 
 def 前一天收盤們(day):
     """從 history/行情（走勢圖.py 存的）找 day 之前最近一天的收盤價：{代號: 收盤}；找不到就回傳 {}"""
-    資料夾 = os.path.join("history", "行情")
-    if not os.path.isdir(資料夾):
-        return {}
-    之前 = sorted(f for f in os.listdir(資料夾) if f.endswith(".json") and f < f"{day:%Y%m%d}.json")
+    之前 = [d for d in 紀錄日期們("行情") if d < day]
     if not 之前:
         return {}
-    with open(os.path.join(資料夾, 之前[-1]), encoding="utf-8") as 檔案:
-        紀錄 = json.load(檔案)
-    return {代號: (v[0] if isinstance(v, list) else v) for 代號, v in 紀錄.items()}
+    return {代號: (v[0] if isinstance(v, list) else v) for 代號, v in 讀紀錄("行情", 之前[-1]).items()}
 
 
 def 補漲跌(行情, day):
@@ -361,6 +356,63 @@ def 本週範圍(日期們):
     本週們 = [d for d in 日期們 if d >= 週一]
     之前 = [d for d in 日期們 if d < 週一]
     return (之前[-1] if 之前 else None), 本週們
+
+
+# ===== history 紀錄 =====
+# 每天的資料存一份在 history/種類/20261204.json，下次要用就直接讀，不用再跟證交所要
+#   種類（資料夾名稱）：
+#     "行情"     {代號: [收盤, 張數]}（走勢圖.py 存）
+#     "法人"     {代號: [外資, 投信, 自營商, 合計]}（法人連續.py 存）
+#     "融資融券" 抓融資() 的結果（融資融券.py 存）
+# 以前每支程式各寫一份「路徑怎麼組、檔案怎麼讀、怎麼往回補抓」，現在都用這裡的
+
+def 紀錄路徑(種類, day):
+    return os.path.join("history", 種類, f"{day:%Y%m%d}.json")
+
+
+def 讀紀錄(種類, day):
+    """讀某一天的紀錄；那天沒有紀錄（例如還沒累積到那麼久以前）就回傳 {}"""
+    路徑 = 紀錄路徑(種類, day)
+    if not os.path.exists(路徑):
+        return {}
+    with open(路徑, encoding="utf-8") as 檔案:
+        return json.load(檔案)
+
+
+def 紀錄日期們(種類):
+    """有哪幾天的紀錄：由舊到新的 date；資料夾還沒建立就是 []"""
+    資料夾 = os.path.join("history", 種類)
+    if not os.path.isdir(資料夾):
+        return []
+    return sorted(datetime.strptime(f[:8], "%Y%m%d").date() for f in os.listdir(資料夾) if f.endswith(".json"))
+
+
+def 補齊紀錄(種類, 天數, 抓, 保留天數, 名稱):
+    """從今天往前找最近 N 個交易日：已經存過的直接用，沒有的才用 抓(day) 向證交所要，抓到就存起來
+    第一次執行（history 是空的）會自動往回補抓；最後把超過「保留天數」的舊紀錄刪掉，避免檔案越來越多
+    回傳找到的交易日：由新到舊的 date 清單"""
+    os.makedirs(os.path.join("history", 種類), exist_ok=True)
+    交易日 = []
+    day = datetime.now(台灣時區).date()
+    for _ in range(天數 * 2 + 20):   # 最多往回找這麼多天，遇到長假也夠
+        if len(交易日) == 天數:
+            break
+        if day.weekday() < 5:   # 週六日一定沒開盤，不用問
+            if os.path.exists(紀錄路徑(種類, day)):
+                交易日.append(day)
+            else:
+                資料 = 抓(day)
+                if 資料:
+                    with open(紀錄路徑(種類, day), "w", encoding="utf-8", newline="\n") as 檔案:
+                        json.dump(資料, 檔案, separators=(",", ":"))
+                    交易日.append(day)
+                    print(f"補抓 {day} 的{名稱}")
+                time.sleep(3)   # 對證交所有禮貌一點
+        day -= timedelta(days=1)
+
+    for 舊日 in 紀錄日期們(種類)[:-保留天數]:
+        os.remove(紀錄路徑(種類, 舊日))
+    return 交易日
 
 
 def 存成網頁資料(檔名, 變數名稱, 資料, 精簡=False):
