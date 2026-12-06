@@ -32,8 +32,6 @@ def 第幾個(當天, 代號, 位置):
     值 = 當天.get(代號)
     if 值 is None:
         return None
-    if not isinstance(值, list):   # 舊格式的行情紀錄只存收盤價（一個數字），沒有成交量
-        return 值 if 位置 == 0 else None
     return 值[位置]
 
 

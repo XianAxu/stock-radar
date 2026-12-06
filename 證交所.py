@@ -138,7 +138,7 @@ def 前一天收盤們(day):
     之前 = [d for d in 紀錄日期們("行情") if d < day]
     if not 之前:
         return {}
-    return {代號: (v[0] if isinstance(v, list) else v) for 代號, v in 讀紀錄("行情", 之前[-1]).items()}
+    return {代號: 收盤 for 代號, (收盤, _) in 讀紀錄("行情", 之前[-1]).items()}
 
 
 def 補漲跌(行情, day):
