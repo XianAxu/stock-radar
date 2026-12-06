@@ -848,6 +848,31 @@ body:has(dialog[open]) { overflow: hidden; }
 
 
 /* == 13 分頁：自選股 ================================================= */
+/* --- 分組切換列：自選1｜自選2｜＋（左邊），改名、刪除（右邊） ---
+   選到的那組：藍綠外框＋淡淡染色，跟其他「選到了」的按鈕一致 */
+.watch-groups { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 0 0; }
+.watch-group-tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; min-width: 0; padding: 2px 0; }
+.watch-group-tabs::-webkit-scrollbar { display: none; }
+.watch-group-btn {
+  flex: none;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 7px 14px;
+  font-size: 14px;
+  font-family: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.watch-group-btn small { margin-left: 6px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.watch-group-btn:hover { border-color: var(--accent); }
+.watch-group-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(var(--accent-rgb), 0.08); }
+.watch-group-add { color: var(--muted); padding: 7px 12px; }
+.watch-group-tools { display: flex; gap: 6px; flex: none; }
+.watch-group-tools .ghost-btn { padding: 5px 12px; color: var(--muted); }
+.watch-group-tools .ghost-btn:hover { color: var(--text); }
+
 /* --- 今日異動卡片：一句話＋一檔一列（名稱、漲跌｜異動標籤） --- */
 .watch-alert { margin: 14px 0 16px; }
 .watch-alert .board-head { margin-bottom: 8px; }
@@ -944,6 +969,9 @@ body:has(dialog[open]) { overflow: hidden; }
 .star-demo { color: var(--yellow); }
 
 @media (max-width: 760px) {
+  /* 手機：分組按鈕自己一行（太多可以左右滑），改名、刪除換到下一行靠右 */
+  .watch-groups { flex-direction: column; align-items: stretch; gap: 6px; }
+  .watch-group-tools { justify-content: flex-end; }
   .watch-list { grid-template-columns: 1fr; }
   .watch-alert-row { grid-template-columns: 1fr; }   /* 手機上名稱一行、標籤換到下一行 */
   .watch-alert-text { font-size: 14px; }
@@ -1001,6 +1029,51 @@ body:has(dialog[open]) { overflow: hidden; }
 }
 .star-btn:hover { color: var(--yellow); border-color: rgba(var(--yellow-rgb), 0.6); }
 .star-btn.on { color: var(--yellow); border-color: rgba(var(--yellow-rgb), 0.6); background: rgba(var(--yellow-rgb), 0.08); }
+/* 按 ☆ 跳出的分組小選單：貼在星號正下方、靠右對齊 */
+.star-wrap { position: relative; flex-shrink: 0; }
+.star-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  min-width: 190px;
+  max-width: 240px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 6px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+}
+.star-menu-title { font-size: 12px; color: var(--muted); padding: 4px 8px 6px; }
+.star-menu-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.star-menu-row:hover { background: rgba(var(--accent-rgb), 0.06); }
+.star-menu-row input { accent-color: var(--yellow); width: 16px; height: 16px; margin: 0; cursor: pointer; }
+.star-menu-row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.star-menu-row small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.star-menu-new {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px;
+  background: none;
+  border: none;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 8px 8px;
+  color: var(--accent);
+  font-size: 13px;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.star-menu-new:hover { background: rgba(var(--accent-rgb), 0.06); }
 
 /* --- 每一個區塊（行情、法人、融資、族群、大戶） --- */
 .ov-section { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }

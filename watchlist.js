@@ -1,49 +1,140 @@
-// 自選股：在個股總覽按 ☆ 加入，在「自選股」分頁集中看
+// 自選股：在個股總覽按 ☆ 選分組加入，在「自選股」分頁集中看；可以分成好幾組（自選1、自選2…，可改名）
 // 清單存在瀏覽器的 localStorage（只存在這台電腦、這個瀏覽器，不用登入）
 // 用到 工具.js 的：號、色、逗、號逗；stock.js 的：個股名稱、個股族群、訊號們
 // 這個檔案最上層的名字都用「自選」開頭，避免跟其他檔案撞名
 
-// ===== 1. 讀取、儲存清單 =====
-const 自選存檔名 = "自選股";
+// ===== 1. 讀取、儲存分組 =====
+// 存的格式：{ 目前: 0, 分組們: [{ 名稱: "自選1", 代號們: ["2330", "0050"] }, ...] }
+// 以前只有一組，存在「自選股」這個名字底下、格式是代號陣列；第一次讀到會自動搬進「自選1」
+const 自選存檔名 = "自選分組";
+const 自選舊存檔名 = "自選股";
+const 自選最多組 = 10;
+const 自選名稱長度 = 10;
+
+// 只留下像股票代號的字串（數字、最後可能一個英文字母），避免怪東西被塞進網頁
+const 自選像代號 = (c) => typeof c === "string" && /^\d{4,6}[A-Z]?$/.test(c);
+const 自選乾淨代號們 = (陣列) => (Array.isArray(陣列) ? [...new Set(陣列.filter(自選像代號))] : []);
+
+// 分組名稱是使用者自己打的字，放進網頁前要把 < > & " 換掉，避免被當成 HTML
+const 自選跳脫 = (字) => 字.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 function 自選讀取() {
   try {
     const 存的 = JSON.parse(localStorage.getItem(自選存檔名));
-    // 只留下像股票代號的字串（數字、最後可能一個英文字母），避免怪東西被塞進網頁
-    return Array.isArray(存的) ? 存的.filter((c) => typeof c === "string" && /^\d{4,6}[A-Z]?$/.test(c)) : [];
-  } catch { return []; }   // 存的東西壞掉了就當作空的
+    if (存的 && Array.isArray(存的.分組們) && 存的.分組們.length) {
+      const 分組們 = 存的.分組們.slice(0, 自選最多組).map((組, i) => ({
+        名稱: (typeof 組?.名稱 === "string" && 組.名稱.trim().slice(0, 自選名稱長度)) || `自選${i + 1}`,
+        代號們: 自選乾淨代號們(組?.代號們),
+      }));
+      const 目前 = Number.isInteger(存的.目前) && 存的.目前 < 分組們.length && 存的.目前 >= 0 ? 存的.目前 : 0;
+      return { 目前, 分組們 };
+    }
+  } catch {}   // 存的東西壞掉了就往下走，當作沒有新格式
+  // 舊格式搬家：舊的代號陣列變成「自選1」
+  let 舊的 = [];
+  try { 舊的 = 自選乾淨代號們(JSON.parse(localStorage.getItem(自選舊存檔名))); } catch {}
+  return { 目前: 0, 分組們: [{ 名稱: "自選1", 代號們: 舊的 }] };
 }
-let 自選清單 = 自選讀取();   // 代號的陣列，照加入的順序
+let 自選資料 = 自選讀取();
 
 function 自選儲存() {
-  try { localStorage.setItem(自選存檔名, JSON.stringify(自選清單)); } catch {}
+  try { localStorage.setItem(自選存檔名, JSON.stringify(自選資料)); } catch {}
 }
 
-const 是自選 = (代號) => 自選清單.includes(代號);
+// 目前分組的代號陣列（照加入的順序）；分頁上的卡片、今日異動、除權息都看這一組
+const 自選清單 = () => 自選資料.分組們[自選資料.目前].代號們;
+// 所有分組合起來（不重複）：星號亮不亮、大分頁按鈕上的檔數看這個
+const 自選全部 = () => [...new Set(自選資料.分組們.flatMap((組) => 組.代號們))];
+const 是自選 = (代號) => 自選資料.分組們.some((組) => 組.代號們.includes(代號));
 
-// 加入或移除，然後把畫面上相關的地方都更新
-function 自選切換(代號) {
-  自選清單 = 是自選(代號) ? 自選清單.filter((c) => c !== 代號) : [...自選清單, 代號];
+// 在第幾組加入或移除一檔，然後把畫面上相關的地方都更新
+function 自選切換(代號, 第幾組 = 自選資料.目前) {
+  const 組 = 自選資料.分組們[第幾組];
+  組.代號們 = 組.代號們.includes(代號) ? 組.代號們.filter((c) => c !== 代號) : [...組.代號們, 代號];
   自選儲存();
   自選更新星號(代號);
   自選畫();
 }
 
-// ===== 2. 個股總覽右上角的星號按鈕（stock.js 打開總覽時會呼叫） =====
+// 新增一組，回傳它是第幾組；名稱沒打就叫「自選N」
+function 自選新增分組(名稱) {
+  if (自選資料.分組們.length >= 自選最多組) { alert(`最多 ${自選最多組} 個分組`); return -1; }
+  const 名 = (名稱 || "").trim().slice(0, 自選名稱長度) || `自選${自選資料.分組們.length + 1}`;
+  自選資料.分組們.push({ 名稱: 名, 代號們: [] });
+  自選儲存();
+  return 自選資料.分組們.length - 1;
+}
+
+// ===== 2. 個股總覽右上角的星號（stock.js 打開總覽時會呼叫） =====
+// 按 ☆ 會跳出小選單，勾選要放進哪幾個分組；只要在任何一組裡，星星就是亮的 ★
 function 自選按鈕(代號) {
+  return `<span class="star-wrap">${自選星號(代號)}</span>`;
+}
+function 自選星號(代號) {
   const 有 = 是自選(代號);
-  return `<button class="star-btn ${有 ? "on" : ""}" data-star="${代號}"
-            aria-label="${有 ? "移出自選股" : "加入自選股"}" title="${有 ? "移出自選股" : "加入自選股"}">${有 ? "★" : "☆"}</button>`;
+  return `<button class="star-btn ${有 ? "on" : ""}" data-star="${代號}" aria-haspopup="true"
+            aria-label="選擇自選分組" title="加入／移出自選股">${有 ? "★" : "☆"}</button>`;
 }
 function 自選更新星號(代號) {
   document.querySelectorAll(`[data-star="${代號}"]`).forEach((按鈕) => {
-    按鈕.outerHTML = 自選按鈕(代號);
+    按鈕.outerHTML = 自選星號(代號);
   });
 }
+
+// 小選單：每組一個勾選框，最下面可以直接新增分組
+function 自選選單(代號) {
+  const 列們 = 自選資料.分組們.map((組, i) => `
+    <label class="star-menu-row">
+      <input type="checkbox" data-star-group="${i}" ${組.代號們.includes(代號) ? "checked" : ""}>
+      <span>${自選跳脫(組.名稱)}</span><small>${組.代號們.length}</small>
+    </label>`).join("");
+  return `
+    <div class="star-menu" data-star-menu="${代號}">
+      <div class="star-menu-title">加到自選分組</div>
+      ${列們}
+      ${自選資料.分組們.length < 自選最多組 ? `<button class="star-menu-new" data-star-new>＋ 新增分組</button>` : ""}
+    </div>`;
+}
+function 自選關選單() {
+  document.querySelectorAll(".star-menu").forEach((選單) => 選單.remove());
+}
+function 自選開選單(星) {
+  const 外框 = 星.closest(".star-wrap");
+  const 舊的 = 外框.querySelector(".star-menu");
+  自選關選單();
+  if (舊的) return;   // 本來就開著：再按一次＝關掉
+  外框.insertAdjacentHTML("beforeend", 自選選單(星.dataset.star));
+}
+// 選單內容變了（勾選、新增）就重畫一次，保持開著
+function 自選重畫選單(代號) {
+  const 選單 = document.querySelector(`[data-star-menu="${代號}"]`);
+  if (選單) 選單.outerHTML = 自選選單(代號);
+}
+
 // 用「事件委派」：點到任何 data-star 的按鈕都在這裡處理，不管它是什麼時候畫出來的
 document.addEventListener("click", (事件) => {
   const 星 = 事件.target.closest("[data-star]");
-  if (星) 自選切換(星.dataset.star);
+  if (星) { 自選開選單(星); return; }
+  const 新增 = 事件.target.closest("[data-star-new]");
+  if (新增) {
+    const 代號 = 新增.closest("[data-star-menu]").dataset.starMenu;
+    const 名稱 = prompt("新分組的名稱（例如：半導體、存股）", `自選${自選資料.分組們.length + 1}`);
+    if (名稱 === null) return;   // 按了取消
+    const 第幾組 = 自選新增分組(名稱);
+    if (第幾組 >= 0) 自選切換(代號, 第幾組);   // 新增的分組直接把這檔放進去
+    自選重畫選單(代號);
+    return;
+  }
+  // 點到選單以外的地方就關掉選單
+  if (!事件.target.closest(".star-menu")) 自選關選單();
+});
+// 勾選框改變：用 change 事件，鍵盤操作（空白鍵）也有效
+document.addEventListener("change", (事件) => {
+  const 框 = 事件.target.closest("[data-star-group]");
+  if (!框) return;
+  const 代號 = 框.closest("[data-star-menu]").dataset.starMenu;
+  自選切換(代號, Number(框.dataset.starGroup));
+  自選重畫選單(代號);
 });
 
 // ===== 3. 自選股分頁 =====
@@ -180,7 +271,7 @@ function 自選異動一列({ 代號, 異動 }) {
 
 function 自選畫異動() {
   const 區 = document.getElementById("watch-alert");
-  const 有資料 = 自選清單.filter((c) => 個股名稱[c]);
+  const 有資料 = 自選清單().filter((c) => 個股名稱[c]);
   if (!有資料.length) { 區.hidden = true; return; }
 
   // 有異動的才列出來，最重要的那個異動分數高的排前面；同分再比異動個數
@@ -238,10 +329,11 @@ function 自選除權息清單(代號們, 含過去) {
 
 function 自選畫除權息() {
   const 區 = document.getElementById("watch-dividend");
-  const 我的 = 自選除權息清單(自選清單, true);
-  const 全市場 = 自選除權息清單(Object.keys(除權息資料.全部), false).filter(({ 代號 }) => !是自選(代號));
+  const 這組 = 自選清單();
+  const 我的 = 自選除權息清單(這組, true);
+  const 全市場 = 自選除權息清單(Object.keys(除權息資料.全部), false).filter(({ 代號 }) => !這組.includes(代號));
 
-  const 句子 = !自選清單.length
+  const 句子 = !這組.length
     ? "加入自選股後，這裡會列出它們接下來要除權息的日子。"
     : 我的.length
       ? `你的自選股有 <b>${我的.length}</b> 筆除權息（含最近 7 天剛除過的）`
@@ -262,23 +354,26 @@ function 自選畫除權息() {
 }
 
 function 自選畫() {
+  const 這組 = 自選清單();
+  自選畫分組();
   自選畫異動();
   自選畫除權息();
-  // 大分頁按鈕上顯示檔數
+  // 大分頁按鈕上顯示檔數（所有分組合起來、不重複）
   const 分頁按鈕 = document.querySelector('#sections [data-section="watch"]');
-  if (分頁按鈕) 分頁按鈕.textContent = 自選清單.length ? `自選股 (${自選清單.length})` : "自選股";
+  const 總數 = 自選全部().length;
+  if (分頁按鈕) 分頁按鈕.textContent = 總數 ? `自選股 (${總數})` : "自選股";
 
-  document.getElementById("watch-sort").hidden = 自選清單.length < 2;
+  document.getElementById("watch-sort").hidden = 這組.length < 2;
   document.querySelectorAll("#watch-sort button").forEach((按鈕) => {
     按鈕.classList.toggle("active", 按鈕.dataset.sort === 自選目前排序);
   });
 
   const 清單 = document.getElementById("watch-list");
-  if (!自選清單.length) {
+  if (!這組.length) {
     清單.innerHTML = `
       <li class="watch-empty">
-        <b>還沒有自選股</b>
-        <p>用上方的搜尋框找一檔股票，在個股總覽右上角按 <span class="star-demo">☆</span> 就會加進來。</p>
+        <b>「${自選跳脫(自選資料.分組們[自選資料.目前].名稱)}」還沒有股票</b>
+        <p>用上方的搜尋框找一檔股票，在個股總覽右上角按 <span class="star-demo">☆</span>，勾選這個分組就會加進來。</p>
         <p class="detail">清單只存在這個瀏覽器裡，換電腦或清除瀏覽資料就會不見。</p>
       </li>`;
     return;
@@ -287,16 +382,71 @@ function 自選畫() {
   // 排序：複製一份再排，不動到原本「加入順序」的清單；沒資料的排最後
   const 取值 = 自選排序們[自選目前排序];
   const 順序 = 取值
-    ? [...自選清單].sort((a, b) => {
+    ? [...這組].sort((a, b) => {
         const x = 取值(a), y = 取值(b);
         if (x == null) return 1;
         if (y == null) return -1;
         return y - x;
       })
-    : 自選清單;
+    : 這組;
   清單.innerHTML = 順序.map(自選卡片).join("");
   自選畫迷你();
 }
+
+// ===== 3.7 分組切換列：自選1｜自選2｜＋，右邊是目前這組的「改名」「刪除」 =====
+function 自選畫分組() {
+  const 區 = document.getElementById("watch-groups");
+  const 按鈕們 = 自選資料.分組們.map((組, i) => `
+    <button class="watch-group-btn ${i === 自選資料.目前 ? "active" : ""}" data-group="${i}"
+            aria-pressed="${i === 自選資料.目前}">${自選跳脫(組.名稱)}<small>${組.代號們.length}</small></button>`).join("");
+  const 加 = 自選資料.分組們.length < 自選最多組
+    ? `<button class="watch-group-btn watch-group-add" data-group-add aria-label="新增分組" title="新增分組">＋</button>`
+    : "";
+  區.innerHTML = `
+    <div class="watch-group-tabs">${按鈕們}${加}</div>
+    <div class="watch-group-tools">
+      <button class="ghost-btn" data-group-rename>改名</button>
+      ${自選資料.分組們.length > 1 ? `<button class="ghost-btn" data-group-delete>刪除</button>` : ""}
+    </div>`;
+}
+
+document.getElementById("watch-groups").addEventListener("click", (事件) => {
+  const 切 = 事件.target.closest("[data-group]");
+  if (切) {
+    自選資料.目前 = Number(切.dataset.group);
+    自選儲存();
+    自選畫();
+    return;
+  }
+  if (事件.target.closest("[data-group-add]")) {
+    const 名稱 = prompt("新分組的名稱（例如：半導體、存股）", `自選${自選資料.分組們.length + 1}`);
+    if (名稱 === null) return;
+    const 第幾組 = 自選新增分組(名稱);
+    if (第幾組 >= 0) { 自選資料.目前 = 第幾組; 自選儲存(); 自選畫(); }
+    return;
+  }
+  const 組 = 自選資料.分組們[自選資料.目前];
+  if (事件.target.closest("[data-group-rename]")) {
+    const 名稱 = prompt(`把「${組.名稱}」改成（最多 ${自選名稱長度} 個字）`, 組.名稱);
+    if (名稱 === null || !名稱.trim()) return;
+    組.名稱 = 名稱.trim().slice(0, 自選名稱長度);
+    自選儲存();
+    自選畫();
+    return;
+  }
+  if (事件.target.closest("[data-group-delete]")) {
+    const 問 = 組.代號們.length
+      ? `確定刪除「${組.名稱}」？裡面的 ${組.代號們.length} 檔會從這個分組移除（其他分組不受影響）。`
+      : `確定刪除「${組.名稱}」？`;
+    if (!confirm(問)) return;
+    const 被刪的 = 組.代號們;
+    自選資料.分組們.splice(自選資料.目前, 1);
+    自選資料.目前 = Math.max(0, 自選資料.目前 - 1);
+    自選儲存();
+    被刪的.forEach(自選更新星號);
+    自選畫();
+  }
+});
 
 // ===== 4. 卡片上的迷你走勢 =====
 // 走勢資料比較大（chart.js 的 走勢載入 會在需要時才下載），所以只有「自選股分頁打開時」才去載入
@@ -359,7 +509,7 @@ document.querySelectorAll("#watch-sort button").forEach((按鈕) => {
 // 在別的分頁（例如另一個瀏覽器分頁）改了清單，這裡也跟著更新
 window.addEventListener("storage", (事件) => {
   if (事件.key !== 自選存檔名) return;
-  自選清單 = 自選讀取();
+  自選資料 = 自選讀取();
   自選畫();
 });
 
