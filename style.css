@@ -564,6 +564,16 @@ body:has(dialog[open]) { overflow: hidden; }
 .tile-main small { display: block; color: var(--muted); font-size: 11px; font-weight: 400; margin-top: 3px; }
 .tile-more { margin-top: 8px; color: var(--accent); font-size: 12px; }
 
+/* 近 20 日迷你走勢：左邊折線（拉滿寬度），右邊「近 20 日 +x%」 */
+.tile-trend { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.tile-trend svg { flex: 1; min-width: 0; height: 30px; display: block; overflow: visible; }
+.tile-trend polyline { fill: none; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.trend-base { stroke: var(--muted); stroke-dasharray: 2 3; opacity: 0.6; }   /* 起點（20 天前）的位置 */
+.tile-trend span { flex: none; font-size: 11px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tile-trend span b { margin-left: 4px; font-size: 13px; font-weight: 600; }
+.sector-trend-big .tile-trend { margin-top: 14px; }
+.sector-trend-big .tile-trend svg { height: 56px; }
+
 /* 今日／5日／資金比重 三格 */
 .tile-stats {
   display: grid;

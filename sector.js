@@ -4,6 +4,7 @@
 const 排序方式 = {
   今日漲跌: { 欄位: "今日漲幅", 單位: "%", 說明: "今日漲跌幅", 前: "今日最強", 後: "今日最弱" },
   "5日漲跌": { 欄位: "五日漲幅", 單位: "%", 說明: "5 日漲跌幅", 前: "5 日最強", 後: "5 日最弱" },
+  "20日漲跌": { 欄位: "二十日漲幅", 單位: "%", 說明: "20 日漲跌幅", 前: "20 日最強", 後: "20 日最弱" },
   資金流向: { 欄位: "比重變化", 單位: "", 說明: "資金比重變化（百分點）", 前: "資金流入最多", 後: "資金流出最多" },
 };
 const 重點數量 = 4;   // 最強、最弱各做幾張詳細卡片
@@ -24,6 +25,29 @@ function 色帶樣式(值, 最大值) {
 }
 
 const 漲跌色 = (值) => (值 > 0 ? "up" : 值 < 0 ? "down" : "");
+
+// 族群近 20 日走勢的迷你折線圖：族群指數第一天 = 100，虛線是起點（100）的位置
+// 線在虛線上面 = 比 20 天前漲，下面 = 跌；寬 100、高 32 的座標，實際大小由 CSS 決定
+function 族群走勢圖(族群) {
+  const 值們 = 族群.走勢;
+  if (!值們 || 值們.length < 2) return "";
+  const 最高 = Math.max(100, ...值們), 最低 = Math.min(100, ...值們);
+  const 範圍 = 最高 - 最低 || 1;
+  const Y = (v) => (30 - ((v - 最低) / 範圍) * 28).toFixed(1);
+  const 點們 = 值們.map((v, i) => `${((i / (值們.length - 1)) * 100).toFixed(1)},${Y(v)}`).join(" ");
+  const 漲跌 = 族群.二十日漲幅;
+  const 顏色 = 漲跌 > 0 ? "up" : 漲跌 < 0 ? "down" : "flat";
+  const 說明 = `近 ${值們.length - 1} 日 ${帶正負號(漲跌)}%`;
+  // preserveAspectRatio="none"：圖可以被拉成任何寬高；non-scaling-stroke：拉伸時線條粗細不變
+  return `
+    <div class="tile-trend">
+      <svg viewBox="0 0 100 32" preserveAspectRatio="none" role="img" aria-label="${族群.名稱}${說明}">
+        <line class="trend-base" x1="0" x2="100" y1="${Y(100)}" y2="${Y(100)}" vector-effect="non-scaling-stroke"/>
+        <polyline class="spark-${顏色}" points="${點們}" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <span>近 ${值們.length - 1} 日<b class="${漲跌色(漲跌)}">${帶正負號(漲跌)}%</b></span>
+    </div>`;
+}
 
 function 一個色塊(族群, 欄位, 最大值) {
   const 設定 = 排序方式[目前排序];
@@ -56,6 +80,8 @@ function 一個色塊(族群, 欄位, 最大值) {
           <small>${設定.說明}</small>
         </div>
       </div>
+
+      ${族群走勢圖(族群)}
 
       <div class="tile-stats">
         ${小格("今日", "今日漲幅", "%")}
@@ -120,6 +146,8 @@ function 打開族群(名稱) {
       <button class="dialog-close" aria-label="關閉">✕</button>
     </div>
 
+    <div class="sector-trend-big">${族群走勢圖(族群)}</div>
+
     <div class="tile-stats">
       ${小格("今日", 族群.今日漲幅, "%")}
       ${小格("5日", 族群.五日漲幅, "%")}
@@ -182,7 +210,7 @@ function 畫族群() {
 
 // 排序按鈕
 document.getElementById("sector-note").textContent =
-  `漲跌幅用市值加權計算（跟大盤指數一樣，大公司影響較大）。資金比重 = 族群成交金額佔全部上市、上櫃個股的比例，跟前 ${族群資料.比較天數} 個交易日平均相比，正的代表資金流入。`;
+  `漲跌幅用市值加權計算（跟大盤指數一樣，大公司影響較大）。卡片上的折線是族群近 ${族群資料.趨勢天數 ?? 20} 個交易日的走勢，虛線是起點，線在虛線上面代表比 ${族群資料.趨勢起點 ?? ""} 漲。資金比重 = 族群成交金額佔全部上市、上櫃個股的比例，跟前 ${族群資料.比較天數} 個交易日平均相比，正的代表資金流入。`;
 Object.keys(排序方式).forEach((名稱) => {
   const 按鈕 = document.createElement("button");
   按鈕.textContent = 名稱;
