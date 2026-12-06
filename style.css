@@ -393,7 +393,10 @@ h1 { margin: 0; font-size: 24px; letter-spacing: 1px; }
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
   overscroll-behavior: contain;   /* 視窗裡捲到底時，不要把捲動傳給後面的網頁 */
 }
-.sector-dialog::backdrop { background: rgba(3, 6, 12, 0.7); backdrop-filter: blur(2px); }
+/* 視窗後面的暗色遮罩
+   以前有加 backdrop-filter: blur(2px)（背景模糊），但模糊要顯示卡每一格畫面都重算，
+   視窗裡捲動時會卡卡的（尤其筆電、手機），所以拿掉，改用稍微深一點的遮罩 */
+.sector-dialog::backdrop { background: rgba(3, 6, 12, 0.78); }
 .stock-dialog { width: min(620px, calc(100vw - 32px)); }   /* 個股總覽內容比較多，寬一點 */
 
 /* 視窗打開時，鎖住後面的網頁不讓它捲動 */
@@ -988,6 +991,17 @@ b.accent { color: var(--accent); }
 .ov-streak { margin-top: 8px; font-size: 12px; color: var(--muted); }
 .ov-streak b { color: var(--text); }
 .ov-hint { margin: 6px 0 0; font-size: 11px; color: var(--muted); opacity: 0.8; }   /* 融資區塊的小提示 */
+
+/* 基本面區塊的月營收（stock.js 的 區塊基本面）：標題一行＋三格＋近 13 個月長條 */
+.rev-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 12px 0 8px; font-size: 13px; color: var(--muted); }
+.rev-head b { color: var(--text); font-size: 15px; margin-left: 4px; font-variant-numeric: tabular-nums; }
+.rev-bars { display: flex; align-items: flex-end; gap: 4px; height: 90px; margin-top: 10px; padding-bottom: 16px; position: relative; }
+.rev-bar { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; position: relative; }
+.rev-bar span { display: block; border-radius: 3px 3px 0 0; background: rgba(var(--muted-rgb), 0.35); }
+.rev-bar.now span { background: var(--accent); }
+.rev-bar.last-year span { background: transparent; border: 1px solid var(--muted); border-bottom: none; }
+.rev-bar small { position: absolute; bottom: -16px; left: 0; right: 0; text-align: center; font-size: 10px; color: var(--muted); }
+.rev-bar:hover span { filter: brightness(1.4); }
 
 /* 所屬族群（可以點，打開族群視窗） */
 .ov-sector {

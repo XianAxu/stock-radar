@@ -6,6 +6,7 @@
 #   抓XX(day)    ：把上市、上櫃合併起來；其他程式都用這個，就自動包含上櫃股票
 import json
 import os
+import re
 import time
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -264,6 +265,84 @@ def 抓融資(day):
     return 合併(上市, 抓上櫃融資(day) if 上市 else None, "融資融券")
 
 
+# ===== 本益比、殖利率、股價淨值比 =====
+def 估值數字(文字):
+    """本益比等欄位：虧損的公司本益比是 "-" 或 "0.00"，都當作「沒有」（None）"""
+    值 = 轉數字(str(文字))
+    return 值 if 值 else None
+
+
+def 抓上市估值(day):
+    """證交所「個股日本益比、殖利率及股價淨值比」；那天沒資料就回傳 None
+    回傳 {代號: [本益比, 殖利率(%), 股價淨值比]}，本益比、淨值比沒有就是 None"""
+    資料 = 要資料(f"https://www.twse.com.tw/rwd/zh/afterTrading/BWIBBU_d?date={day:%Y%m%d}&selectType=ALL&response=json")
+    if 資料.get("stat") != "OK" or not 資料.get("data"):
+        return None
+    欄 = {名稱: i for i, 名稱 in enumerate(資料["fields"])}
+    估值 = {}
+    for 列 in 資料["data"]:
+        代號 = 列[欄["證券代號"]].strip()
+        if 是個股(代號):
+            估值[代號] = [估值數字(列[欄["本益比"]]), 轉數字(str(列[欄["殖利率(%)"]])) or 0,
+                       估值數字(列[欄["股價淨值比"]])]
+    return 估值
+
+
+def 抓上櫃估值(day):
+    """櫃買中心的本益比、殖利率、淨值比，格式跟 抓上市估值 一樣"""
+    表 = 櫃買表(要資料(f"https://www.tpex.org.tw/www/zh-tw/afterTrading/peQryDate?date={櫃買日期(day)}&response=json"))
+    if not 表:
+        return None
+    欄 = {名稱: i for i, 名稱 in enumerate(表["fields"])}
+    估值 = {}
+    for 列 in 表["data"]:
+        代號 = 列[欄["股票代號"]].strip()
+        if 是個股(代號):
+            估值[代號] = [估值數字(列[欄["本益比"]]), 轉數字(str(列[欄["殖利率(%)"]])) or 0,
+                       估值數字(列[欄["股價淨值比"]])]
+    return 估值
+
+
+def 抓估值(day):
+    """上市＋上櫃的本益比、殖利率、股價淨值比"""
+    上市 = 抓上市估值(day)
+    return 合併(上市, 抓上櫃估值(day) if 上市 else None, "本益比")
+
+
+# ===== 月營收 =====
+# 公開資訊觀測站的「營業收入統計表」：每個月一頁，公司 10 號前陸續公布，這一頁也會每天更新
+# 網址用民國年：t21sc03_115_11_0.html = 民國 115 年 11 月；sii = 上市、otc = 上櫃
+# 單位：千元
+def 抓一頁月營收(市場, 年, 月):
+    """回傳 {代號: [當月營收, 上月營收, 去年當月營收, 累計營收, 去年累計營收]}；那個月還沒有資料就回傳 {}"""
+    網址 = f"https://mopsov.twse.com.tw/nas/t21/{市場}/t21sc03_{年 - 1911}_{月}_0.html"
+    請求 = urllib.request.Request(網址, headers={"User-Agent": "Mozilla/5.0"})
+    網頁 = urllib.request.urlopen(請求, timeout=60).read().decode("cp950", errors="replace")   # 這個網站用 Big5 編碼
+
+    營收 = {}
+    # 每一列長得像 <tr align=right><td align=center>1101</td><td align=left>台泥</td><td nowrap> 14,321,556</td>…
+    # 用「代號那一格」切開，每一段裡依序就是 名稱、當月、上月、去年當月、月增%、年增%、累計、去年累計、累計增%
+    for 段 in 網頁.split("<td align=center>")[1:]:
+        代號 = 段[:段.find("<")].strip()
+        if not 是個股(代號):
+            continue
+        格們 = [re.sub(r"<[^>]*>", "", 格).strip() for 格 in re.findall(r"<td[^>]*>(.*?)</td>", 段, flags=re.I | re.S)]
+        數字們 = [轉數字(x) for x in 格們[1:9]]
+        if len(數字們) < 8 or 數字們[0] is None:
+            continue
+        當月, 上月, 去年當月, _, _, 累計, 去年累計, _ = 數字們   # 三個 _ 是增減 %，月營收.py 會自己算
+        營收[代號] = [int(x or 0) for x in (當月, 上月, 去年當月, 累計, 去年累計)]
+    return 營收
+
+
+def 抓月營收(年, 月):
+    """上市＋上櫃某個月的月營收；月初公司還沒公布時兩邊都可能是空的，所以這裡不用 合併 的「上櫃沒有就報錯」"""
+    上市 = 抓一頁月營收("sii", 年, 月)
+    time.sleep(2)
+    上櫃 = 抓一頁月營收("otc", 年, 月)
+    return {**上市, **上櫃}
+
+
 # ===== 公司基本資料 =====
 def 抓公司資料():
     """上市＋上櫃公司的名稱、產業代碼、發行股數
@@ -364,6 +443,7 @@ def 本週範圍(日期們):
 #     "行情"     {代號: [收盤, 張數]}（走勢圖.py 存）
 #     "法人"     {代號: [外資, 投信, 自營商, 合計]}（法人連續.py 存）
 #     "融資融券" 抓融資() 的結果（融資融券.py 存）
+#     "月營收"   抓月營收() 的結果（月營收.py 存；每個月一份，檔名用那個月的 1 號，例如 20261101.json）
 # 以前每支程式各寫一份「路徑怎麼組、檔案怎麼讀、怎麼往回補抓」，現在都用這裡的
 
 def 紀錄路徑(種類, day):
@@ -377,6 +457,13 @@ def 讀紀錄(種類, day):
         return {}
     with open(路徑, encoding="utf-8") as 檔案:
         return json.load(檔案)
+
+
+def 存紀錄(種類, day, 資料):
+    """把某一天的資料存成紀錄（資料夾不存在會自動建立）"""
+    os.makedirs(os.path.join("history", 種類), exist_ok=True)
+    with open(紀錄路徑(種類, day), "w", encoding="utf-8", newline="\n") as 檔案:
+        json.dump(資料, 檔案, separators=(",", ":"))
 
 
 def 紀錄日期們(種類):
@@ -403,8 +490,7 @@ def 補齊紀錄(種類, 天數, 抓, 保留天數, 名稱):
             else:
                 資料 = 抓(day)
                 if 資料:
-                    with open(紀錄路徑(種類, day), "w", encoding="utf-8", newline="\n") as 檔案:
-                        json.dump(資料, 檔案, separators=(",", ":"))
+                    存紀錄(種類, day, 資料)
                     交易日.append(day)
                     print(f"補抓 {day} 的{名稱}")
                 time.sleep(3)   # 對證交所有禮貌一點

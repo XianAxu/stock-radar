@@ -88,6 +88,12 @@ function 訊號們(代號) {
     if (大戶.千張變化 >= 0.5) 標籤.push([`大戶本週 ${號(大戶.千張變化)}`, "up"]);
     if (大戶.千張變化 <= -0.5) 標籤.push([`大戶本週 ${號(大戶.千張變化)}`, "down"]);
   }
+  // 月營收：比前面 6 個月以上都高才標示（12 = 一年新高，資料只回看 13 個月）
+  const 營 = 營收資料.全部[代號];
+  if (營 && 營[5] >= 6) 標籤.push([營[5] >= 12 ? "營收創一年新高" : `營收創 ${營[5]} 個月新高`, "up"]);
+  // 殖利率 6% 以上：黃色，因為高殖利率不代表漲跌（也可能是股價跌很多）
+  const 估 = 估值資料.全部[代號];
+  if (估 && 估[1] >= 6) 標籤.push([`殖利率 ${估[1].toFixed(1)}%`, "neutral"]);
   return 標籤;
 }
 
@@ -103,6 +109,64 @@ function 區塊量能(量) {
         <div><span>5 日均量</span><b>${逗(均量)} 張</b></div>
         <div><span>量增倍數</span><b class="${倍數 >= 2 ? "accent" : ""}">${倍數.toFixed(2)} 倍</b></div>
       </div>
+    </section>`;
+}
+
+// 營收（千元）換成好讀的文字：1 億以上用「億」，以下用「萬」
+const 營收文字 = (千元) => (千元 >= 1e5 ? `${(千元 / 1e5).toFixed(2)} 億` : `${逗(Math.round(千元 / 10))} 萬`);
+
+// 基本面：本益比、殖利率、淨值比（每天）＋最新月營收和近 13 個月長條圖（每月）
+function 區塊基本面(代號) {
+  const 估 = 估值資料.全部[代號];
+  const 營 = 營收資料.全部[代號];
+  if (!估 && !營) return "";
+  const 增減 = (n) => (n == null ? "<b>—</b>" : `<b class="${色(n)}">${號(n)}%</b>`);
+
+  const 估值格 = 估
+    ? `<div class="ov-cells">
+         <div><span>本益比</span><b>${估[0] ? 估[0].toFixed(2) + " 倍" : "虧損"}</b></div>
+         <div><span>殖利率</span><b>${估[1].toFixed(2)}%</b></div>
+         <div><span>股價淨值比</span><b>${估[2] ? 估[2].toFixed(2) + " 倍" : "—"}</b></div>
+       </div>`
+    : "";
+
+  let 營收區 = "";
+  if (營) {
+    const [月份, 當月, 月增, 年增, 累計年增, 新高, 營收們] = 營;
+    const [年, 月] = 月份.split("-").map(Number);
+    // 每根長條是哪個月：最後一根是 月份，往前一根少一個月
+    const 月們 = 營收們.map((_, i) => {
+      const 總 = 年 * 12 + (月 - 1) - (營收們.length - 1 - i);
+      return { 年: Math.floor(總 / 12), 月: (總 % 12) + 1 };
+    });
+    const 最大 = Math.max(1, ...營收們.filter((v) => v != null));
+    const 長條們 = 營收們.map((v, i) => {
+      const { 年: y, 月: m } = 月們[i];
+      const 說明 = `${y}/${String(m).padStart(2, "0")}：${v == null ? "沒有資料" : 營收文字(v)}`;
+      const 高 = v == null ? 0 : Math.max(2, (v / 最大) * 100);
+      const 類 = i === 營收們.length - 1 ? "now" : i === 0 ? "last-year" : "";
+      return `<div class="rev-bar ${類}" title="${說明}"><span style="height:${高}%"></span><small>${m}</small></div>`;
+    }).join("");
+    const 新高字 = 新高 >= 12 ? "創一年新高" : 新高 >= 3 ? `創 ${新高} 個月新高` : "";
+    營收區 = `
+      <div class="rev-head">
+        <span>${年} 年 ${月} 月營收 <b>${營收文字(當月)}</b></span>
+        ${新高字 ? `<span class="tag up">${新高字}</span>` : ""}
+      </div>
+      <div class="ov-cells">
+        <div><span>月增</span>${增減(月增)}</div>
+        <div><span>年增</span>${增減(年增)}</div>
+        <div><span>今年累計年增</span>${增減(累計年增)}</div>
+      </div>
+      <div class="rev-bars" role="img" aria-label="近 ${營收們.length} 個月營收">${長條們}</div>
+      <p class="ov-hint">長條是近 ${營收們.length} 個月營收，最右邊是最新一個月（藍綠色），最左邊是去年同月（框線）。年增＝跟去年同月比。</p>`;
+  }
+
+  return `
+    <section class="ov-section">
+      <h3>基本面 <small>${估 ? 估值資料.日期 : ""}</small></h3>
+      ${估值格}
+      ${營收區}
     </section>`;
 }
 
@@ -236,6 +300,7 @@ function 打開總覽(代號) {
     ${走勢區塊(代號)}
     ${區塊法人(雷達資料.全部[代號], 代號)}
     ${區塊量能(量)}
+    ${區塊基本面(代號)}
     ${區塊融資(融資資料.全部[代號])}
     ${區塊族群(族群)}
     ${區塊大戶(個股大戶[代號])}
