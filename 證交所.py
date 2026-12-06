@@ -313,6 +313,44 @@ def 抓休市日(年):
     return sorted(列[0] for 列 in 資料.get("data", []) if "交易日" not in 列[1] and 列[0].startswith(str(年)))
 
 
+def 民國日期(文字):
+    """把 "115/12/04" 這種民國年日期換成 date（民國年 + 1911 = 西元年）"""
+    年, 月, 日 = (int(x) for x in 文字.strip().split("/"))
+    return datetime(年 + 1911, 月, 日).date()
+
+
+def 抓上市指數(day):
+    """證交所「每日市場成交資訊」：day 那個月每天的 發行量加權股價指數 收盤；回傳 {date: 指數}"""
+    資料 = 要資料(f"https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?date={day:%Y%m%d}&response=json")
+    if 資料.get("stat") != "OK":
+        return {}
+    位置 = 資料["fields"].index("發行量加權股價指數")
+    return {民國日期(列[0]): 轉數字(列[位置]) for 列 in 資料.get("data", [])}
+
+
+def 抓上櫃指數(day):
+    """櫃買中心「櫃買指數」：day 那個月每天的櫃買指數收盤；回傳 {date: 指數}"""
+    表 = 櫃買表(要資料(f"https://www.tpex.org.tw/www/zh-tw/afterTrading/tradingIndex?date={櫃買日期(day)}&response=json"))
+    if not 表:
+        return {}
+    位置 = 表["fields"].index("櫃買指數")
+    # 櫃買這張表的指數已經是數字，不是文字；保險起見文字也轉一下
+    return {民國日期(列[0]): (列[位置] if isinstance(列[位置], (int, float)) else 轉數字(列[位置]))
+            for 列 in 表["data"]}
+
+
+def 抓大盤(日期們):
+    """日期們跨到的每個月都問一次，回傳 {"加權": {date: 指數}, "櫃買": {date: 指數}}"""
+    大盤 = {"加權": {}, "櫃買": {}}
+    for 年月 in sorted({(d.year, d.month) for d in 日期們}):
+        月初 = datetime(*年月, 1).date()
+        大盤["加權"].update(抓上市指數(月初))
+        time.sleep(2)
+        大盤["櫃買"].update(抓上櫃指數(月初))
+        time.sleep(2)
+    return 大盤
+
+
 def 本週範圍(日期們):
     """從一串由舊到新的交易日（date）找出「本週」：
     本週們 = 跟最新一天同一週（週一到週五）的交易日

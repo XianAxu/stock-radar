@@ -41,6 +41,26 @@ const 市場統計 = (() => {
   };
 })();
 
+// 大盤（加權指數、櫃買指數）：大盤.py 存在 data-index.js
+// 回傳 { 收盤, 今日點, 今日幅, 本週點, 本週幅 }；沒有資料就回傳 null（本週回顧用這個）
+// 首頁最上面已經有大盤卡片（taiex.js），所以今日市場的一句話不再重複寫大盤
+//   本週：跟本週回顧的基準日（上週最後一個交易日）比；兩份資料最新一天不同時就沒有本週的數字
+function 市場大盤(名稱) {
+  if (typeof 大盤資料 === "undefined") return null;
+  const 值們 = 大盤資料[名稱] || [];
+  const 收 = 值們.at(-1), 前 = 值們.at(-2);
+  if (收 == null || 前 == null) return null;
+  const 同週 = typeof 週資料 !== "undefined" && 週資料.日期 === 大盤資料.日期;
+  const 基準 = 同週 ? 值們[大盤資料.日期們.indexOf(週資料.基準日)] : null;
+  return {
+    收盤: 收,
+    今日點: 收 - 前, 今日幅: (收 / 前 - 1) * 100,
+    本週點: 基準 ? 收 - 基準 : null, 本週幅: 基準 ? (收 / 基準 - 1) * 100 : null,
+  };
+}
+// 點數的文字：+1,234.56 點；帶號 = false 時不加 +（前面已經寫了「上漲」「下跌」）
+const 市場點 = (n, 帶號 = true) => `${帶號 && n > 0 ? "+" : ""}${n.toLocaleString("zh-TW", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} 點`;
+
 // ===== 2. 組出一句話 =====
 const 市場億 = (n) => `${n > 0 ? "+" : ""}${n.toFixed(1)} 億`;
 const 市場數 = (n, 文字 = 市場億(n)) => `<b class="${色(n)}">${文字}</b>`;

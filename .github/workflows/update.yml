@@ -38,6 +38,10 @@ jobs:
       - name: 算族群輪動、產生 data-sector.js
         run: python 族群輪動.py
 
+      - name: 抓大盤（加權、櫃買指數）、產生 data-index.js
+        run: python 大盤.py
+        continue-on-error: true   # 大盤抓失敗不要擋住其他資料上傳，健康檢查會亮燈
+
       - name: 整理本週回顧、產生 data-week.js（用前面存好的收盤價、法人紀錄）
         run: python 本週回顧.py
 
@@ -45,7 +49,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data.js data-volume.js data-sector.js data-streak.js data-chart.js data-ma.js data-week.js history/法人 history/行情
+          git add -A data.js data-volume.js data-sector.js data-streak.js data-chart.js data-ma.js data-week.js data-index.js history/法人 history/行情
           if git diff --cached --quiet; then
             echo "資料沒有變化，不用更新"
           else

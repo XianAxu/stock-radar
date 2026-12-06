@@ -988,6 +988,20 @@ b.accent { color: var(--accent); }
 .chart-legend i.ma20 { background: var(--violet); }
 /* 所屬族群的走勢：灰色虛線，當作背景參考，不搶收盤價線的風采 */
 .chart-sector { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 3; opacity: 0.85; }
+/* 首頁大盤卡片：大大的指數＋漲跌，下面一條走勢線 */
+.taiex { margin: 14px 0 0; }
+.taiex .board-head { flex-wrap: wrap; margin-bottom: 8px; }
+.taiex .chart-tabs button.active { color: var(--accent); border-color: var(--accent); background: rgba(34, 211, 238, 0.08); }
+.taiex-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+.taiex-value { font-size: 32px; font-weight: 700; color: var(--text); letter-spacing: 0.5px; }
+.taiex-change { font-size: 16px; }
+.taiex-change b { font-weight: 700; }
+.taiex-change b.up { color: var(--buy); }
+.taiex-change b.down { color: var(--sell); }
+.taiex-date { color: var(--muted); font-size: 13px; }
+.taiex-chart { margin-top: 6px; }
+.taiex-area { fill: url(#taiex-fill); }
+
 /* 本週回顧：族群最強、最弱兩欄；「看全部」點開才顯示完整清單 */
 #week-summary .board-head { flex-wrap: wrap; gap: 2px 12px; }
 #week-summary h2 { white-space: nowrap; }

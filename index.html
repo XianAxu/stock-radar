@@ -44,6 +44,8 @@
 
     <!-- ===== 分頁一：法人籌碼 ===== -->
     <div id="chips-section">
+      <!-- 大盤：今天加權（櫃買）指數＋近 1～3 個月走勢線（taiex.js） -->
+      <section class="board taiex" id="taiex"></section>
       <!-- 今日市場摘要：一句話＋四張卡片（market.js） -->
       <section class="board market" id="market"></section>
       <!-- 切換法人的按鈕，按鈕由 app.js 產生 -->
@@ -240,6 +242,7 @@
   <script src="data-ma.js"></script>
   <script src="data-holidays.js"></script>
   <script src="data-week.js"></script>
+  <script src="data-index.js"></script>
   <script src="app.js"></script>
   <script src="volume.js"></script>
   <script src="holders.js"></script>
@@ -247,6 +250,7 @@
   <script src="chart.js"></script>
   <script src="stock.js"></script>
   <script src="market.js"></script>
+  <script src="taiex.js"></script>
   <script src="week.js"></script>
   <script src="streak.js"></script>
   <script src="filter.js"></script>
