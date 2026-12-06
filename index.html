@@ -39,6 +39,7 @@
       <button data-section="sector">族群輪動</button>
       <button data-section="holders">大戶持股</button>
       <button data-section="filter">選股篩選</button>
+      <button data-section="etf">ETF</button>
       <button data-section="watch">自選股</button>
     </nav>
 
@@ -219,6 +220,20 @@
           <table class="stock-table filter-table" id="filter-table"></table>
         </div>
       </article>
+    </div>
+
+    <!-- ===== ETF 分頁（etf.js）：ETF 的成交量、漲跌、法人、配息排行，不跟個股混在一起 ===== -->
+    <div id="etf-section" hidden>
+      <!-- 切換四種畫面的按鈕，由 etf.js 產生 -->
+      <nav class="tabs" id="etf-tabs"></nav>
+      <!-- 依類型篩選：全部／股票／債券／槓桿反向… -->
+      <div class="presets">
+        <span class="presets-label">類型</span>
+        <div class="etf-types" id="etf-types"></div>
+      </div>
+      <p class="note" id="etf-summary"></p>
+      <section class="boards" id="etf-boards"></section>
+      <p class="note" id="etf-note"></p>
     </div>
 
     <!-- ===== 分頁六：自選股（watchlist.js） ===== -->

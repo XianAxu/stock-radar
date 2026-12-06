@@ -17,6 +17,7 @@
    == 13 分頁：自選股
    == 14 個股總覽視窗（走勢圖、均線）
    == 15 資料健康檢查
+   == 16 分頁：ETF
 
    手機版的調整（@media）放在每一區的最後面，改哪一區就看那一區就好。
    螢幕寬度的分界：1000px（平板）、760px（排行改成上下排）、600px（手機）
@@ -249,8 +250,9 @@ h1 { margin: 0; font-size: 24px; letter-spacing: 1px; }
 }
 
 /* 小顆的切換按鈕（排行右上角、走勢圖右上角） */
-.mini-tabs { display: flex; gap: 6px; }
-.mini-tabs button {
+/* ETF 分頁的小按鈕用 .etf-sub（長得一樣；不用 .mini-tabs 是因為 streak.js 會接管所有 .mini-tabs 的按鈕） */
+.mini-tabs, .etf-sub { display: flex; gap: 6px; }
+.mini-tabs button, .etf-sub button {
   background: none;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -261,7 +263,7 @@ h1 { margin: 0; font-size: 24px; letter-spacing: 1px; }
   cursor: pointer;
   white-space: nowrap;
 }
-.mini-tabs button:hover { color: var(--text); border-color: var(--muted); }
+.mini-tabs button:hover, .etf-sub button:hover { color: var(--text); border-color: var(--muted); }
 
 /* 「常用組合」「排序」這種一排按鈕：前面一個小標籤，後面是外框按鈕 */
 .presets { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 16px; }
@@ -279,7 +281,8 @@ h1 { margin: 0; font-size: 24px; letter-spacing: 1px; }
 #filter-presets button:hover, .ghost-btn:hover { border-color: var(--accent); }
 /* 外框按鈕「選到了」：外框和字變藍綠色（常用組合、自選股排序、走勢圖和首頁大盤的切換）
    要排在上面的 :hover 後面，滑鼠移到選到的按鈕上時才會維持藍綠色 */
-#filter-presets button.active, .watch-sort-buttons .active, .chart-tabs button.active {
+#filter-presets button.active, .watch-sort-buttons .active, .chart-tabs button.active,
+.etf-types .active, .etf-sub button.active {
   color: var(--accent);
   border-color: var(--accent);
   background: rgba(var(--accent-rgb), 0.08);
@@ -1240,3 +1243,20 @@ b.accent { color: var(--accent); }
   .health-row { grid-template-columns: 1fr auto; }   /* 狀態換到下一行 */
   .health-state { grid-column: 1 / -1; text-align: left; min-width: 0; margin-top: -6px; }
 }
+
+
+/* == 16 分頁：ETF（etf.js 下半部）================================== */
+/* 類型篩選按鈕：跟「排序」一樣的外框按鈕，後面小字是檔數 */
+.etf-types { display: flex; gap: 8px; flex-wrap: wrap; }
+.etf-types small { margin-left: 4px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.etf-types .active small { color: var(--accent); }
+#etf-summary b { font-variant-numeric: tabular-nums; }
+/* 配息畫面只有一欄，佔滿整排 */
+#etf-boards.single { grid-template-columns: 1fr; }
+/* 配息的一列：左邊日期｜中間名稱、每股配息｜右邊這次配息率 */
+.etf-dividend-main { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.etf-dividend-main > div:first-child { min-width: 0; }
+.etf-yield-box { flex: none; display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; }
+.etf-yield-box small { font-size: 11px; color: var(--muted); }
+/* 配息率不代表漲跌，用藍綠色（不用紅綠） */
+.etf-yield { font-size: 16px; color: var(--accent); }
