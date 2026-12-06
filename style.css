@@ -556,12 +556,31 @@ body:has(dialog[open]) { overflow: hidden; }
 
 /* == 9  分頁：強弱勢量能 ============================================= */
 /* 量增排行：藍綠色，電腦上分兩欄 */
-.surge { margin-top: 16px; }
 .surge h2 { color: var(--accent); }
 .surge .amount { color: var(--accent); }
 .surge .bar { background: linear-gradient(90deg, var(--accent), transparent); }
 .two-col { columns: 2; column-gap: 32px; }
 .two-col .row { break-inside: avoid; }
+
+/* 強弱勢量能的三個畫面用按鈕切換（volume.js 設 hidden）
+   .boards 寫了 display: grid，會蓋過瀏覽器預設的「hidden 就不顯示」，所以這裡要再明確寫一次 */
+[data-volume-view][hidden] { display: none; }
+
+/* 創新高／新低（新高.js）：跟強勢、弱勢一樣左右兩欄，用上面的按鈕切換；6 檔以後收進「還有 N 檔」 */
+[data-volume-view] .note b { font-variant-numeric: tabular-nums; }
+.high-more { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
+.high-more summary { cursor: pointer; color: var(--accent); font-size: 13px; }
+.board .high-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.high-chips li {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.high-chips li:hover { border-color: var(--accent); }
+.high-chips .code { margin-left: 4px; }
+.high-chips b { margin-left: 6px; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 760px) {
   .two-col { columns: 1; }

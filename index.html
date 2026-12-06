@@ -106,9 +106,12 @@
 
     <!-- ===== 分頁二：強弱勢量能 ===== -->
     <div id="volume-section" hidden>
+      <!-- 切換三種排行的按鈕，由 volume.js 產生；每個 data-volume-view 是一個畫面，一次只顯示一個 -->
+      <nav class="tabs" id="volume-tabs"></nav>
       <p class="note" id="volume-note"></p>
 
-      <section class="boards">
+      <!-- 強弱勢：漲幅、跌幅排行（volume.js） -->
+      <section class="boards" data-volume-view="強弱勢">
         <article class="board buy">
           <h2>強勢股（漲幅排行）</h2>
           <ol id="strong-list"></ol>
@@ -119,7 +122,23 @@
         </article>
       </section>
 
-      <article class="board surge">
+      <!-- 創新高／新低：今天收在近 60 日最高、最低收盤的股票（新高.js） -->
+      <div data-volume-view="創新高／新低" hidden>
+        <p class="note" id="high-note"></p>
+        <section class="boards">
+          <article class="board buy">
+            <h2 id="high-title"></h2>
+            <div id="high-list"></div>
+          </article>
+          <article class="board sell">
+            <h2 id="low-title"></h2>
+            <div id="low-list"></div>
+          </article>
+        </section>
+      </div>
+
+      <!-- 量增排行（volume.js） -->
+      <article class="board surge" data-volume-view="量增排行" hidden>
         <h2>量增排行（成交量 ÷ 前幾日均量）</h2>
         <ol id="surge-list" class="two-col"></ol>
       </article>
@@ -253,6 +272,8 @@
   <script src="sector.js"></script>
   <script src="chart.js"></script>
   <script src="stock.js"></script>
+  <!-- 創新高／新低清單：用到 stock.js 的名字，要排在它後面 -->
+  <script src="新高.js"></script>
   <script src="market.js"></script>
   <script src="taiex.js"></script>
   <script src="week.js"></script>

@@ -1,4 +1,4 @@
-// 把 data-volume.js 裡的「量能資料」畫成網頁，並處理大分頁的切換
+// 把 data-volume.js 裡的「量能資料」畫成網頁，並處理分頁裡「強弱勢／創新高／新低／量增排行」三個按鈕的切換
 
 // 產生量能排行的一列；右邊要顯示什麼，由「右邊」這個函式決定
 function 量能一列(名次, 股票, 長度, 右邊) {
@@ -38,3 +38,30 @@ function 畫量能() {
 }
 
 畫量能();
+
+// ===== 上面的按鈕：強弱勢／創新高／新低／量增排行，一次只顯示一個畫面 =====
+// 每個畫面在 index.html 是一個有 data-volume-view="名稱" 的區塊，按鈕上的字就是那個名稱
+let 量能目前畫面 = "強弱勢";
+const 量能畫面們 = ["強弱勢", "創新高／新低", "量增排行"]
+  // 舊的 data-ma.js 沒有新高資料時，不顯示這個按鈕
+  .filter((名稱) => 名稱 !== "創新高／新低" || 均線資料.天數);
+
+function 量能切換(名稱) {
+  量能目前畫面 = 名稱;
+  document.querySelectorAll("[data-volume-view]").forEach((區塊) => {
+    區塊.hidden = 區塊.dataset.volumeView !== 名稱;
+  });
+  // 「只列入成交量 1,000 張以上」的說明只跟強弱勢、量增排行有關；創新高／新低有自己的說明
+  document.getElementById("volume-note").hidden = 名稱 === "創新高／新低";
+  document.querySelectorAll("#volume-tabs button").forEach((按鈕) => {
+    按鈕.classList.toggle("active", 按鈕.textContent === 名稱);
+  });
+}
+
+量能畫面們.forEach((名稱) => {
+  const 按鈕 = document.createElement("button");
+  按鈕.textContent = 名稱;
+  按鈕.onclick = () => 量能切換(名稱);
+  document.getElementById("volume-tabs").appendChild(按鈕);
+});
+量能切換(量能目前畫面);
