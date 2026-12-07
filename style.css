@@ -20,6 +20,7 @@
    == 16 分頁：ETF
    == 17 分頁：我的持股
    == 18 排雷（健康檢查）
+   == 19 分頁：策略
 
    手機版的調整（@media）放在每一區的最後面，改哪一區就看那一區就好。
    螢幕寬度的分界：1000px（平板）、760px（排行改成上下排）、600px（手機）
@@ -1151,7 +1152,28 @@ b.accent { color: var(--accent); }
 
 /* 大戶的 15 級分布：點開才看 */
 .ov-levels { margin-top: 12px; }
+/* 支撐壓力（支撐.js）：左右兩欄價位清單，下面三格賣壓 */
+.sr-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 10px; }
+.sr-title { color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+.sr-list { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.sr-list li { display: grid; grid-template-columns: 64px 52px 1fr; gap: 6px; padding: 4px 0; border-top: 1px solid var(--line); align-items: baseline; }
+.sr-list li:first-child { border-top: none; }
+.sr-list b { font-variant-numeric: tabular-nums; }
+.sr-dist { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.sr-name { color: var(--muted); font-size: 12px; }
+.sr-note { line-height: 1.7; margin-top: 10px; }
+@media (max-width: 600px) {
+  .sr-cols { grid-template-columns: 1fr; gap: 10px; }
+}
 .ov-levels summary { cursor: pointer; color: var(--accent); font-size: 13px; margin-bottom: 10px; }
+
+/* --- 近期重大訊息（stock.js 的 區塊重大訊息） --- */
+.news-list { list-style: none; margin: 0; padding: 0; }
+.news-list li { display: flex; flex-direction: column; gap: 2px; padding: 8px 0 8px 10px; border-left: 2px solid var(--line); margin-bottom: 6px; }
+.news-time { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.news-text { font-size: 14px; color: var(--text); line-height: 1.5; overflow-wrap: anywhere; }
+.news-link { display: inline-block; margin-top: 4px; font-size: 13px; color: var(--accent); text-decoration: none; }
+.news-link:hover { text-decoration: underline; }
 
 /* --- 走勢圖（chart.js） --- */
 .chart-section .board-head { margin-bottom: 6px; }
@@ -1405,4 +1427,40 @@ b.accent { color: var(--accent); }
 @media (max-width: 600px) {
   .mine-value { display: block; margin: 2px 0 0; }   /* 手機上數字說明換到下一行 */
   .mine-toggle small { display: block; margin: 2px 0 0; }
+}
+
+
+/* == 19 分頁：策略（策略.js）========================================= */
+/* 5 個策略的卡片：電腦一排 3 張，平板 2 張，手機 1 張；左邊色帶看模擬報酬（紅賺、綠賠） */
+.strategy-tiles { grid-template-columns: repeat(3, 1fr); }
+.strategy-tile { display: flex; flex-direction: column; }
+.strategy-tile.strategy-up { border-left-color: var(--buy); background-image: linear-gradient(90deg, rgba(var(--buy-rgb), 0.05), transparent 60%); }
+.strategy-tile.strategy-down { border-left-color: var(--sell); background-image: linear-gradient(90deg, rgba(var(--sell-rgb), 0.05), transparent 60%); }
+.strategy-tile .tile-more { margin-top: auto; padding-top: 8px; }   /* 「看全部」固定在卡片最下面，卡片高度不同時比較整齊 */
+.strategy-tile .tile-foot { line-height: 1.6; }
+.strategy-tile .tag { padding: 1px 8px; margin: 0; }
+
+/* 卡片上的前幾檔：名稱＋代號，右邊指標 */
+.strategy-top { list-style: none; margin: 10px 0 6px; padding: 0; font-size: 13px; }
+.strategy-top li { display: flex; align-items: baseline; gap: 4px; padding: 3px 0; }
+.strategy-top li b { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* 視窗裡 */
+.strategy-list { list-style: none; margin: 0; padding: 0; }
+.strategy-new { padding: 0 6px; margin-left: 6px; font-size: 11px; }
+.strategy-perf { margin: 0 0 6px; font-size: 15px; }
+.strategy-chart { width: 100%; height: 70px; display: block; }
+.strategy-base { stroke: var(--muted); stroke-dasharray: 2 3; opacity: 0.5; }
+.strategy-line { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.strategy-index { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.strategy-key { display: inline-block; width: 14px; height: 2px; background: var(--accent); margin-right: 6px; vertical-align: middle; }
+.strategy-key.index { background: var(--muted); }
+#strategy-dialog .high-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.strategy-warn { margin-top: 16px; }
+
+@media (max-width: 1000px) {
+  .strategy-tiles { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 600px) {
+  .strategy-tiles { grid-template-columns: 1fr; }
 }

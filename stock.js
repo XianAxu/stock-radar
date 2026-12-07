@@ -341,6 +341,29 @@ function 區塊大戶(大戶) {
     </section>`;
 }
 
+// 近期重大訊息（data-news.js，重大訊息.py 每天更新）：最近 30 天公司在公開資訊觀測站公布的消息
+// 先顯示最新 3 則，其他的點開才看；全文要到公開資訊觀測站看（這裡只有主旨）
+function 區塊重大訊息(代號) {
+  if (typeof 重大訊息資料 === "undefined") return "";
+  const 訊息們 = 重大訊息資料.訊息[代號] || [];
+  const 一則 = ([日期, 時間, 主旨]) => `
+    <li><span class="news-time">${短日期(日期)} ${時間}</span><span class="news-text">${跳脫(主旨)}</span></li>`;
+  const 前面 = 訊息們.slice(0, 3).map(一則).join("");
+  const 其他 = 訊息們.slice(3);
+  // 公開資訊觀測站的「歷史重大訊息」頁面，用民國年查這家公司今年的全部訊息
+  const 民國年 = Number(重大訊息資料.日期.slice(0, 4)) - 1911;
+  const 網址 = `https://mopsov.twse.com.tw/mops/web/t05st01?step=1&firstin=1&co_id=${代號}&year=${民國年}&TYPEK=all`;
+  return `
+    <section class="ov-section">
+      <h3>近期重大訊息 <small>最近 30 天・${訊息們.length} 則</small></h3>
+      ${訊息們.length
+        ? `<ul class="news-list">${前面}</ul>
+           ${其他.length ? `<details class="ov-levels"><summary>再看 ${其他.length} 則</summary><ul class="news-list">${其他.map(一則).join("")}</ul></details>` : ""}`
+        : `<p class="note">最近 30 天沒有重大訊息。</p>`}
+      <a class="news-link" href="${網址}" target="_blank" rel="noopener">到公開資訊觀測站看全文 ↗</a>
+    </section>`;
+}
+
 // ===== 5. 打開個股總覽 =====
 function 打開總覽(代號) {
   if (是ETF(代號)) return ETF打開總覽(代號);   // ETF 的總覽長得不一樣（etf.js）
@@ -378,6 +401,8 @@ function 打開總覽(代號) {
     ${標籤 ? `<div class="tags">${標籤}</div>` : ""}
     ${排雷區塊(代號)}
     ${走勢區塊(代號)}
+    ${支撐區塊(代號)}
+    ${區塊重大訊息(代號)}
     ${區塊法人(雷達資料.全部[代號], 代號)}
     ${區塊量能(量)}
     ${區塊基本面(代號)}
@@ -390,6 +415,7 @@ function 打開總覽(代號) {
   const 視窗 = document.getElementById("stock-dialog");
   視窗.showModal();
   走勢畫(代號);   // 走勢圖要等資料載入，所以視窗打開後再畫（chart.js）
+  支撐畫(代號);   // 支撐壓力也用走勢資料（支撐.js）
   視窗.querySelector(".dialog-close").onclick = () => 視窗.close();
   const 族群按鈕 = 視窗.querySelector("[data-open-sector]");
   if (族群按鈕) 族群按鈕.onclick = () => { 視窗.close(); 打開族群(族群按鈕.dataset.openSector); };

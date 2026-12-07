@@ -17,7 +17,7 @@ const 自選像代號 = (c) => typeof c === "string" && /^\d{4,6}[A-Z]?$/.test(c
 const 自選乾淨代號們 = (陣列) => (Array.isArray(陣列) ? [...new Set(陣列.filter(自選像代號))] : []);
 
 // 分組名稱是使用者自己打的字，放進網頁前要把 < > & " 換掉，避免被當成 HTML
-const 自選跳脫 = (字) => 字.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const 自選跳脫 = 跳脫;   // 工具.js 的共用版本
 
 function 自選讀取() {
   try {

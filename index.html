@@ -39,6 +39,7 @@
       <button data-section="sector">族群輪動</button>
       <button data-section="holders">大戶持股</button>
       <button data-section="filter">選股篩選</button>
+      <button data-section="strategy">策略</button>
       <button data-section="etf">ETF</button>
       <button data-section="watch">自選股</button>
       <!-- 我的持股排最右邊 -->
@@ -230,6 +231,16 @@
     </div>
 
     <!-- ===== ETF 分頁（etf.js）：ETF 的成交量、漲跌、法人、配息排行，不跟個股混在一起 ===== -->
+    <!-- ===== 分頁：策略（策略.js；資料是 策略.py 算好的 data-strategy.js） ===== -->
+    <div id="strategy-section" hidden>
+      <p class="note" id="strategy-note"></p>
+      <!-- 每個策略一張卡片：模擬報酬、前幾檔、新進／移出；點了跳出詳細視窗 -->
+      <section class="tiles strategy-tiles" id="strategy-tiles"></section>
+      <dialog class="sector-dialog" id="strategy-dialog">
+        <div id="strategy-detail"></div>
+      </dialog>
+    </div>
+
     <div id="etf-section" hidden>
       <!-- 切換四種畫面的按鈕，由 etf.js 產生 -->
       <nav class="tabs" id="etf-tabs"></nav>
@@ -328,6 +339,8 @@
   <script src="data-etf.js"></script>
   <script src="data-risk.js"></script>
   <script src="data-finance.js"></script>
+  <script src="data-news.js"></script>
+  <script src="data-strategy.js"></script>
   <!-- 全站共用的小工具，要排在所有程式前面 -->
   <script src="工具.js"></script>
   <!-- 大分頁切換，要排在其他程式前面（原因寫在 分頁.js 最上面） -->
@@ -337,6 +350,7 @@
   <script src="holders.js"></script>
   <script src="sector.js"></script>
   <script src="chart.js"></script>
+  <script src="支撐.js"></script>
   <script src="stock.js"></script>
   <!-- 排雷（健康檢查）：要在 stock.js 後面、filter.js 和 watchlist.js 前面 -->
   <script src="排雷.js"></script>
@@ -344,6 +358,7 @@
   <script src="etf.js"></script>
   <!-- 創新高／新低清單：用到 stock.js 的名字，要排在它後面 -->
   <script src="新高.js"></script>
+  <script src="策略.js"></script>
   <script src="market.js"></script>
   <script src="taiex.js"></script>
   <script src="week.js"></script>

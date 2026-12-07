@@ -14,6 +14,7 @@ const 分頁們 = {
   sector: { 區塊: "sector-section", 日期: 族群資料.日期 },
   holders: { 區塊: "holders-section", 日期: 大戶資料.日期 },
   filter: { 區塊: "filter-section", 日期: 量能資料.日期 },
+  strategy: { 區塊: "strategy-section", 日期: 策略資料.日期 },
   etf: { 區塊: "etf-section", 日期: ETF資料.日期 },
   watch: { 區塊: "watch-section", 日期: 量能資料.日期 },
   hold: { 區塊: "hold-section", 日期: 量能資料.日期 },

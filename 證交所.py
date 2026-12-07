@@ -208,7 +208,9 @@ def 抓上市法人(day, 要=是個股):
     if 資料.get("stat") != "OK":
         return None
     欄 = {名稱: i for i, 名稱 in enumerate(資料["fields"])}
-    欄位們 = ["外陸資買賣超股數(不含外資自營商)", "投信買賣超股數", "自營商買賣超股數", "三大法人買賣超股數"]
+    # 2017/12 以前外資沒有分「外資自營商」，欄位叫「外資買賣超股數」（回測資料.py 抓舊資料會用到）
+    外資欄 = "外陸資買賣超股數(不含外資自營商)" if "外陸資買賣超股數(不含外資自營商)" in 欄 else "外資買賣超股數"
+    欄位們 = [外資欄, "投信買賣超股數", "自營商買賣超股數", "三大法人買賣超股數"]
 
     法人 = {}
     for 列 in 資料["data"]:
@@ -605,6 +607,30 @@ def 抓董監質押():
     return 月份, {代號: round(設質 / 持股 * 100, 2) for 代號, (持股, 設質) in 總.items() if 持股 > 0}
 
 
+# ===== 重大訊息 =====
+# 公開資訊觀測站（MOPS）的「即時重大訊息」：公司依規定公布的正式消息（營收、董事會決議、取得資產、澄清報導…）
+#   上市、上櫃都在同一份，所以不用 合併；一次問「一天」，週末也可能有訊息
+#   注意：某一天的資料包含「前一天 17:30 以後」的訊息，所以相鄰兩天會有重複，用的人要自己去掉重複
+
+def 抓重大訊息(day):
+    """某一天的重大訊息；回傳 [[日期 "2026-12-04", 時間 "17:43", 代號, 主旨], ...]，只留上市、上櫃的個股
+    marketKind：sii＝上市、otc＝上櫃；rotc（興櫃）、pub（公開發行）不在網站範圍內"""
+    請求 = urllib.request.Request(
+        "https://mops.twse.com.tw/mops/api/t05st02",
+        data=json.dumps({"year": str(day.year - 1911), "month": f"{day.month:02d}", "day": f"{day.day:02d}"}).encode(),
+        headers={"User-Agent": "Mozilla/5.0", "Content-Type": "application/json"})
+    資料 = json.loads(urllib.request.urlopen(請求, timeout=60).read())
+    if 資料.get("code") != 200:
+        raise RuntimeError(f"公開資訊觀測站回傳錯誤：{資料.get('message')}")
+    結果 = []
+    for 日期, 時間, 代號, 名稱, 主旨, 詳細 in (資料.get("result") or {}).get("data") or []:
+        代號 = 代號.strip()
+        if 是個股(代號) and 詳細["parameters"]["marketKind"] in ("sii", "otc"):
+            # 主旨裡常夾著換行，換成一個空白
+            結果.append([西元日期(日期), 時間.strip()[:5], 代號, " ".join(主旨.split())])
+    return 結果
+
+
 # ===== 公司基本資料 =====
 def 抓公司資料():
     """上市＋上櫃公司的名稱、產業代碼、發行股數
@@ -763,6 +789,24 @@ def 補齊紀錄(種類, 天數, 抓, 保留天數, 名稱):
     for 舊日 in 紀錄日期們(種類)[:-保留天數]:
         os.remove(紀錄路徑(種類, 舊日))
     return 交易日
+
+
+def 還原收盤們(收盤們, 門檻=0.105):
+    """減資、分割會讓股價一天跳很多（超過 10% 漲跌停），這種跳空當作「沒漲沒跌」，把以前的價格等比例調整
+    收盤們：由舊到新，可以有 None；回傳一樣長的清單，最新一天的價格不變（只調以前的）
+    注意：除息（配現金）的小跌不調整"""
+    結果 = list(收盤們)
+    倍數 = 1.0
+    後 = None   # 比較新的那一天的原始收盤
+    for k in range(len(收盤們) - 1, -1, -1):
+        c = 收盤們[k]
+        if c is None:
+            continue
+        if 後 is not None and abs(後 / c - 1) > 門檻:
+            倍數 *= 後 / c   # 這天到下一天跳空：這天以前的價格都乘上跳空的比例
+        結果[k] = c * 倍數
+        後 = c
+    return 結果
 
 
 def 存成網頁資料(檔名, 變數名稱, 資料, 精簡=False):

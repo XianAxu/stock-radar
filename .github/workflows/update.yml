@@ -65,15 +65,23 @@ jobs:
         run: python 財報.py
         continue-on-error: true   # 失敗就沿用舊資料，健康檢查會亮燈
 
+      - name: 抓公開資訊觀測站的重大訊息（存在 history/重大訊息，留 30 天），產生 data-news.js
+        run: python 重大訊息.py
+        continue-on-error: true   # 失敗就沿用舊資料，健康檢查會亮燈
+
       - name: 抓 ETF 行情、法人（存在 history/ETF行情、history/ETF法人），產生 data-etf.js、data-etf-chart.js
         run: python ETF.py
         continue-on-error: true   # ETF 失敗不要擋住個股資料，健康檢查會亮燈
+
+      - name: 算 5 個策略的今天名單、模擬買賣（用前面存好的收盤價、月營收、殖利率），產生 data-strategy.js
+        run: python 策略.py
+        continue-on-error: true   # 失敗就沿用舊名單，健康檢查會亮燈
 
       - name: 有新資料就存檔上傳
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data.js data-volume.js data-sector.js data-streak.js data-chart.js data-ma.js data-week.js data-index.js data-value.js data-revenue.js data-dividend.js data-risk.js data-finance.js data-etf.js data-etf-chart.js history/法人 history/行情 history/月營收 history/財報 history/ETF行情 history/ETF法人
+          git add -A data.js data-volume.js data-sector.js data-streak.js data-chart.js data-ma.js data-week.js data-index.js data-value.js data-revenue.js data-dividend.js data-risk.js data-finance.js data-news.js data-etf.js data-etf-chart.js data-strategy.js history/策略 history/法人 history/行情 history/月營收 history/財報 history/重大訊息 history/ETF行情 history/ETF法人
           if git diff --cached --quiet; then
             echo "資料沒有變化，不用更新"
           else
