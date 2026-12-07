@@ -98,9 +98,9 @@ const 走勢下方們 = {
   // 資料存的是每天的融資餘額，跟前一天相減才是「增減」；前一天沒資料就算不出來
   融資: { 種類: "正負", 取值: (數列) => 走勢相減(數列[4] || []) },
 };
-// ETF 沒有抓融資，不顯示「融資」按鈕；之前選了融資，換到 ETF 時先顯示外資
+// ETF 沒有抓融資，不顯示「融資」按鈕；之前選了融資，換到 ETF 時先顯示成交量
 const 走勢可選們 = (代號) => Object.keys(走勢下方們).filter((名) => !(名 === "融資" && 是ETF(代號)));
-const 走勢顯示哪個 = (代號) => (走勢可選們(代號).includes(走勢目前下方) ? 走勢目前下方 : "外資");
+const 走勢顯示哪個 = (代號) => (走勢可選們(代號).includes(走勢目前下方) ? 走勢目前下方 : "成交量");
 function 走勢相減(餘額們) {
   return 餘額們.map((v, i) => (v != null && 餘額們[i - 1] != null ? v - 餘額們[i - 1] : null));
 }
@@ -189,7 +189,7 @@ function 走勢路徑(值們, X, Y) {
   });
   return 路徑;
 }
-let 走勢目前下方 = "外資";   // 下面長條圖目前顯示哪一種（記住使用者的選擇，換股票也一樣）
+let 走勢目前下方 = "成交量";   // 下面長條圖目前顯示哪一種：預設成交量（一年都有資料）；記住使用者的選擇，換股票也一樣
 
 // 個股總覽裡先放一個空位，等資料載入後再畫進去
 function 走勢區塊(代號) {
@@ -197,10 +197,10 @@ function 走勢區塊(代號) {
     <section class="ov-section chart-section" data-chart-code="${代號}">
       <div class="board-head">
         <h3>近期走勢</h3>
-        ${是ETF(代號) ? "" : `<div class="mini-tabs chart-tabs chart-range">
+        <div class="mini-tabs chart-tabs chart-range">
           ${Object.keys(走勢範圍們).map((名) =>
             `<button data-chart-range="${名}" class="${名 === 走勢目前範圍 ? "active" : ""}">${名.replace("個月", " 個月").replace("1年", "1 年")}</button>`).join("")}
-        </div>`}
+        </div>
         <div class="mini-tabs chart-tabs">
           ${走勢可選們(代號).map((名) =>
             `<button data-chart-view="${名}" class="${名 === 走勢顯示哪個(代號) ? "active" : ""}">${名}</button>`).join("")}
@@ -222,7 +222,7 @@ function 走勢畫(代號) {
     });
 }
 
-// 依目前的範圍準備資料再畫：3 個月直接畫；6 個月、1 年要先下載長資料（ETF 沒有長資料，一律 3 個月）
+// 依目前的範圍準備資料再畫：3 個月直接畫；6 個月、1 年要先下載長資料（個股、ETF 都有）
 function 走勢畫圖(代號) {
   const 區 = document.querySelector(`[data-chart-code="${代號}"]`);
   if (!區) return;   // 資料載入期間使用者已經關掉或換了別檔股票
@@ -231,7 +231,7 @@ function 走勢畫圖(代號) {
     區.querySelector(".chart-box").innerHTML = `<p class="note">沒有這檔的走勢資料。</p>`;
     return;
   }
-  const 範圍 = 是ETF(代號) ? "3個月" : 走勢目前範圍;
+  const 範圍 = 走勢目前範圍;
   if (範圍 === "3個月") {
     走勢畫出(區, 代號, 走勢資料.日期們, 數列, 範圍);
     return;
@@ -369,16 +369,25 @@ function 走勢畫出(區, 代號, 全部日期們, 全部數列, 範圍) {
   //   沒有滑過時，上面那行顯示最新一天
   const 資訊 = 區.querySelector(".chart-info");
 
-  function 顯示(i) {
+  function 內容(i) {
     const 收 = 收盤們[i];
     const 當天漲 = 當天漲們[i];
-    資訊.innerHTML = `
+    return `
       <span class="chart-day">${日期們[i]}</span>
       <span>收盤 <b>${收 != null ? 逗(收) : "—"}</b>${當天漲 != null ? ` <b class="${色(當天漲)}">${號(當天漲)}%</b>` : ""}</span>
       <span>${走勢下方當天(下方名, 下方值[i], 融資餘額們[i])}</span>
       ${均線們.map((m) => `<span class="chart-legend"><i class="${m.類}"></i>${m.名} <b>${m.值們[i] != null ? 逗(Math.round(m.值們[i] * 100) / 100) : "—"}</b></span>`).join("")}
       ${族群線 ? `<span class="chart-legend"><i class="sector"></i>${族群線.名稱} <b class="${色(族群當天(i))}">${族群當天(i) != null ? `${號(族群當天(i))}%` : "—"}</b></span>` : ""}`;
   }
+  const 顯示 = (i) => { 資訊.innerHTML = 內容(i); };
+
+  // 防止圖跳動：滑過不同天時文字長短不一，有時一行、有時換成兩行，下面的圖就會跟著上下跳
+  //   先找出文字最長的那一天，量它要幾行高，把這一行的高度固定成那麼高
+  const 字數 = (i) => 內容(i).replace(/<[^>]*>/g, "").replace(/\s+/g, "").length;
+  const 最長天 = 收盤們.reduce((最長, _, i) => (字數(i) > 字數(最長) ? i : 最長), 0);
+  資訊.style.minHeight = "";
+  顯示(最長天);
+  資訊.style.minHeight = `${資訊.offsetHeight}px`;
 
   // 族群那一天的漲跌 %（比前一天的族群指數）
   function 族群當天(i) {
