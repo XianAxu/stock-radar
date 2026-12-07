@@ -201,18 +201,41 @@ h1 { margin: 0; font-size: 24px; letter-spacing: 1px; }
   h1 { font-size: 20px; }
 }
 @media (max-width: 600px) {
-  .global-search { order: 3; max-width: none; flex-basis: 100%; }   /* 搜尋框換到下一行、整行寬 */
+  /* 手機上標題列盡量矮：Logo 和資料日期擠在同一行，搜尋框換到下一行、整行寬 */
+  .top { padding: 14px 16px 4px; gap: 10px; }
+  .radar { width: 32px; height: 32px; }
+  .logo { gap: 10px; }
+  h1 { font-size: 18px; }
+  .sub { font-size: 12px; }
+  .date { font-size: 12px; gap: 4px; }
+  .global-search { order: 3; max-width: none; flex-basis: 100%; }
+  .global-search .search { padding: 7px 14px; }
 }
 
 
 /* == 4  分頁和按鈕 ================================================= */
-/* 最上面的大分頁：法人籌碼／強弱勢量能／… */
+/* 最上面的大分頁：法人籌碼／強弱勢量能／…
+   sticky：往下捲時黏在畫面頂端，不用捲回最上面就能換分頁
+   黏住時後面的內容會從底下經過，所以要有不透明的底色（跟網頁背景同色） */
 .sections {
   display: flex;
   border-bottom: 1px solid var(--line);
   margin-top: 8px;
   overflow-x: auto;          /* 分頁太多、手機放不下時可以左右滑 */
   scrollbar-width: none;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--bg);
+}
+.sections::-webkit-scrollbar { display: none; }   /* 舊版 Safari 不認得 scrollbar-width */
+/* 左右還有沒露出來的分頁時，那一邊淡出，提示「可以滑」
+   more-left／more-right 由 分頁.js 依捲動位置加上去；電腦上分頁全部放得下，就不會有 */
+.sections.more-right { -webkit-mask-image: linear-gradient(to right, #000 80%, transparent); mask-image: linear-gradient(to right, #000 80%, transparent); }
+.sections.more-left { -webkit-mask-image: linear-gradient(to left, #000 80%, transparent); mask-image: linear-gradient(to left, #000 80%, transparent); }
+.sections.more-left.more-right {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 20%, #000 80%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 20%, #000 80%, transparent);
 }
 .sections button {
   flex-shrink: 0;
