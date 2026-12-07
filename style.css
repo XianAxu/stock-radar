@@ -1199,8 +1199,10 @@ b.accent { color: var(--accent); }
 .news-link:hover { text-decoration: underline; }
 
 /* --- 走勢圖（chart.js） --- */
-.chart-section .board-head { margin-bottom: 6px; }
+.chart-section .board-head { margin-bottom: 6px; flex-wrap: wrap; }
 .chart-section .board-head h3 { margin: 0; }
+/* 範圍按鈕（3 個月／6 個月／1 年）緊跟在標題後面，長條圖的切換按鈕靠右 */
+.chart-section .chart-range { margin-right: auto; }
 /* 圖上面那一行：滑過時顯示那天的數字 */
 .chart-info { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); min-height: 20px; font-variant-numeric: tabular-nums; }
 .chart-info b { color: var(--text); }
@@ -1224,14 +1226,16 @@ b.accent { color: var(--accent); }
 .chart-summary { margin-top: 6px; font-size: 12px; color: var(--muted); }
 .chart-summary small { opacity: 0.8; }
 
-/* 均線：顏色刻意不用紅綠，5 日線黃、20 日線紫，跟藍綠色的收盤價線分得開 */
+/* 均線：顏色刻意不用紅綠，5 日線黃、20 日線紫、60 日線橘（6 個月、1 年才有），跟藍綠色的收盤價線分得開 */
 .chart-ma { fill: none; stroke-width: 1.2; stroke-linejoin: round; opacity: 0.9; }
 .chart-ma.ma5 { stroke: var(--yellow); }
 .chart-ma.ma20 { stroke: var(--violet); }
+.chart-ma.ma60 { stroke: var(--orange); }
 /* 滑過時上面那行的圖例：一小段色線＋名稱＋數字 */
 .chart-legend i { display: inline-block; width: 12px; height: 2px; border-radius: 1px; vertical-align: middle; margin-right: 4px; }
 .chart-legend i.ma5 { background: var(--yellow); }
 .chart-legend i.ma20 { background: var(--violet); }
+.chart-legend i.ma60 { background: var(--orange); }
 /* 所屬族群的走勢：灰色虛線，當作背景參考，不搶收盤價線的風采 */
 .chart-sector { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 3; opacity: 0.85; }
 .chart-legend i.sector { background: repeating-linear-gradient(90deg, var(--muted) 0 4px, transparent 4px 7px); }

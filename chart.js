@@ -39,6 +39,46 @@ function 走勢併入ETF() {
   });
 }
 
+// ----- 6 個月、1 年：另外下載那一檔的長資料（長走勢.py 每週產生 chart-long/{代號}.json） -----
+// 3 個月就是 data-chart.js 本身（60 個交易日）；比較長的要接上 chart-long 的舊資料
+const 走勢範圍們 = { "3個月": 60, "6個月": 120, "1年": 250 };
+let 走勢目前範圍 = "3個月";   // 記住使用者的選擇，換股票也一樣
+const 走勢長快取 = {};          // {代號: Promise}：同一檔看過一次就不用再下載
+let 走勢長日期 = null;          // chart-long/dates.json（所有股票共用的日期們）
+
+function 走勢抓json(網址) {
+  return fetch(網址).then((回應) => {
+    if (!回應.ok) throw new Error(網址);
+    return 回應.json();
+  });
+}
+
+function 走勢載入長(代號) {
+  走勢長日期 ??= 走勢抓json("chart-long/dates.json").catch((錯誤) => { 走勢長日期 = null; throw 錯誤; });
+  走勢長快取[代號] ??= Promise.all([走勢長日期, 走勢抓json(`chart-long/${代號}.json`)])
+    .catch((錯誤) => { delete 走勢長快取[代號]; throw 錯誤; });   // 失敗了下次可以再試
+  return 走勢長快取[代號];
+}
+
+// 把長資料（只有收盤、張數）接在 data-chart.js 的 60 天前面（要畫幾天，畫圖時再切）
+//   長資料每週才更新，最近幾天以 data-chart.js 為準：只拿比 data-chart.js 第一天還早的日子
+//   舊的那段沒有外資、投信、融資，放 null（圖上那段就空白）
+function 走勢接長(數列, 近日期們, [長日期們, [長收盤們, 長張數們]]) {
+  const 前段 = 長日期們.map((日期, i) => i).filter((i) => 長日期們[i] < 近日期們[0]);
+  const 空白 = 前段.map(() => null);
+  const 接 = (前, 後) => [...前, ...(後 || 近日期們.map(() => null))];
+  return {
+    日期們: [...前段.map((i) => 長日期們[i]), ...近日期們],
+    數列: [
+      接(前段.map((i) => 長收盤們[i]), 數列[0]),
+      接(空白, 數列[1]),
+      接(空白, 數列[2]),
+      接(前段.map((i) => 長張數們[i]), 數列[3]),
+      接(空白, 數列[4]),
+    ],
+  };
+}
+
 // ===== 2. 圖的尺寸（SVG 的座標，實際大小會跟著畫面縮放） =====
 const 走勢尺寸 = {
   寬: 600,
@@ -64,11 +104,14 @@ const 走勢顯示哪個 = (代號) => (走勢可選們(代號).includes(走勢�
 function 走勢相減(餘額們) {
   return 餘額們.map((v, i) => (v != null && 餘額們[i - 1] != null ? v - 餘額們[i - 1] : null));
 }
-// 均線：顏色刻意不用紅綠（紅綠代表漲跌），5 日線黃色、20 日線紫色
-const 走勢均線設定 = [
-  { 天: 5, 名: "5日線", 類: "ma5" },
-  { 天: 20, 名: "20日線", 類: "ma20" },
-];
+// 均線：顏色刻意不用紅綠（紅綠代表漲跌），5 日線黃色、20 日線紫色、60 日線橘色
+//   3 個月看 5、20 日線；拉長到 6 個月、1 年時 5 日線太密，改看 20、60 日線（季線）
+const 走勢均線們 = {
+  5: { 天: 5, 名: "5日線", 類: "ma5" },
+  20: { 天: 20, 名: "20日線", 類: "ma20" },
+  60: { 天: 60, 名: "60日線", 類: "ma60" },
+};
+const 走勢均線設定 = (範圍) => (範圍 === "3個月" ? [5, 20] : [20, 60]).map((天) => 走勢均線們[天]);
 
 // 所屬族群的走勢：族群輪動.py 算的「族群指數」（第一天 = 100）
 // 換算成跟個股同一個起點的價格，疊在收盤價上，一眼看出個股比族群強還是弱
@@ -154,6 +197,10 @@ function 走勢區塊(代號) {
     <section class="ov-section chart-section" data-chart-code="${代號}">
       <div class="board-head">
         <h3>近期走勢</h3>
+        ${是ETF(代號) ? "" : `<div class="mini-tabs chart-tabs chart-range">
+          ${Object.keys(走勢範圍們).map((名) =>
+            `<button data-chart-range="${名}" class="${名 === 走勢目前範圍 ? "active" : ""}">${名.replace("個月", " 個月").replace("1年", "1 年")}</button>`).join("")}
+        </div>`}
         <div class="mini-tabs chart-tabs">
           ${走勢可選們(代號).map((名) =>
             `<button data-chart-view="${名}" class="${名 === 走勢顯示哪個(代號) ? "active" : ""}">${名}</button>`).join("")}
@@ -175,6 +222,7 @@ function 走勢畫(代號) {
     });
 }
 
+// 依目前的範圍準備資料再畫：3 個月直接畫；6 個月、1 年要先下載長資料（ETF 沒有長資料，一律 3 個月）
 function 走勢畫圖(代號) {
   const 區 = document.querySelector(`[data-chart-code="${代號}"]`);
   if (!區) return;   // 資料載入期間使用者已經關掉或換了別檔股票
@@ -183,21 +231,43 @@ function 走勢畫圖(代號) {
     區.querySelector(".chart-box").innerHTML = `<p class="note">沒有這檔的走勢資料。</p>`;
     return;
   }
+  const 範圍 = 是ETF(代號) ? "3個月" : 走勢目前範圍;
+  if (範圍 === "3個月") {
+    走勢畫出(區, 代號, 走勢資料.日期們, 數列, 範圍);
+    return;
+  }
+  走勢載入長(代號)
+    .then((長) => {
+      // 下載期間使用者又換了範圍（或關掉視窗）：這張就不畫了，以最後按的為準
+      if (走勢目前範圍 !== 範圍 || !區.isConnected) return;
+      const 接好 = 走勢接長(數列, 走勢資料.日期們, 長);
+      走勢畫出(區, 代號, 接好.日期們, 接好.數列, 範圍);
+    })
+    .catch(() => {
+      if (走勢目前範圍 !== 範圍 || !區.isConnected) return;
+      區.querySelector(".chart-box").innerHTML = `<p class="note">長期走勢載入失敗，請稍後再試，或先看 3 個月。</p>`;
+    });
+}
 
+// 真正畫圖：全部日期們、數列們（可能比要畫的長），均線用全部資料算，再切出最後 N 天畫
+//   先算再切：60 日線在圖的最左邊也有值，不會一開頭就空一大段
+function 走勢畫出(區, 代號, 全部日期們, 全部數列, 範圍) {
+  const 天數 = Math.min(走勢範圍們[範圍], 全部日期們.length);
+  const 切 = (值們) => 值們.slice(-天數);
+  const 數列 = 全部數列.map((值們) => 切(值們 || []));
   const 收盤們 = 數列[0];
   const 下方名 = 走勢顯示哪個(代號);
   const 下方 = 走勢下方們[下方名];
   const 下方值 = 下方.取值(數列);
   const 融資餘額們 = 數列[4] || [];
-  const 日期們 = 走勢資料.日期們;
-  const 天數 = 日期們.length;
+  const 日期們 = 切(全部日期們);
   const 尺 = 走勢尺寸;
   const 圖寬 = 尺.寬 - 尺.右邊留白;
   const 間隔 = 圖寬 / 天數;
   const X = (i) => 間隔 * (i + 0.5);   // 第 i 天在圖上的橫座標（放在那一格的正中間）
 
   // 均線：每一天的「最近 N 天收盤價平均」（5 日線、20 日線）
-  const 均線們 = 走勢均線設定.map((設定) => ({ ...設定, 值們: 走勢算均線(收盤們, 設定.天) }));
+  const 均線們 = 走勢均線設定(範圍).map((設定) => ({ ...設定, 值們: 切(走勢算均線(全部數列[0], 設定.天)) }));
   const 族群線 = 走勢族群線(代號, 收盤們, 日期們);
 
   // 價格：最高的在最上面、最低的在最下面
@@ -206,8 +276,8 @@ function 走勢畫圖(代號) {
   const 最高 = Math.max(...有價), 最低 = Math.min(...有價);   // 標在右邊的是收盤價的最高、最低
   const 全部值 = 有價.concat(...[...均線們, ...(族群線 ? [族群線] : [])].map((m) => m.值們.filter((v) => v != null)));
   const 軸高 = Math.max(...全部值), 軸低 = Math.min(...全部值);
-  const 範圍 = 軸高 - 軸低 || 1;
-  const 價Y = (v) => 尺.價下 - ((v - 軸低) / 範圍) * (尺.價下 - 尺.價上);
+  const 價距 = 軸高 - 軸低 || 1;
+  const 價Y = (v) => 尺.價下 - ((v - 軸低) / 價距) * (尺.價下 - 尺.價上);
 
   const 線 = 走勢路徑(收盤們, X, 價Y);
   const 均線路徑 = 均線們
@@ -242,8 +312,10 @@ function 走勢畫圖(代號) {
   }).join("");
 
   // 日期：第一天、中間、最後一天
+  //   3 個月寫「月/日」；6 個月、1 年會跨年，改寫「年/月」才分得出是哪一年
+  const 日期字 = (日期) => (範圍 === "3個月" ? 日期.slice(5) : 日期.slice(0, 7)).replace("-", "/");
   const 日期標 = [0, Math.floor((天數 - 1) / 2), 天數 - 1]
-    .map((i, k) => `<text class="chart-date" x="${X(i).toFixed(1)}" y="${尺.高 - 4}" text-anchor="${["start", "middle", "end"][k]}">${日期們[i].slice(5).replace("-", "/")}</text>`)
+    .map((i, k) => `<text class="chart-date" x="${X(i).toFixed(1)}" y="${尺.高 - 4}" text-anchor="${["start", "middle", "end"][k]}">${日期字(日期們[i])}</text>`)
     .join("");
 
   區.querySelector(".chart-box").innerHTML = `
@@ -291,7 +363,7 @@ function 走勢畫圖(代號) {
   區.querySelector(".chart-summary").innerHTML = `
     ${最後 - 第一 + 1} 日漲跌 <b class="${色(漲跌)}">${號(漲跌)}%</b>${月線文字}
     ・${走勢下方摘要(下方名, 下方值, 融資餘額們)}${族群文字}
-    ${走勢缺資料說明(下方名, 下方值, 日期們)}`;
+    ${走勢缺資料說明(下方名, 下方值, 日期們, 範圍)}`;
 
   // ===== 4. 滑過（手機用手指拖）時，顯示那一天的數字 =====
   //   沒有滑過時，上面那行顯示最新一天
@@ -347,16 +419,31 @@ function 走勢下方當天(名, 值, 融資餘額) {
 }
 
 // 資料不滿 60 天（剛開始累積）或最新一天還沒公布時，在摘要下面補一句說明
-function 走勢缺資料說明(名, 值們, 日期們) {
+//   6 個月、1 年：外資、投信、融資只有最近 60 天（長資料只存收盤、張數），前面空白是正常的
+function 走勢缺資料說明(名, 值們, 日期們, 範圍) {
   const 第一個 = 值們.findIndex((v) => v != null);
   if (第一個 < 0) return "";
   const 說明 = [];
-  if (第一個 > 1) 說明.push(`${名}紀錄從 ${日期們[第一個]} 開始累積，之後會自動補滿。`);
+  if (第一個 > 1) {
+    說明.push(範圍 !== "3個月"
+      ? `${名}只有 ${日期們[第一個]} 起的資料（長期走勢只有收盤價和成交量）。`
+      : `${名}紀錄從 ${日期們[第一個]} 開始累積，之後會自動補滿。`);
+  }
   if (值們.at(-1) == null) {
     說明.push(名 === "融資" ? "融資資料晚上才公布，最新一天大約 22:30 後更新。" : `最新一天的${名}資料還沒有。`);
   }
   return 說明.length ? `<br><small>${說明.join("")}</small>` : "";
 }
+
+// 切換範圍（3 個月／6 個月／1 年）：記住選擇，重畫目前這張圖
+document.addEventListener("click", (事件) => {
+  const 按鈕 = 事件.target.closest("[data-chart-range]");
+  if (!按鈕) return;
+  走勢目前範圍 = 按鈕.dataset.chartRange;
+  const 區 = 按鈕.closest("[data-chart-code]");
+  區.querySelectorAll("[data-chart-range]").forEach((b) => b.classList.toggle("active", b === 按鈕));
+  走勢畫圖(區.dataset.chartCode);
+});
 
 // 切換下面的長條圖：記住選擇，重畫目前這張圖
 document.addEventListener("click", (事件) => {

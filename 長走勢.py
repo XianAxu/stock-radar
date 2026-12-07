@@ -1,0 +1,45 @@
+# 個股走勢圖「6 個月／1 年」用的長資料：每檔股票一個小檔案，按了按鈕才下載那一檔
+#   為什麼不跟 data-chart.js 放一起：data-chart.js 60 天就 2.7 MB，拉長到一年會變好幾倍，打開總覽會變慢
+#   分成每檔一個檔案，看哪一檔就只下載那一檔（幾 KB）
+#
+# 只放收盤價、成交張數（外資、投信、融資的紀錄沒有存一年那麼久）
+# 每週六跑一次就好（weekly.yml）：網頁上會把這裡的舊資料，接上 data-chart.js 每天更新的最近 60 天
+#   所以這裡就算晚幾天也不會缺；每天跑的話，上千個檔案天天都變，GitHub 上的紀錄會長得很快
+#
+# 產生：
+#   chart-long/dates.json   ＝ ["2025-12-08", ...]（由舊到新的交易日，所有股票共用）
+#   chart-long/{代號}.json   ＝ [收盤們, 張數們]（跟 dates.json 一天對一格；那天沒交易是 null）
+# 資料夾名稱用英文：這些檔案會被網頁直接下載，網址裡沒有中文比較保險
+import json
+import os
+
+from 證交所 import 讀紀錄, 紀錄日期們
+
+天數 = 250          # 大約一年的交易日（「1 年」按鈕）
+資料夾 = "chart-long"
+
+
+def 存json(路徑, 資料):
+    with open(路徑, "w", encoding="utf-8", newline="\n") as 檔案:
+        json.dump(資料, 檔案, ensure_ascii=False, separators=(",", ":"))
+
+
+日期們 = 紀錄日期們("行情")[-天數:]
+每日行情 = [讀紀錄("行情", d) for d in 日期們]
+代號們 = sorted(每日行情[-1])   # 以最新一天有交易的股票為準（跟 走勢圖.py 一樣）
+
+os.makedirs(資料夾, exist_ok=True)
+存json(os.path.join(資料夾, "dates.json"), [f"{d:%Y-%m-%d}" for d in 日期們])
+for 代號 in 代號們:
+    收盤們 = [當天[代號][0] if 代號 in 當天 else None for 當天 in 每日行情]
+    張數們 = [當天[代號][1] if 代號 in 當天 else None for 當天 in 每日行情]
+    存json(os.path.join(資料夾, f"{代號}.json"), [收盤們, 張數們])
+
+# 已經下市、改名換代號的股票：刪掉它的舊檔案，資料夾才不會越來越大
+要留 = {f"{代號}.json" for 代號 in 代號們} | {"dates.json"}
+刪掉 = [f for f in os.listdir(資料夾) if f.endswith(".json") and f not in 要留]
+for f in 刪掉:
+    os.remove(os.path.join(資料夾, f))
+
+print(f"長走勢：{日期們[0]} ～ {日期們[-1]}，共 {len(日期們)} 個交易日，{len(代號們)} 檔股票"
+      f"{f'，刪掉 {len(刪掉)} 個舊檔' if 刪掉 else ''}")
