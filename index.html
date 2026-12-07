@@ -165,11 +165,6 @@
         <h2>全部族群</h2>
         <ol class="sector-list" id="sector-list"></ol>
       </article>
-
-      <!-- 點族群後跳出的詳細視窗：電腦上在中間，手機上從底部滑出 -->
-      <dialog class="sector-dialog" id="sector-dialog">
-        <div id="sector-detail"></div>
-      </dialog>
     </div>
 
     <!-- ===== 分頁四：大戶持股 ===== -->
@@ -236,9 +231,6 @@
       <p class="note" id="strategy-note"></p>
       <!-- 每個策略一張卡片：模擬報酬、前幾檔、新進／移出；點了跳出詳細視窗 -->
       <section class="tiles strategy-tiles" id="strategy-tiles"></section>
-      <dialog class="sector-dialog" id="strategy-dialog">
-        <div id="strategy-detail"></div>
-      </dialog>
     </div>
 
     <div id="etf-section" hidden>
@@ -306,6 +298,20 @@
       </div>
       <ol class="watch-list" id="hold-list"></ol>
     </div>
+
+    <!-- ===== 所有對話框都放在分頁外面 =====
+         分頁不在畫面上時是 hidden（隱藏），如果視窗放在分頁裡面，從別的分頁打開會「開了但看不到」，
+         又擋住整個網頁，看起來就像卡住（例如從個股總覽點「所屬族群」）。 -->
+
+    <!-- 點族群後跳出的詳細視窗：電腦上在中間，手機上從底部滑出 -->
+    <dialog class="sector-dialog" id="sector-dialog">
+      <div id="sector-detail"></div>
+    </dialog>
+
+    <!-- 策略的詳細視窗（策略.js） -->
+    <dialog class="sector-dialog" id="strategy-dialog">
+      <div id="strategy-detail"></div>
+    </dialog>
 
     <!-- 資料健康檢查的詳情視窗 -->
     <dialog class="sector-dialog health-dialog" id="health-dialog">
