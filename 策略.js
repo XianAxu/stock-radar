@@ -88,6 +88,148 @@ function 策略一列(策略, [代號, a, b], 名次) {
     </li>`;
 }
 
+// ===== 照本金試算：拿 X 元照今天的名單買，每檔買幾股 =====
+// 本金、只買前幾檔記在 localStorage 的「策略本金」「策略檔數」，下次打開還是一樣
+// 規則跟模擬一樣：每月換股的策略，把錢平分給要買的每一檔；突破策略最多 10 檔；
+// 季節切換在大盤跌破 200 日線時只放一半（策略.部位＝0.5）
+// 手續費（使用者的券商）：0.1425% 打 6 折＝0.0855%，小數捨去
+//   整張（1,000 股的部分）最低 20 元；零股（不滿 1,000 股的部分）沒有 20 元低消，這裡算最低 1 元
+//   「1 張 230 股」要下兩張單：整股 1 張＋零股 230 股，手續費分開算
+const 策略本金存檔名 = "策略本金";
+const 策略檔數存檔名 = "策略檔數";
+const 策略本金選項 = [50000, 100000, 300000, 1000000];
+const 策略檔數選項 = [3, 5, 10, 0];   // 0＝全部
+const 策略手續費率 = 0.001425 * 0.6;
+const 策略整股最低 = 20;
+const 策略零股最低 = 1;
+let 策略本金 = Number(localStorage.getItem(策略本金存檔名)) || 100000;
+let 策略檔數 = Number(localStorage.getItem(策略檔數存檔名)) || 0;
+
+const 策略單筆手續費 = (金額, 最低) => (金額 > 0 ? Math.max(最低, Math.floor(金額 * 策略手續費率 + 1e-6)) : 0);
+// 買「股數」股、每股「價」元的手續費：整張、零股分開算
+function 策略手續費(股數, 價) {
+  const 張 = Math.floor(股數 / 1000), 零 = 股數 % 1000;
+  return 策略單筆手續費(張 * 1000 * 價, 策略整股最低) + 策略單筆手續費(零 * 價, 策略零股最低);
+}
+const 策略錢 = (n) => `${逗(Math.round(n))} 元`;
+const 策略本金字 = (n) => (n >= 10000 && n % 10000 === 0 ? `${n / 10000} 萬` : 策略錢(n));
+
+// 1000 股＝1 張；不滿 1 張的部分是零股
+function 策略股數字(股數) {
+  const 張 = Math.floor(股數 / 1000), 零 = 股數 % 1000;
+  if (!張) return `${逗(零)} 股`;
+  return 零 ? `${張} 張 ${零} 股` : `${張} 張`;
+}
+
+// 每檔分到「金額」，連手續費一起不能超過：先粗估股數，超過就一股一股減
+function 策略算一檔(代號, 金額) {
+  const 行情 = 證券行情(代號);
+  const 價 = 行情 ? 行情.收盤 : null;
+  if (!價) return { 代號, 價: null, 股數: 0, 花費: 0, 手續費: 0 };
+  let 股數 = Math.floor(金額 / (價 * (1 + 策略手續費率)));
+  while (股數 > 0 && 股數 * 價 + 策略手續費(股數, 價) > 金額) 股數 -= 1;
+  const 手續費 = 策略手續費(股數, 價);
+  return { 代號, 價, 股數, 花費: 股數 * 價 + 手續費, 手續費 };
+}
+
+// 這個策略可以選「只買前幾檔」的哪些選項：突破策略本來最多 10 檔，就不用再給「前 10」
+function 策略可選檔數(策略) {
+  const 上限 = 策略.換股 === "每天" ? 10 : 策略.名單.length;
+  return 策略檔數選項.filter((n) => n === 0 || n < 上限);
+}
+
+function 策略試算(策略) {
+  const 每天換 = 策略.換股 === "每天";
+  const 全部 = (每天換 ? 策略.名單.slice(0, 10) : 策略.名單).map((x) => x[0]);
+  if (!全部.length) return `<p class="detail">今天名單是空的，沒有東西可以買。</p>`;
+  const 只買 = 策略檔數 && 策略檔數 < 全部.length ? 策略檔數 : 0;
+  const 名單 = 只買 ? 全部.slice(0, 只買) : 全部;
+  const 投入 = 策略本金 * (策略.部位 ?? 1);
+  // 突破策略沒選「只買前幾檔」時跟模擬一樣每檔 1/10（名單不到 10 檔就留現金）；其他都是平分給要買的
+  const 每檔 = 投入 / (每天換 && !只買 ? 10 : 名單.length);
+  const 結果們 = 名單.map((代號) => 策略算一檔(代號, 每檔));
+  const 總花費 = 結果們.reduce((s, x) => s + x.花費, 0);
+  const 總手續費 = 結果們.reduce((s, x) => s + x.手續費, 0);
+  const 有買 = 結果們.filter((x) => x.股數 > 0);
+  const 費率 = 總花費 > 總手續費 ? (總手續費 / (總花費 - 總手續費)) * 100 : 0;
+  // 零股最低 1 元、整張最低 20 元：金額小的時候實際費率會比 0.0855% 高，高到 1.5 倍以上就提醒
+  const 吃虧 = 費率 > 策略手續費率 * 100 * 1.5;
+  const 一列 = (x, i) => `
+    <li class="row clickable" data-code="${x.代號}">
+      <span class="rank">${i + 1}</span>
+      <div><span class="name">${策略名(x.代號)}</span><span class="code">${x.代號}</span>
+        <div class="detail">${x.價 ? `收盤 ${x.價}` : "沒有今天的收盤價"}</div></div>
+      <span class="amount">${x.股數 ? `${策略股數字(x.股數)}<small>${策略錢(x.花費)}</small>` : `<small>${x.價 ? "錢不夠買 1 股" : "—"}</small>`}</span>
+    </li>`;
+  return `
+    <div class="strategy-calc-sum">
+      <div><span>每檔分到</span><b>約 ${策略錢(每檔)}</b></div>
+      <div><span>實際花費（${有買.length} 檔）</span><b>${策略錢(總花費)}</b></div>
+      <div><span>手續費合計</span><b class="${吃虧 ? "ov-warn" : ""}">${策略錢(總手續費)}</b></div>
+      <div><span>剩下現金</span><b>${策略錢(策略本金 - 總花費)}</b></div>
+    </div>
+    ${策略.部位 < 1 ? `<p class="ov-hint">大盤在 200 日線之下，這個策略只放一半資金（${策略錢(投入)}），另一半留現金。</p>` : ""}
+    ${只買 ? `<p class="ov-hint">只買名單前 ${只買} 檔：檔數少，單一檔的漲跌影響比較大，起伏會比回測（${每天換 ? 10 : 20} 檔）大。</p>` : ""}
+    ${吃虧 ? `<p class="ov-hint strategy-calc-warn">每檔金額比較小，最低手續費讓實際手續費變成約 ${費率.toFixed(3)}%（六折應該是 0.0855%），賣出時也一樣。可以少買幾檔，讓每檔金額大一點。</p>` : ""}
+    <details class="ov-levels">
+      <summary>看每檔買幾股</summary>
+      <ol class="strategy-list strategy-calc-list">${結果們.map(一列).join("")}</ol>
+      <p class="ov-hint">用今天收盤價估算，實際要看下單時的價格。手續費用 6 折（0.0855%）算：整張最低 20 元、零股最低 1 元。不滿 1 張（1,000 股）的是零股，要用券商 App 的「零股交易」下單；「1 張 230 股」要分成整股、零股兩筆下單。</p>
+    </details>`;
+}
+
+// 本金按鈕＋自訂金額＋只買前幾檔，改了就重畫試算那一塊（和模擬績效換算）
+function 策略本金區(策略) {
+  const 檔數們 = 策略可選檔數(策略);
+  return `
+    <div class="dialog-subtitle">照本金試算：用今天的名單買，每檔買幾股</div>
+    <div class="strategy-capital">
+      <div class="etf-sub">${策略本金選項.map((n) =>
+        `<button data-capital="${n}" class="${n === 策略本金 ? "active" : ""}">${策略本金字(n)}</button>`).join("")}</div>
+      <label class="strategy-capital-input">自訂 <input type="number" min="1000" step="1000" inputmode="numeric" value="${策略本金}" aria-label="自訂本金（元）"> 元</label>
+    </div>
+    ${檔數們.length > 1 ? `
+    <div class="strategy-capital">
+      <span class="strategy-capital-label">買幾檔</span>
+      <div class="etf-sub">${檔數們.map((n) =>
+        `<button data-count="${n}" class="${n === (檔數們.includes(策略檔數) ? 策略檔數 : 0) ? "active" : ""}">${n ? `前 ${n} 檔` : "全部"}</button>`).join("")}</div>
+    </div>` : ""}
+    <div id="strategy-calc">${策略試算(策略)}</div>`;
+}
+
+function 策略重畫試算(策略) {
+  const 視窗 = document.getElementById("strategy-dialog");
+  const 檔數們 = 策略可選檔數(策略);
+  const 選的 = 檔數們.includes(策略檔數) ? 策略檔數 : 0;
+  視窗.querySelectorAll("[data-capital]").forEach((b) => b.classList.toggle("active", Number(b.dataset.capital) === 策略本金));
+  視窗.querySelectorAll("[data-count]").forEach((b) => b.classList.toggle("active", Number(b.dataset.count) === 選的));
+  const 框 = 視窗.querySelector(".strategy-capital-input input");
+  if (框 && Number(框.value) !== 策略本金) 框.value = 策略本金;
+  視窗.querySelector("#strategy-calc").innerHTML = 策略試算(策略);
+  視窗.querySelector("#strategy-money").innerHTML = 策略模擬換算(策略);
+}
+
+function 策略設本金(策略, 金額) {
+  if (!(金額 >= 1000)) return;
+  策略本金 = Math.round(金額);
+  try { localStorage.setItem(策略本金存檔名, String(策略本金)); } catch {}
+  策略重畫試算(策略);
+}
+
+function 策略設檔數(策略, 檔數) {
+  策略檔數 = 檔數;
+  try { localStorage.setItem(策略檔數存檔名, String(策略檔數)); } catch {}
+  策略重畫試算(策略);
+}
+
+// 模擬績效換成錢：如果從開始那天投入「本金」，現在大約多少
+function 策略模擬換算(策略) {
+  const 淨值們 = 策略.模擬.淨值們;
+  const 現在 = 策略本金 * 淨值們[淨值們.length - 1][1];
+  const 賺 = 現在 - 策略本金;
+  return `如果從 ${短日期(策略.模擬.開始)} 投入 ${策略本金字(策略本金)}，現在約 <b>${策略錢(現在)}</b>（<span class="${色(賺)}">${賺 >= 0 ? "+" : ""}${逗(Math.round(賺))} 元</span>）`;
+}
+
 // 持股如果都是同一天買的，標題寫一次就好；不同天就說「滑過去看買進日」
 function 策略進場日(持股) {
   const 日們 = new Set(持股.map((x) => x[2]));
@@ -111,7 +253,10 @@ function 策略打開(第幾個) {
 
     <div class="dialog-subtitle">模擬績效（從 ${短日期(模擬.開始)} 開始，1 元照規則買賣、扣成本）</div>
     <p class="strategy-perf">策略 <b class="${色(報酬)}">${號(報酬, 2)}%</b>${大盤 != null ? `　加權指數 <b class="${色(大盤)}">${號(大盤, 2)}%</b>` : ""}${模擬.現金 > 0.01 ? `　現金 ${(模擬.現金 * 100).toFixed(0)}%` : ""}</p>
+    <p class="detail" id="strategy-money">${策略模擬換算(策略)}</p>
     ${策略小圖(模擬)}
+
+    ${策略本金區(策略)}
 
     <div class="dialog-subtitle">模擬持股（${持股.length} 檔${策略進場日(持股)}；數字是買進以來的報酬）</div>
     ${持股.length ? `<ol class="high-chips">${持股.map(([代號, , 進場, 報酬]) => `
@@ -127,6 +272,14 @@ function 策略打開(第幾個) {
   const 視窗 = document.getElementById("strategy-dialog");
   視窗.showModal();
   視窗.querySelector(".dialog-close").onclick = () => 視窗.close();
+  視窗.querySelectorAll("[data-capital]").forEach((按鈕) => {
+    按鈕.onclick = () => 策略設本金(策略, Number(按鈕.dataset.capital));
+  });
+  視窗.querySelectorAll("[data-count]").forEach((按鈕) => {
+    按鈕.onclick = () => 策略設檔數(策略, Number(按鈕.dataset.count));
+  });
+  // 自訂金額：打完按 Enter 或離開輸入框才算（打字打到一半不要一直重算）
+  視窗.querySelector(".strategy-capital-input input").onchange = (事件) => 策略設本金(策略, Number(事件.target.value));
 }
 
 function 策略畫() {
