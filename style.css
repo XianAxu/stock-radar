@@ -1512,3 +1512,32 @@ b.accent { color: var(--accent); }
 @media (max-width: 600px) {
   .strategy-tiles { grid-template-columns: 1fr; }
 }
+
+/* --- 策略對照（對照.js）：我的持股分頁最下面 --- */
+.hold-compare { margin-top: 16px; }
+.hold-compare h2 small { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 6px; }
+.compare-strategies { flex-wrap: wrap; margin-bottom: 8px; }
+.compare-picks { display: flex; flex-wrap: wrap; gap: 6px; }
+.compare-pick {
+  display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 999px;
+  border: 1px solid var(--line); font-size: 13px; cursor: pointer; color: var(--text);
+}
+.compare-pick input { accent-color: var(--accent); margin: 0 2px 0 0; }
+.compare-pick.on { border-color: var(--accent); }
+.compare-pick small { color: var(--muted); font-size: 11px; margin-left: 2px; }
+.compare-group { margin-top: 14px; padding-left: 10px; border-left: 3px solid var(--line); }
+.compare-keep { border-left-color: var(--accent); }
+.compare-sell { border-left-color: var(--sell); }
+.compare-buy { border-left-color: var(--buy); }
+.compare-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.compare-head b { font-size: 14px; }
+.compare-head small { color: var(--muted); font-size: 12px; }
+.compare-group .amount { text-align: right; }
+.compare-group .amount small { display: block; font-size: 12px; color: var(--muted); font-weight: 400; }
+.compare-group .tag.danger { margin-left: 6px; padding: 0 6px; font-size: 11px; }
+.compare-risk {
+  margin-top: 16px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line);
+  border-left: 3px solid var(--yellow); background: rgba(var(--yellow-rgb), 0.04); font-size: 13px; line-height: 1.6;
+}
+.compare-risk ul { margin: 4px 0 0; padding-left: 18px; color: var(--muted); }
+.compare-risk li b { color: var(--text); }
