@@ -150,6 +150,7 @@ const 持股排序們 = {
 function 持股畫() {
   const 算好的 = 持股清單.map(持股計算);
   持股畫總覽(算好的);
+  if (typeof 健檢畫 === "function") 健檢畫();   // 持股健檢（健檢.js）
   if (typeof 對照畫 === "function") 對照畫();   // 策略對照（對照.js）跟著持股一起更新
 
   // 大分頁按鈕上顯示檔數

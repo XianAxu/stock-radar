@@ -1541,3 +1541,42 @@ b.accent { color: var(--accent); }
 }
 .compare-risk ul { margin: 4px 0 0; padding-left: 18px; color: var(--muted); }
 .compare-risk li b { color: var(--text); }
+
+/* ===== 持股健檢（健檢.js）：深色卡片＋左邊色帶，點開看各面向 ===== */
+.checkup-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.checkup-item {
+  border: 1px solid var(--line); border-left: 3px solid var(--muted); border-radius: 8px;
+  background: var(--bg); padding: 10px 12px;
+}
+.checkup-item.checkup-up { border-left-color: var(--buy); background: rgba(var(--buy-rgb), 0.03); }
+.checkup-item.checkup-down { border-left-color: var(--sell); background: rgba(var(--sell-rgb), 0.03); }
+.checkup-item.checkup-danger { border-left-color: var(--orange); background: rgba(var(--orange-rgb), 0.03); }
+.checkup-item.checkup-neutral { border-left-color: var(--yellow); }
+.checkup-item > summary { cursor: pointer; list-style: none; }
+.checkup-item > summary::-webkit-details-marker { display: none; }
+.checkup-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.checkup-title .name { font-weight: 600; }
+.checkup-title .code { color: var(--muted); font-size: 12px; }
+.checkup-title .tag { margin-left: auto; }
+.checkup-item > summary::after { content: "點開看細節 ▾"; display: block; font-size: 11px; color: var(--muted); margin-top: 4px; }
+.checkup-item[open] > summary::after { content: "收起 ▴"; }
+.checkup-sum { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.checkup-sum b { font-weight: 600; color: var(--text); }
+.checkup-sum b.up, .checkup-dim-head b.up, .checkup-item i.up { color: var(--buy); }
+.checkup-sum b.down, .checkup-dim-head b.down, .checkup-item i.down { color: var(--sell); }
+.checkup-first { font-size: 13px; margin-top: 4px; line-height: 1.5; }
+.checkup-points { margin-top: 10px; font-size: 13px; line-height: 1.6; }
+.checkup-points ul { margin: 2px 0 0; padding-left: 18px; }
+.checkup-dims { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; margin-top: 10px; }
+.checkup-dim { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font-size: 13px; }
+.checkup-dim-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.checkup-dim-head small { color: var(--muted); font-size: 11px; width: 100%; }
+.checkup-dim ul { list-style: none; margin: 4px 0 0; padding: 0; line-height: 1.6; }
+.checkup-dim li { display: flex; gap: 6px; align-items: baseline; }
+.checkup-dim li > i, p.detail i { font-style: normal; font-weight: 700; width: 1em; flex: none; text-align: center; }
+.checkup-dim .tag { flex: none; font-size: 11px; padding: 0 6px; }
+.checkup-open { margin-top: 10px; }
+#hold-checkup p.detail i.up { color: var(--buy); }
+#hold-checkup p.detail i.down { color: var(--sell); }
+.checkup-item[open] .checkup-first { display: none; }
+.checkup-sum b { white-space: nowrap; }
