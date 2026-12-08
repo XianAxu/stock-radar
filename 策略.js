@@ -123,7 +123,7 @@ function 策略打開(第幾個) {
     ${策略.移出.length ? `
       <div class="dialog-subtitle">跟上一個交易日比，移出名單</div>
       <ol class="high-chips">${策略.移出.map((代號) => `<li class="clickable" data-code="${代號}">${策略名(代號)}<span class="code">${代號}</span></li>`).join("")}</ol>` : ""}
-    <p class="detail strategy-warn">回測年化 ${號(策略.回測[0], 1)}%、最大回落 ${策略.回測[1].toFixed(1)}%（2014～2026 年、扣成本）。回測是過去的結果，不保證未來，也不是投資建議。</p>`;
+    <p class="detail strategy-warn">回測年化 ${號(策略.回測[0], 1)}%、最大回落 ${策略.回測[1].toFixed(1)}%（2014～2026 年、扣成本、含股利）。回測是過去的結果，不保證未來，也不是投資建議。</p>`;
   const 視窗 = document.getElementById("strategy-dialog");
   視窗.showModal();
   視窗.querySelector(".dialog-close").onclick = () => 視窗.close();
