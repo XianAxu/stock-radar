@@ -315,6 +315,44 @@ def 抓融資(day):
     return 合併(上市, 抓上櫃融資(day) if 上市 else None, "融資融券")
 
 
+# 全市場的融資「金額」（交易所自己算好的，單位：千元）；個股的融資只有張數，金額要看這兩張彙總表
+def 抓上市融資金額(day):
+    """證交所「信用交易統計」表裡的「融資金額(仟元)」那一列 → [前日餘額, 今日餘額]；沒資料就回傳 None"""
+    資料 = 要資料(f"https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN?date={day:%Y%m%d}&selectType=MS&response=json")
+    if 資料.get("stat") != "OK":
+        return None
+    for 表 in 資料.get("tables", []):
+        欄名 = 表.get("fields") or []
+        for 列 in 表.get("data") or []:
+            if 列 and 列[0].startswith("融資金額") and "今日餘額" in 欄名:
+                return [int(轉數字(列[欄名.index("前日餘額")]) or 0), int(轉數字(列[欄名.index("今日餘額")]) or 0)]
+    return None
+
+
+def 抓上櫃融資金額(day):
+    """櫃買中心融資融券表最下面的合計（summary）裡「融資金(仟元)」那一列 → [前日餘額, 今日餘額]"""
+    表 = 櫃買表(要資料(f"https://www.tpex.org.tw/www/zh-tw/margin/balance?date={櫃買日期(day)}&response=json"))
+    if not 表:
+        return None
+    欄 = {名稱: i for i, 名稱 in enumerate(表["fields"])}
+    for 列 in 表.get("summary") or []:
+        if len(列) > 1 and 列[1].startswith("融資金"):
+            return [int(轉數字(列[欄["前資餘額(張)"]]) or 0), int(轉數字(列[欄["資餘額"]]) or 0)]
+    return None
+
+
+def 抓融資金額(day):
+    """上市＋上櫃的融資金額 → {"上市": [前日, 今日], "上櫃": [前日, 今日]}（千元）
+    跟 合併 一樣：上市有、上櫃還沒有就報錯，避免存到不完整的資料"""
+    上市 = 抓上市融資金額(day)
+    if not 上市:
+        return None
+    上櫃 = 抓上櫃融資金額(day)
+    if not 上櫃:
+        raise RuntimeError("證交所有融資金額，但櫃買中心還沒有，晚一點再試")
+    return {"上市": 上市, "上櫃": 上櫃}
+
+
 # ===== 本益比、殖利率、股價淨值比 =====
 def 估值數字(文字):
     """本益比等欄位：虧損的公司本益比是 "-" 或 "0.00"，都當作「沒有」（None）"""
