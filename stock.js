@@ -22,6 +22,8 @@ const 個股新低 = new Set(均線資料.新低 || []);
 // 下面三個小工具「個股或 ETF 都能查」，其他檔案要同時處理兩種時用這些（ETF 總覽在 etf.js）
 const ETF全部 = typeof ETF資料 !== "undefined" ? ETF資料.全部 : {};   // 檔案沒載入就當作沒有 ETF
 const 是ETF = (代號) => Object.hasOwn(ETF全部, 代號);
+// 月營收「基期低」：去年同月營收很小、年增率暴衝（月營收.py 標的第 8 格；舊資料沒有就看年增 ≥ 300%）
+const 營收基期低 = (營) => !!營 && (營[7] != null ? 營[7] === 1 : 營[3] != null && 營[3] >= 300);
 const 證券名稱 = (代號) => 個股名稱[代號] || ETF全部[代號]?.[0];
 // 收盤、漲跌、漲幅（%）、張數：個股看量能資料，ETF 看 ETF資料
 function 證券行情(代號) {
@@ -207,7 +209,7 @@ function 區塊基本面(代號) {
       </div>
       <div class="ov-cells">
         <div><span>月增</span>${增減(月增)}</div>
-        <div><span>年增</span>${增減(年增)}</div>
+        <div><span>年增</span>${增減(年增)}${營收基期低(營) ? `<small class="tag neutral base-low" title="去年同月營收很小，年增率看起來特別大">基期低</small>` : ""}</div>
         <div><span>今年累計年增</span>${增減(累計年增)}</div>
       </div>
       <div class="rev-bars" role="img" aria-label="近 ${營收們.length} 個月營收">${長條們}</div>

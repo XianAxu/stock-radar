@@ -21,6 +21,7 @@
    == 17 分頁：我的持股
    == 18 排雷（健康檢查）
    == 19 分頁：策略
+   == 20 分頁：總覽（首頁）
 
    手機版的調整（@media）放在每一區的最後面，改哪一區就看那一區就好。
    螢幕寬度的分界：1000px（平板）、760px（排行改成上下排）、600px（手機）
@@ -255,11 +256,15 @@ h1 { margin: 0; font-size: 24px; letter-spacing: 1px; }
   font-family: inherit;
   font-size: 16px;
   font-weight: 600;
-  padding: 10px 16px;
+  padding: 10px 13px;
   margin-bottom: -1px;
   cursor: pointer;
 }
 .sections button:hover { color: var(--text); }
+/* 分組之間的細線：總覽｜市場｜工具｜個人 */
+.nav-sep { flex: none; width: 1px; align-self: center; height: 18px; margin: 0 6px; background: var(--line); }
+/* 電腦上「個人」那組（自選股、我的持股）推到最右邊；手機上放不下就照常排、可以滑 */
+@media (min-width: 761px) { .nav-sep-personal { margin-left: auto; } }
 .sections button.active {
   color: var(--text);
   border-bottom-color: var(--accent);
@@ -427,6 +432,7 @@ h1 { margin: 0; font-size: 24px; letter-spacing: 1px; }
 .tag.strong { font-weight: 700; }
 .tag.up.strong { background: rgba(var(--buy-rgb), 0.22); border-color: var(--buy); color: #ff8fa3; }
 .tag.down.strong { background: rgba(var(--sell-rgb), 0.20); border-color: var(--sell); color: #6ff0b8; }
+.base-low { margin-left: 6px; padding: 0 6px; font-size: 11px; vertical-align: 1px; }
 .limit-tag { margin-left: 8px; padding: 0 7px; font-size: 12px; vertical-align: 1px; }
 .tag.danger { color: var(--orange); border-color: rgba(var(--orange-rgb), 0.5); background: rgba(var(--orange-rgb), 0.08); }
 
@@ -1452,17 +1458,37 @@ b.accent { color: var(--accent); }
 .hold-add-btn[hidden] { display: none; }
 /* 持股比重甜甜圈圖＋圖例 */
 .hold-donut { display: flex; align-items: center; gap: 20px; margin-top: 14px; flex-wrap: wrap; }
-.hold-donut svg { width: 132px; height: 132px; flex: none; }
-.hold-donut-n { fill: var(--text); font-size: 7px; font-weight: 700; text-anchor: middle; }
+.hold-donut svg { width: 190px; height: 190px; flex: none; overflow: visible; }
+/* 滑過某一塊（或它的圖例）：那一塊往外凸出、變粗，其他的淡掉 */
+.hold-slice { transition: transform 0.18s, stroke-width 0.18s, opacity 0.18s; cursor: pointer; }
+.hold-donut svg:has(.hold-slice:hover) .hold-slice:not(:hover),
+.hold-donut.picking .hold-slice:not(.on) { opacity: 0.35; }
+.hold-slice:hover, .hold-slice.on { transform: translate(var(--dx), var(--dy)); stroke-width: 8.5; }
+.hold-donut-legend li { cursor: default; border-radius: 6px; padding: 2px 4px; }
+.hold-donut-legend li.on { background: rgba(255, 255, 255, 0.06); }
+.hold-donut-n { fill: var(--text); font-size: 6px; font-weight: 700; text-anchor: middle; }
 .hold-donut-t { fill: var(--muted); font-size: 4px; text-anchor: middle; }
-.hold-donut-legend { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px 18px; flex: 1; min-width: 200px; font-size: 13px; }
+.hold-donut-legend { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 18px; flex: 1; min-width: 200px; font-size: 14px; }
+@media (max-width: 600px) { .hold-donut { justify-content: center; } .hold-donut svg { width: 170px; height: 170px; } }
+/* 持股卡片上的停損、目標價 */
+.hold-stops { margin-top: 8px; font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums; }
+.hold-stops small { color: var(--muted); margin-left: 2px; }
+.hold-stops .tag { font-size: 12px; padding: 1px 8px; }
+/* 表單下面的參考價位：一顆顆小按鈕，點了填進停損欄 */
+.hold-levels { grid-column: 1 / -1; margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.hold-levels[hidden] { display: none; }
+.hold-level { background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line); border-radius: 999px; color: var(--text); font-family: inherit; font-size: 13px; padding: 3px 10px; cursor: pointer; }
+.hold-level:hover { border-color: var(--accent); }
+.hold-level b { font-weight: 600; margin: 0 4px; }
+.hold-level small { color: var(--muted); }
+.hold-levels-note { flex-basis: 100%; font-size: 12px; }
 .hold-donut-legend li { display: flex; align-items: center; gap: 8px; }
 .hold-donut-legend i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
 .hold-donut-legend span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hold-donut-legend b { font-weight: 600; }
 .hold-form {
   display: grid;
-  grid-template-columns: 1fr 1fr 1.3fr auto;
+  grid-template-columns: 1fr 1fr 1.3fr 1fr 1fr auto;
   gap: 10px 12px;
   align-items: end;
   margin: 14px 0 16px;
@@ -1697,7 +1723,7 @@ b.accent { color: var(--accent); }
 .checkup-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .checkup-title .name { font-weight: 600; }
 .checkup-title .code { color: var(--muted); font-size: 12px; }
-.checkup-title .tag { margin-left: auto; }
+.checkup-title .tag { margin-left: 4px; }
 .checkup-item > summary::after { content: "點開看細節 ▾"; display: block; font-size: 12px; color: var(--muted); margin-top: 4px; }
 .checkup-item[open] > summary::after { content: "收起 ▴"; }
 .checkup-sum { font-size: 13px; color: var(--muted); margin-top: 4px; }
@@ -1773,3 +1799,36 @@ html { scrollbar-color: var(--line) transparent; }
   .tabs::-webkit-scrollbar { display: none; }
   .tabs button { flex: none; padding: 7px 15px; font-size: 14px; }
 }
+
+
+/* == 20 分頁：總覽（首頁，總覽.js） ================================= */
+#home-section > .board, #home-section > .us-market { margin-top: 14px; }
+/* 我的持股一行摘要：項目不夠放就整項換行 */
+.home-mine-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; font-variant-numeric: tabular-nums; }
+.home-mine-line span { white-space: nowrap; color: var(--muted); }
+.home-mine-line b { color: var(--text); font-size: 16px; }
+.home-mine-line b.up { color: var(--buy); }
+.home-mine-line b.down { color: var(--sell); }
+.home-mine-line small.up { color: var(--buy); }
+.home-mine-line small.down { color: var(--sell); }
+.home-mine-title { font-size: 16px; }
+.home-go { margin-left: auto; }
+.home-stops { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.home-stops .tag { font-size: 13px; padding: 4px 12px; }
+.home-hint { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.home-empty { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; }
+@media (max-width: 600px) {
+  .home-go { margin-left: 0; }
+}
+/* 持股健檢的資料分數（健檢.js）：數字＋細細的進度條，放在標題列最右邊 */
+.checkup-score { margin-left: auto; display: inline-flex; align-items: baseline; gap: 2px; font-variant-numeric: tabular-nums; flex-wrap: wrap; justify-content: flex-end; }
+.checkup-score b { font-size: 20px; font-weight: 700; }
+.checkup-score small { color: var(--muted); font-size: 12px; }
+.checkup-score.up b { color: var(--buy); }
+.checkup-score.down b { color: var(--sell); }
+.checkup-score.neutral b { color: var(--yellow); }
+.checkup-score-bar { flex-basis: 100%; display: block; width: 72px; height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; margin-top: 2px; }
+.checkup-score-bar > i { display: block; height: 100%; background: currentColor; }
+.checkup-score.up .checkup-score-bar { color: var(--buy); }
+.checkup-score.down .checkup-score-bar { color: var(--sell); }
+.checkup-score.neutral .checkup-score-bar { color: var(--yellow); }

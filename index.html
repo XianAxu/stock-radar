@@ -33,27 +33,42 @@
     <p class="health-banner" id="health-banner" hidden></p>
     <!-- 切換大分頁：法人籌碼／強弱勢量能 -->
     <nav class="sections" id="sections">
+      <!-- 分成四組，用細線（.nav-sep）隔開：總覽｜市場｜工具｜個人；電腦上「個人」靠右 -->
+      <button data-section="home">總覽</button>
+      <span class="nav-sep" aria-hidden="true"></span>
       <button data-section="chips">法人籌碼</button>
       <button data-section="week">本週回顧</button>
       <button data-section="volume">強弱勢量能</button>
       <button data-section="sector">族群輪動</button>
       <button data-section="holders">大戶持股</button>
+      <button data-section="etf">ETF</button>
+      <span class="nav-sep" aria-hidden="true"></span>
       <button data-section="filter">選股篩選</button>
       <button data-section="strategy">策略</button>
-      <button data-section="etf">ETF</button>
+      <span class="nav-sep nav-sep-personal" aria-hidden="true"></span>
       <button data-section="watch">自選股</button>
       <!-- 我的持股排最右邊 -->
       <button data-section="hold">我的持股</button>
     </nav>
 
-    <!-- ===== 分頁一：法人籌碼 ===== -->
-    <div id="chips-section">
+    <!-- ===== 總覽（首頁）：今天的重點，大部分日子只看這頁就夠（總覽.js） ===== -->
+    <div id="home-section">
       <!-- 大盤：今天加權（櫃買）指數＋近 1～3 個月走勢線（taiex.js） -->
       <section class="board taiex" id="taiex"></section>
       <!-- 昨晚美股：費半、那斯達克、S&P 500、道瓊 4 張小卡，點了看大圖（美股.js） -->
       <section class="us-market" id="us-market"></section>
+      <!-- 我的持股一行摘要＋停損／目標價提醒（總覽.js） -->
+      <section class="board home-mine" id="home-mine"></section>
+      <!-- 自選股＋持股的今日異動（總覽.js，借用 watchlist.js 的異動規則） -->
+      <section class="board watch-alert" id="home-alert" hidden></section>
       <!-- 今日市場摘要：一句話＋四張卡片（market.js） -->
       <section class="board market" id="market"></section>
+      <!-- 自選股＋持股近期除權息（總覽.js） -->
+      <section class="board watch-dividend" id="home-dividend" hidden></section>
+    </div>
+
+    <!-- ===== 法人籌碼：三大法人買賣超排行 ===== -->
+    <div id="chips-section" hidden>
       <!-- 切換法人的按鈕，按鈕由 app.js 產生 -->
       <nav class="tabs" id="tabs"></nav>
 
@@ -294,11 +309,16 @@
           </div>
           <input id="hold-cost" type="number" inputmode="decimal" min="0" step="any" aria-label="成本" required>
         </div>
+        <!-- 停損價、目標價（選填）：收盤到了，總覽首頁會標出來；價格由你自己決定 -->
+        <label><span>停損價（選填）</span><input id="hold-stop" type="number" inputmode="decimal" min="0" step="any" placeholder="跌到就提醒"></label>
+        <label><span>目標價（選填）</span><input id="hold-target" type="number" inputmode="decimal" min="0" step="any" placeholder="漲到就提醒"></label>
         <div class="hold-buttons">
           <button class="hold-submit" id="hold-submit" type="submit">加入</button>
           <button class="ghost-btn" id="hold-cancel" type="button" hidden>取消</button>
         </div>
         <p class="hold-hint" id="hold-hint"></p>
+        <!-- 這一檔的參考價位（前低、均線、年線），幫你自己決定停損價；不是建議（持股.js） -->
+        <p class="hold-levels" id="hold-levels" hidden></p>
       </form>
       <!-- 總市值、總損益、今日損益（持股.js） -->
       <section class="board market hold-summary" id="hold-summary" hidden></section>
@@ -406,6 +426,8 @@
   <script src="持股.js"></script>
   <script src="健檢.js"></script>
   <script src="對照.js"></script>
+  <!-- 總覽首頁：用到 watchlist.js、持股.js 的名字，要排在它們後面 -->
+  <script src="總覽.js"></script>
   <script src="health.js"></script>
 </body>
 </html>

@@ -46,9 +46,17 @@ function 新高畫一邊(元素id, 清單, 空的時候) {
        ${後面.length ? `
          <details class="high-more">
            <summary>還有 ${後面.length} 檔</summary>
-           <ol class="high-chips">${後面.map(新高小顆).join("")}</ol>
+           <ol class="high-chips"></ol>
          </details>` : ""}`
     : `<p class="detail">${空的時候}</p>`;
+  // 後面的精簡清單「第一次點開」才畫：幾百檔的清單不用一打開網頁就全部建好
+  const 展開 = document.querySelector(`#${元素id} .high-more`);
+  if (展開) {
+    展開.addEventListener("toggle", () => {
+      const 清單區 = 展開.querySelector(".high-chips");
+      if (展開.open && !清單區.childElementCount) 清單區.innerHTML = 後面.map(新高小顆).join("");
+    });
+  }
 }
 
 function 新高畫() {

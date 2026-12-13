@@ -8,6 +8,7 @@
 
 // 每一頁：要顯示的區塊 id、標題列要顯示哪份資料的日期
 const 分頁們 = {
+  home: { 區塊: "home-section", 日期: 量能資料.日期 },
   chips: { 區塊: "chips-section", 日期: 雷達資料.日期 },
   week: { 區塊: "week-section", 日期: 週資料.日期 },
   volume: { 區塊: "volume-section", 日期: 量能資料.日期 },
@@ -55,5 +56,5 @@ document.querySelectorAll("#sections button").forEach((按鈕) => {
 });
 分頁列.addEventListener("scroll", 分頁列淡出, { passive: true });
 window.addEventListener("resize", 分頁列淡出);
-切換分頁("chips");
+切換分頁("home");
 分頁列淡出();

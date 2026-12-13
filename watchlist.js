@@ -398,6 +398,7 @@ function 自選畫() {
   自選畫分組();
   自選畫異動();
   自選畫除權息();
+  if (typeof 總覽畫 === "function") 總覽畫();   // 總覽首頁的自選股異動、除權息
   // 大分頁按鈕上顯示檔數（所有分組合起來、不重複）
   const 分頁按鈕 = document.querySelector('#sections [data-section="watch"]');
   const 總數 = 自選全部().length;
