@@ -8,16 +8,30 @@ import json
 import os
 import re
 import time
+import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
 台灣時區 = timezone(timedelta(hours=8))
 
 
-def 要資料(網址):
-    """向網址要 JSON 資料"""
+def 要資料(網址, 重試等待=(10, 30)):
+    """向網址要 JSON 資料
+    網路偶爾會卡住（逾時）或交易所主機暫時出錯（5xx）：等一下再試，最多再試兩次（等 10 秒、30 秒）
+    曾經因為一次逾時，ETF.py 整天沒更新（2026-12-12）；4xx（網址錯、沒權限）重試也沒用，直接報錯"""
     請求 = urllib.request.Request(網址, headers={"User-Agent": "Mozilla/5.0"})
-    return json.loads(urllib.request.urlopen(請求, timeout=60).read())
+    for 等待 in (*重試等待, None):
+        try:
+            return json.loads(urllib.request.urlopen(請求, timeout=60).read())
+        except urllib.error.HTTPError as 錯誤:
+            if 錯誤.code < 500 or 等待 is None:
+                raise
+            print(f"交易所回應 {錯誤.code}，{等待} 秒後重試：{網址}")
+        except (TimeoutError, urllib.error.URLError) as 錯誤:
+            if 等待 is None:
+                raise
+            print(f"連線失敗（{錯誤}），{等待} 秒後重試：{網址}")
+        time.sleep(等待)
 
 
 def 轉數字(文字):
