@@ -1643,3 +1643,40 @@ b.accent { color: var(--accent); }
 .trend-table thead th { color: var(--muted); font-weight: 400; font-size: 12px; }
 .trend-table tbody th { text-align: left; color: var(--muted); font-weight: 400; }
 .trend-table td:last-child { font-weight: 600; }
+
+/* ===================== 美化（2026-12-14） ===================== */
+/* 數字一律等寬：排行榜、卡片裡的數字上下才會對齊（中文字不受影響） */
+body { font-variant-numeric: tabular-nums; }
+
+/* 深色捲軸、選取文字的顏色，跟深色主題一致 */
+html { scrollbar-color: var(--line) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 999px; border: 2px solid var(--bg); }
+::-webkit-scrollbar-thumb:hover { background: #2a3d60; }
+::selection { background: rgba(var(--accent-rgb), 0.35); color: var(--text); }
+
+/* 用鍵盤（Tab 鍵）操作時，看得出現在在哪個按鈕上；滑鼠點的時候不會出現 */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+
+/* 摘要卡片：跟今日市場一樣「深色卡片＋左邊色帶、淡淡染色」；電腦上固定 4 張一排（不會變成 3＋1） */
+.summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.card.card-up { border-left: 3px solid var(--buy); background: linear-gradient(90deg, rgba(var(--buy-rgb), 0.06), transparent 60%), var(--panel); }
+.card.card-down { border-left: 3px solid var(--sell); background: linear-gradient(90deg, rgba(var(--sell-rgb), 0.06), transparent 60%), var(--panel); }
+.card .value .unit { font-size: 13px; font-weight: 400; color: var(--muted); margin-left: 6px; }
+
+/* 今日市場的名詞說明：收起來，點了才看 */
+.market-explain { margin-top: 4px; font-size: 11px; color: var(--muted); }
+.market-explain summary { cursor: pointer; width: fit-content; }
+.market-explain summary:hover { color: var(--text); }
+.market-explain p { margin: 4px 0 0; line-height: 1.6; }
+
+@media (max-width: 760px) {
+  .summary { grid-template-columns: 1fr 1fr; }
+
+  /* 分頁裡的大按鈕（大戶增加／減少…、今日／5日／20日漲跌…）：手機上排成一排、左右滑，不要擠成兩行 */
+  /* 左右延伸到螢幕邊緣（-16px），滑的時候按鈕從邊緣進出；上下留 6px，選中按鈕的光暈才不會被切掉 */
+  .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 6px -16px 10px; padding: 6px 16px; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs button { flex: none; padding: 7px 15px; font-size: 14px; }
+}

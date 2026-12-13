@@ -40,15 +40,17 @@ function 畫排行(元素id, 清單) {
 
 // 畫上方的摘要卡片
 function 畫摘要(買超, 賣超) {
-  const 卡片 = (標題, 內容) =>
-    `<div class="card"><div class="label">${標題}</div><div class="value">${內容}</div></div>`;
+  // 類：card-up（買超，左邊紅色帶）、card-down（賣超，綠色帶）
+  const 卡片 = (標題, 內容, 類) =>
+    `<div class="card ${類}"><div class="label">${標題}</div><div class="value">${內容}</div></div>`;
   const 加總 = (清單) => 清單.reduce((和, s) => 和 + s[目前法人], 0);
 
   document.getElementById("summary").innerHTML = [
-    卡片(`${目前法人}買超第一`, 買超[0] ? `<span class="up">${買超[0].名稱}</span><small>${號逗(買超[0][目前法人])} 張</small>` : "—"),
-    卡片(`${目前法人}賣超第一`, 賣超[0] ? `<span class="down">${賣超[0].名稱}</span><small>${號逗(賣超[0][目前法人])} 張</small>` : "—"),
-    卡片("買超前 20 名合計", `<span class="up">${號逗(加總(買超))}</span><small>張</small>`),
-    卡片("賣超前 20 名合計", `<span class="down">${號逗(加總(賣超))}</span><small>張</small>`),
+    卡片(`${目前法人}買超第一`, 買超[0] ? `<span class="up">${買超[0].名稱}</span><small>${號逗(買超[0][目前法人])} 張</small>` : "—", "card-up"),
+    卡片(`${目前法人}賣超第一`, 賣超[0] ? `<span class="down">${賣超[0].名稱}</span><small>${號逗(賣超[0][目前法人])} 張</small>` : "—", "card-down"),
+    // 合計的「張」跟數字放同一行（用 .unit，手機上不會像 small 一樣換行）
+    卡片("買超前 20 名合計", `<span class="up">${號逗(加總(買超))}</span><span class="unit">張</span>`, "card-up"),
+    卡片("賣超前 20 名合計", `<span class="down">${號逗(加總(賣超))}</span><span class="unit">張</span>`, "card-down"),
   ].join("");
 }
 
