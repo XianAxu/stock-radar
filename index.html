@@ -63,6 +63,8 @@
       <section class="board watch-alert" id="home-alert" hidden></section>
       <!-- 今日市場摘要：一句話＋四張卡片（market.js） -->
       <section class="board market" id="market"></section>
+      <!-- AI 消息面：雲端排程查新聞後的大盤一句話＋今天查的股票（消息.js） -->
+      <section class="board ai-board" id="home-ai" hidden></section>
       <!-- 自選股＋持股近期除權息（總覽.js） -->
       <section class="board watch-dividend" id="home-dividend" hidden></section>
     </div>
@@ -396,6 +398,7 @@
   <script src="data-events.js"></script>
   <script src="data-finance-trend.js"></script>
   <script src="data-strategy.js"></script>
+  <script src="data-ai.js"></script>
   <!-- 全站共用的小工具，要排在所有程式前面 -->
   <script src="工具.js"></script>
   <!-- 大分頁切換，要排在其他程式前面（原因寫在 分頁.js 最上面） -->
@@ -411,6 +414,8 @@
   <script src="排雷.js"></script>
   <!-- 個股總覽的補充區塊（更多籌碼、公司活動、財報趨勢）：stock.js 後面、filter.js 和 健檢.js 前面 -->
   <script src="補充.js"></script>
+  <!-- AI 消息面（data-ai.js）：stock.js 後面、健檢.js 和 總覽.js 前面 -->
+  <script src="消息.js"></script>
   <!-- ETF 總覽：用到 stock.js 的區塊和小工具，要排在它後面 -->
   <script src="etf.js"></script>
   <!-- 創新高／新低清單：用到 stock.js 的名字，要排在它後面 -->

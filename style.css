@@ -1832,3 +1832,39 @@ html { scrollbar-color: var(--line) transparent; }
 .checkup-score.up .checkup-score-bar { color: var(--buy); }
 .checkup-score.down .checkup-score-bar { color: var(--sell); }
 .checkup-score.neutral .checkup-score-bar { color: var(--yellow); }
+
+/* ===== AI 消息面（消息.js）：首頁卡片、個股總覽區塊 ===== */
+/* 深色底＋左邊一條色帶：利多紅、利空綠、中性灰，淡淡染色 */
+.ai-market, .ai-row, .ai-item {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--muted);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.ai-up { border-left-color: var(--buy); background-image: linear-gradient(90deg, rgba(var(--buy-rgb), 0.06), transparent 60%); }
+.ai-down { border-left-color: var(--sell); background-image: linear-gradient(90deg, rgba(var(--sell-rgb), 0.06), transparent 60%); }
+.ai-neutral { border-left-color: var(--muted); }
+.ai-market { margin-bottom: 10px; }
+.ai-market p { margin: 6px 0 0; font-size: 15px; line-height: 1.6; color: var(--text); }
+.ai-market ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.6; color: var(--text); }
+.ai-rows, .ai-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ai-rows .watch-alert-more, .ai-board .watch-alert-more { margin-top: 6px; }
+.ai-row-head, .ai-item-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.ai-row-head .name { font-weight: 600; }
+.ai-row-head .code { font-size: 12px; color: var(--muted); }
+.ai-reason { margin: 6px 0 0; font-size: 14px; line-height: 1.6; color: var(--text); overflow-wrap: anywhere; }
+.ai-strength { font-size: 12px; letter-spacing: 1px; }
+.ai-strength.up { color: var(--buy); }
+.ai-strength.down { color: var(--sell); }
+.ai-meta { font-size: 12px; color: var(--muted); }
+.ai-meta b { color: var(--yellow); font-weight: 600; }
+.ai-src { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 13px; }
+.ai-src a { color: var(--accent); text-decoration: none; overflow-wrap: anywhere; }
+.ai-src a:hover { text-decoration: underline; }
+.ai-src.none { color: var(--muted); font-size: 12px; }
+.ai-note { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+.checkup-dim li a { color: var(--accent); white-space: nowrap; text-decoration: none; }
+/* 觀察重點：多方／風險／觀察，標題用中性色（紅綠只留給漲跌） */
+.ai-watch { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 8px 0 0; font-size: 13px; line-height: 1.6; }
+.ai-watch dt { color: var(--muted); white-space: nowrap; }
+.ai-watch dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
