@@ -98,8 +98,36 @@ function 持股畫總覽(算好的) {
       ${卡("今日損益", `<b class="${色(今日)}">${持股號元(今日)}</b>`, `<span class="market-item">今天 <b class="${色(今日率)}">${號(今日率)}%</b></span>`, 今日)}
       ${卡("全部賣掉約實拿", `<b>${持股元(市值 - 費用)}</b>`, `<span class="market-item">賣出費用約 ${持股元(費用)}</span>`, 0)}
     </div>
+    ${持股比重圈(有價, 市值)}
     <p class="ov-hint">「預估損益」跟券商 App 一樣，已扣掉賣出手續費（0.1425% 打 6 折＝0.0855%；整張最低 20 元、零股最低 1 元，分開算）和證交稅（股票 0.3%、ETF 0.1%）。成本請填券商 App 上的「成本均價」，它已經含買進手續費。</p>`;
   區.hidden = false;
+}
+
+// 持股比重的甜甜圈圖：市值最大的 6 檔各一塊，其他合成「其他」
+// 顏色刻意不用紅綠（紅綠在這裡代表漲跌），用藍綠、紫、黃、橘…
+const 持股圈色們 = ["#22d3ee", "#a78bfa", "#fbbf24", "#fb923c", "#6366f1", "#38bdf8", "#64748b"];
+function 持股比重圈(有價, 總市值) {
+  if (有價.length < 2 || 總市值 <= 0) return "";
+  const 排好 = [...有價].sort((a, b) => b.市值 - a.市值);
+  const 塊們 = 排好.slice(0, 6).map((x) => ({ 名稱: 證券名稱(x.代號) || x.代號, 比: x.市值 / 總市值 }));
+  const 其他 = 排好.slice(6).reduce((s, x) => s + x.市值, 0);
+  if (其他 > 0) 塊們.push({ 名稱: `其他 ${排好.length - 6} 檔`, 比: 其他 / 總市值 });
+  // 用 SVG 圓的虛線（stroke-dasharray）畫每一塊：圓周長設成 100，比例直接當長度
+  const 半徑 = 100 / (2 * Math.PI);
+  let 起點 = 0;
+  const 圈們 = 塊們.map((塊, i) => {
+    const 長 = 塊.比 * 100;
+    const 圈 = `<circle r="${半徑}" cx="21" cy="21" fill="none" stroke="${持股圈色們[i]}" stroke-width="7"
+      stroke-dasharray="${Math.max(0, 長 - 0.4).toFixed(2)} ${(100 - 長 + 0.4).toFixed(2)}" stroke-dashoffset="${(25 - 起點).toFixed(2)}"><title>${跳脫(塊.名稱)} ${(塊.比 * 100).toFixed(1)}%</title></circle>`;
+    起點 += 長;
+    return 圈;
+  }).join("");
+  const 圖例 = 塊們.map((塊, i) => `<li><i style="background:${持股圈色們[i]}"></i><span>${跳脫(塊.名稱)}</span><b>${(塊.比 * 100).toFixed(1)}%</b></li>`).join("");
+  return `
+    <div class="hold-donut">
+      <svg viewBox="0 0 42 42" role="img" aria-label="持股比重">${圈們}<text x="21" y="20" class="hold-donut-n">${有價.length}</text><text x="21" y="26" class="hold-donut-t">檔</text></svg>
+      <ul class="hold-donut-legend">${圖例}</ul>
+    </div>`;
 }
 
 // 一檔一張卡片：左邊色帶跟著「損益」變色（不是今天漲跌）
@@ -133,7 +161,7 @@ function 持股卡片(x, 總市值) {
       </div>
       <div class="hold-grid">
         <div><small>成本</small><b>${持股價(x.成本)}</b></div>
-        <div><small>現價</small><b class="${色(x.漲幅)}">${持股價(x.現價)}</b></div>
+        <div><small>現價</small><b>${持股價(x.現價)}</b></div>
         <div><small>市值</small><b>${持股元(x.市值)}</b></div>
         <div><small>今日</small><b class="${色(x.今日損益)}">${持股號元(x.今日損益)}</b></div>
       </div>
@@ -259,14 +287,26 @@ function 持股更新提示() {
   }
 }
 
+// 表單平常收起來，只露出「＋ 新增持股」按鈕；還沒有任何持股時直接展開
+const 持股新增鈕 = document.getElementById("hold-add-btn");
+function 持股表單開關(開) {
+  持股表單.hidden = !開;
+  持股新增鈕.hidden = 開;
+  持股取消鈕.hidden = !開 || (!持股清單.length && !持股編輯中);
+}
+持股新增鈕.addEventListener("click", () => {
+  持股表單開關(true);
+  持股代號框.focus();
+});
+
 function 持股清空表單() {
   持股編輯中 = null;
   持股編輯填的 = null;
   持股表單.reset();
   持股代號框.disabled = false;
   持股送出鈕.textContent = "加入";
-  持股取消鈕.hidden = true;
   持股更新提示();
+  持股表單開關(持股清單.length === 0);
 }
 
 持股代號框.addEventListener("input", 持股更新提示);
@@ -321,7 +361,7 @@ document.getElementById("hold-list").addEventListener("click", (事件) => {
     持股股數框.value = x.股數;
     持股填成本(x);
     持股送出鈕.textContent = "更新";
-    持股取消鈕.hidden = false;
+    持股表單開關(true);
     持股更新提示();
     持股表單.scrollIntoView({ behavior: "smooth", block: "center" });
     持股股數框.focus({ preventScroll: true });
@@ -348,4 +388,5 @@ window.addEventListener("storage", (事件) => {
 
 持股畫填法();
 持股更新提示();
+持股表單開關(持股清單.length === 0);
 持股畫();

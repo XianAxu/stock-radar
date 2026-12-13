@@ -297,7 +297,8 @@ function 自選異動一列({ 代號, 異動 }) {
   const 行情 = 證券行情(代號);
   // 左邊色帶：紅色異動多就紅、綠色多就綠，一樣多就灰
   const 多 = 異動.filter((x) => x.類 === "up").length - 異動.filter((x) => x.類 === "down").length;
-  const 標籤 = 異動.slice(0, 4).map((x) => `<span class="tag ${x.類}">${x.文字}</span>`).join("");
+  // 最重要的第一個標籤加強（strong：底色深一點、粗體），掃一眼就看到重點
+  const 標籤 = 異動.slice(0, 4).map((x, i) => `<span class="tag ${x.類}${i === 0 ? " strong" : ""}">${x.文字}</span>`).join("");
   return `
     <li class="watch-alert-row clickable watch-alert-${色(多) || "flat"}" data-code="${代號}">
       <div class="watch-alert-name">
@@ -535,7 +536,11 @@ document.getElementById("watch-list").addEventListener("click", (事件) => {
   const 移除 = 事件.target.closest("[data-remove]");
   if (!移除) return;
   事件.stopPropagation();
-  自選切換(移除.dataset.remove);
+  // 先確認，避免手滑誤刪
+  const 代號 = 移除.dataset.remove;
+  const 名稱 = 證券名稱(代號) || 代號;
+  if (!confirm(`把「${名稱}」移出「${自選資料.分組們[自選資料.目前].名稱}」？`)) return;
+  自選切換(代號);
 });
 
 document.querySelectorAll("#watch-sort button").forEach((按鈕) => {

@@ -71,7 +71,8 @@
               <button data-view="外資連買">外資連買</button>
             </div>
           </div>
-          <ol id="buy-list"></ol>
+          <ol id="buy-list" class="folded"></ol>
+          <button class="fold-btn" data-fold="buy-list">展開全部 ▾</button>
         </article>
         <article class="board sell">
           <div class="board-head">
@@ -81,7 +82,8 @@
               <button data-view="外資連賣">外資連賣</button>
             </div>
           </div>
-          <ol id="sell-list"></ol>
+          <ol id="sell-list" class="folded"></ol>
+          <button class="fold-btn" data-fold="sell-list">展開全部 ▾</button>
         </article>
       </section>
       <p class="note" id="streak-note"></p>
@@ -95,8 +97,11 @@
       <!-- 族群：最強、最弱各 4 個，其他點「看全部」 -->
       <article class="board week-sectors" id="week-sectors"></article>
 
-      <!-- 個股排行：漲跌幅／外資／投信 切換，按鈕由 week.js 產生 -->
-      <nav class="tabs" id="week-tabs"></nav>
+      <!-- 個股排行：標題和「漲跌幅／外資／投信」切換放在同一列，一看就知道按鈕控制下面的排行（按鈕由 week.js 產生） -->
+      <div class="week-rank-head">
+        <h2>本週個股排行</h2>
+        <nav class="tabs" id="week-tabs"></nav>
+      </div>
       <section class="boards">
         <article class="board buy">
           <h2 id="week-top-title"></h2>
@@ -275,6 +280,8 @@
 
     <!-- ===== 我的持股（持股.js）：輸入股數、成本，用今天收盤價算損益 ===== -->
     <div id="hold-section" hidden>
+      <!-- 平常收成一顆按鈕，點了才展開表單（還沒有持股時直接展開）（持股.js） -->
+      <button class="hold-add-btn" id="hold-add-btn" type="button" hidden>＋ 新增持股</button>
       <!-- 新增／修改持股的表單 -->
       <form class="board hold-form" id="hold-form" autocomplete="off">
         <label><span>代號</span><input id="hold-code" placeholder="例如 2330" maxlength="7" required></label>

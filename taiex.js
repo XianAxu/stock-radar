@@ -57,8 +57,20 @@ function 大盤畫() {
   const 線 = 走勢路徑(值們, X, Y);
   const 首 = 值們.findIndex((v) => v != null);
   const 面積 = `${線} L${X(天數 - 1).toFixed(1)},${尺.下} L${X(首).toFixed(1)},${尺.下} Z`;
-  const 日期標 = [0, 天數 - 1]
-    .map((i, k) => `<text class="chart-date" x="${X(i).toFixed(1)}" y="${尺.高 - 2}" text-anchor="${k ? "end" : "start"}">${月日(日期們[i])}</text>`)
+  // 日期刻度：平均挑 5 個（頭、尾，中間 3 個），第一個靠左、最後一個靠右、中間置中
+  const 刻度數 = Math.min(5, 天數);
+  const 日期位置們 = [...new Set(Array.from({ length: 刻度數 }, (_, k) => Math.round((k * (天數 - 1)) / Math.max(1, 刻度數 - 1))))];
+  const 日期標 = 日期位置們
+    .map((i, k) => {
+      const 靠 = k === 0 ? "start" : k === 日期位置們.length - 1 ? "end" : "middle";
+      return `<text class="chart-date" x="${X(i).toFixed(1)}" y="${尺.高 - 2}" text-anchor="${靠}">${月日(日期們[i])}</text>`;
+    })
+    .join("");
+  // 價位刻度：最高、最低之間再加 2 條淡淡的格線（1/3、2/3 的位置）
+  const 價位們 = [最低 + 範圍 / 3, 最低 + (範圍 * 2) / 3];
+  const 價位線 = 價位們
+    .map((v) => `<line class="chart-grid taiex-grid-mid" x1="0" x2="${圖寬}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/>
+      <text class="chart-label" x="${圖寬 + 6}" y="${(Y(v) + 4).toFixed(1)}">${逗(Math.round(v))}</text>`)
     .join("");
 
   區.innerHTML = `
@@ -87,6 +99,7 @@ function 大盤畫() {
       <line class="chart-grid" x1="0" x2="${圖寬}" y1="${Y(最低)}" y2="${Y(最低)}"/>
       <text class="chart-label" x="${圖寬 + 6}" y="${Y(最高) + 4}">${逗(Math.round(最高))}</text>
       <text class="chart-label" x="${圖寬 + 6}" y="${Y(最低) + 4}">${逗(Math.round(最低))}</text>
+      ${價位線}
       <path class="taiex-area" d="${面積}"/>
       <path class="chart-line" d="${線}"/>
       ${日期標}

@@ -120,6 +120,8 @@ const 健康結果 = 健康來源們.map((來源) => {
 const 健康最差 = 健康結果.some((r) => r.等級 === "stale") ? "stale" : 健康結果.some((r) => r.等級 === "late") ? "late" : "ok";
 const 健康燈號 = document.getElementById("health-btn");
 健康燈號.className = `health-btn ${健康最差}`;
+// 燈號旁邊加短短的文字，不用猜圓點是什麼意思
+健康燈號.textContent = { ok: "已更新", late: "晚一點", stale: "未更新" }[健康最差];
 健康燈號.title = { ok: "資料都是最新的", late: "有資料晚了一點，點我看詳情", stale: "有資料沒有更新，點我看詳情" }[健康最差];
 
 // 只有「落後」才跳橫幅；「晚 1 天」常常只是排程延遲，用燈號提示就好，避免一直吵

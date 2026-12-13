@@ -69,6 +69,15 @@ function 重畫() {
   });
 }
 
+// 排行的「展開全部／收起」：切換 ol 的 folded（CSS 藏第 11 名以後）
+document.querySelectorAll(".fold-btn").forEach((按鈕) => {
+  按鈕.onclick = () => {
+    const 清單 = document.getElementById(按鈕.dataset.fold);
+    const 收起 = 清單.classList.toggle("folded");
+    按鈕.textContent = 收起 ? "展開全部 ▾" : "收起 ▴";
+  };
+});
+
 // 一開始：顯示日期、做出切換按鈕、畫第一次
 document.getElementById("date").textContent = 雷達資料.日期;
 const 按鈕區 = document.getElementById("tabs");

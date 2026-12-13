@@ -1,12 +1,19 @@
 // 把 data-volume.js 裡的「量能資料」畫成網頁，並處理分頁裡「強弱勢／創新高／新低／量增排行」三個按鈕的切換
 
+// 漲跌停（±10%，四捨五入後 9.5% 以上就算）加一個小標籤，比看數字直覺
+function 量能漲跌停(漲幅) {
+  if (漲幅 >= 9.5) return `<span class="tag up strong limit-tag">漲停</span>`;
+  if (漲幅 <= -9.5) return `<span class="tag down strong limit-tag">跌停</span>`;
+  return "";
+}
+
 // 產生量能排行的一列；右邊要顯示什麼，由「右邊」這個函式決定
 function 量能一列(名次, 股票, 長度, 右邊) {
   return `
     <li class="row clickable" data-code="${股票.代號}">
       <span class="rank">${名次}</span>
       <div>
-        <span class="name">${股票.名稱}</span><span class="code">${股票.代號}</span>
+        <span class="name">${股票.名稱}</span><span class="code">${股票.代號}</span>${量能漲跌停(股票.漲幅)}
         <div class="detail">
           收盤 ${逗(股票.收盤)}
           <span class="${色(股票.漲幅)}">${號(股票.漲幅)}%</span>

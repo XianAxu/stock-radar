@@ -244,6 +244,7 @@ function ETF一列(e, 名次, 長度, 右邊, 右邊色) {
 }
 
 // 一個排行榜：清單已經排好；取值決定長條長度，右邊決定右邊顯示的文字
+// 長條用「開根號」比例：第 1 名常常比別人大很多倍，直接照比例的話第 5 名以後幾乎看不到
 // 類別：buy（紅）、sell（綠）、surge（藍綠），決定長條顏色
 function ETF排行榜({ 標題, 類別, 清單, 取值, 右邊, 右邊色 = () => "", 小按鈕 = "", 空的 = "沒有符合的 ETF" }) {
   const 最大 = Math.max(0.01, ...清單.slice(0, ETF先顯示).map((e) => Math.abs(取值(e))));
@@ -255,7 +256,7 @@ function ETF排行榜({ 標題, 類別, 清單, 取值, 右邊, 右邊色 = () =
     <article class="board ${類別}">
       <div class="board-head"><h2>${標題}</h2>${小按鈕}</div>
       ${清單.length
-        ? `<ol>${前面.map((e, i) => ETF一列(e, i + 1, (Math.abs(取值(e)) / 最大) * 100, 右邊(e), 右邊色(e))).join("")}</ol>
+        ? `<ol>${前面.map((e, i) => ETF一列(e, i + 1, Math.sqrt(Math.abs(取值(e)) / 最大) * 100, 右邊(e), 右邊色(e))).join("")}</ol>
            ${後面.length ? `
              <details class="high-more">
                <summary>還有 ${清單.length - ETF先顯示} 檔${清單.length > ETF最多列 ? `（列出前 ${ETF最多列} 名）` : ""}</summary>

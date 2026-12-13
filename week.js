@@ -141,23 +141,36 @@ function 週畫族群() {
     區.innerHTML = `<h2>本週族群</h2><p class="note">族群資料還沒更新到同一週，晚一點再來看。</p>`;
     return;
   }
-  const 最大值 = Math.max(0.01, ...族群們.map((g) => Math.abs(g.本週漲幅)));
-  const 列 = (清單) => 清單.map((g) => 週族群一行(g, 最大值)).join("");
+  // 最強、最弱各自用自己的比例尺：不然最弱跌 15%、最強只漲 1% 時，最強那幾條會短到看不見
+  // 每一欄下面標出刻度（中線＝0，兩端＝±最長那條），看得出長條代表多少
+  const 比例 = (清單) => Math.max(0.01, ...清單.map((g) => Math.abs(g.本週漲幅)));
+  const 刻度 = (最大) => `
+    <div class="sector-row sector-scale" aria-hidden="true">
+      <span></span><span></span>
+      <span class="scale-ticks"><i>−${最大 >= 10 ? Math.round(最大) : 最大.toFixed(1)}%</i><i class="scale-zero">0</i><i>+${最大 >= 10 ? Math.round(最大) : 最大.toFixed(1)}%</i></span>
+      <span></span><span></span>
+    </div>`;
+  const 一欄 = (清單) => {
+    const 最大 = 比例(清單);
+    return `<ol class="week-sector-list">${清單.map((g) => 週族群一行(g, 最大)).join("")}</ol>${刻度(最大)}`;
+  };
+  const 全部最大 = 比例(族群們);
   區.innerHTML = `
     <h2>本週族群</h2>
     <div class="week-sector-cols">
       <div>
         <h3 class="group-title up">最強 ${週族群數量} 個</h3>
-        <ol class="week-sector-list">${列(族群們.slice(0, 週族群數量))}</ol>
+        ${一欄(族群們.slice(0, 週族群數量))}
       </div>
       <div>
         <h3 class="group-title down">最弱 ${週族群數量} 個</h3>
-        <ol class="week-sector-list">${列(族群們.slice(-週族群數量).reverse())}</ol>
+        ${一欄(族群們.slice(-週族群數量).reverse())}
       </div>
     </div>
     <details class="week-more">
       <summary>看全部 ${族群們.length} 個族群</summary>
-      <ol class="sector-list">${列(族群們)}</ol>
+      <ol class="sector-list">${族群們.map((g) => 週族群一行(g, 全部最大)).join("")}</ol>
+      ${刻度(全部最大)}
     </details>`;
 }
 
