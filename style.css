@@ -481,6 +481,48 @@ body:has(dialog[open]) { overflow: hidden; }
 .taiex-chart { margin-top: 6px; }
 .taiex-area { fill: url(#taiex-fill); }
 
+/* --- 昨晚美股（美股.js）：大盤卡片下面 4 張小卡，深色底＋左邊一條漲紅跌綠的色帶 --- */
+.us-market { margin: 14px 0 0; }
+.us-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 0 2px 8px; }
+.us-head h3 { margin: 0; font-size: 15px; }
+.us-head span { color: var(--muted); font-size: 12px; }
+.us-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.us-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "name name" "value change" "line line";
+  align-items: baseline;
+  gap: 2px 8px;
+  padding: 10px 12px;
+  background-color: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line);
+  border-radius: 12px;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.us-card:hover { border-color: var(--muted); }
+.us-name { grid-area: name; font-size: 12px; color: var(--muted); }
+.us-value { grid-area: value; font-size: 17px; font-weight: 700; }
+.us-change { grid-area: change; font-size: 13px; font-weight: 600; }
+.us-card svg { grid-area: line; width: 100%; height: 26px; margin-top: 4px; overflow: visible; }
+.us-card polyline { fill: none; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+/* 大圖視窗 */
+.us-index-tabs { flex-wrap: wrap; margin: 14px 0 10px; }
+.us-range-tabs { margin: 6px 0 8px; }
+.us-chart { margin-top: 6px; }
+.us-chart .chart-label, .us-chart .chart-date { font-size: 13px; }
+.us-area { fill: url(#us-fill); }
+.us-note { margin: 12px 0 0; font-size: 12px; }
+@media (max-width: 600px) {
+  .us-cards { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .us-value { font-size: 16px; }
+  .us-chart .chart-label, .us-chart .chart-date { font-size: 19px; }
+}
+
 /* --- 今日市場摘要（market.js）：一句話＋四張卡片 --- */
 .market { margin: 14px 0 4px; }
 .market .board-head { margin-bottom: 8px; }
