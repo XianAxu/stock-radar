@@ -872,3 +872,257 @@ def 存成網頁資料(檔名, 變數名稱, 資料, 精簡=False):
             json.dump(資料, 檔案, ensure_ascii=False, indent=1)
         檔案.write(";\n")
     print(f"\n已更新 {檔名}")
+
+
+# ===== 期交所：台指期三大法人、選擇權 Put/Call 比、匯率（期貨.py 用） =====
+# 期交所的「下載 CSV」網址可以一次問一段日期（POST 表單），不用一天一天問
+def 期交所(網址, 起, 迄, 其他=None):
+    """回傳 CSV 的每一列（第一列是欄名）；日期是 date
+    結束日期如果比「最後一個有資料的日子」晚（例如週末、還沒公布），期交所會回一頁錯誤網頁，
+    所以遇到網頁就把結束日期往前一天再問，最多退 10 天"""
+    import csv
+    import io
+    import urllib.parse
+    for _ in range(10):
+        表單 = {"queryStartDate": f"{起:%Y/%m/%d}", "queryEndDate": f"{迄:%Y/%m/%d}", **(其他 or {})}
+        請求 = urllib.request.Request(網址, data=urllib.parse.urlencode(表單).encode(), headers={"User-Agent": "Mozilla/5.0"})
+        原始 = urllib.request.urlopen(請求, timeout=60).read()
+        try:
+            文字 = 原始.decode("utf-8")
+        except UnicodeDecodeError:
+            文字 = 原始.decode("cp950", errors="replace")   # 期交所有些檔案是 Big5
+        if not 文字.lstrip().startswith("<"):
+            return [列 for 列 in csv.reader(io.StringIO(文字)) if 列]
+        迄 -= timedelta(days=1)
+        time.sleep(1)
+    return []
+
+
+def 期交所日期(文字):
+    return f"{文字.strip().replace('/', '-')}"
+
+
+def 抓台指期法人(起, 迄):
+    """臺股期貨三大法人 → {日期: {"自營商": [多空未平倉淨口數, 多空交易淨口數], "投信": [...], "外資": [...]}}"""
+    列們 = 期交所("https://www.taifex.com.tw/cht/3/futContractsDateDown", 起, 迄, {"commodityId": "TXF"})
+    if len(列們) < 2:
+        return {}
+    欄 = {名稱.strip(): i for i, 名稱 in enumerate(列們[0])}
+    結果 = {}
+    for 列 in 列們[1:]:
+        身份 = 列[欄["身份別"]].strip()
+        身份 = "外資" if 身份.startswith("外資") else 身份
+        結果.setdefault(期交所日期(列[0]), {})[身份] = [
+            int(轉數字(列[欄["多空未平倉口數淨額"]]) or 0), int(轉數字(列[欄["多空交易口數淨額"]]) or 0)]
+    return 結果
+
+
+def 抓選擇權PC比(起, 迄):
+    """臺指選擇權 Put/Call 比 → {日期: [成交量比 %, 未平倉量比 %]}"""
+    列們 = 期交所("https://www.taifex.com.tw/cht/3/pcRatioDown", 起, 迄)
+    if len(列們) < 2:
+        return {}
+    欄 = {名稱.strip(): i for i, 名稱 in enumerate(列們[0])}
+    return {期交所日期(列[0]): [轉數字(列[欄["買賣權成交量比率%"]]), 轉數字(列[欄["買賣權未平倉量比率%"]])] for 列 in 列們[1:]}
+
+
+def 抓匯率(起, 迄):
+    """期交所公布的每日美元／新台幣參考匯率 → {日期: 匯率}"""
+    列們 = 期交所("https://www.taifex.com.tw/cht/3/dailyFXRateDown", 起, 迄)
+    if len(列們) < 2:
+        return {}
+    i = next(i for i, 名稱 in enumerate(列們[0]) if 名稱.startswith("美元／新台幣"))
+    return {期交所日期(列[0]): 轉數字(列[i]) for 列 in 列們[1:] if 轉數字(列[i])}
+
+
+# ===== 借券賣出、外資持股比例、當沖（籌碼補充.py 用） =====
+def 百分比數字(文字):
+    """"87.79%" → 87.79"""
+    return 轉數字(str(文字).replace("%", ""))
+
+
+def 抓上市借券(day):
+    """證交所「信用額度總量管制餘額表」的借券賣出 → {代號: [今日餘額股數, 前日餘額股數]}
+    這張表前半段是融券、後半段是借券賣出，欄名重複（兩邊都有「前日餘額」），所以用「第二個」"""
+    資料 = 要資料(f"https://www.twse.com.tw/rwd/zh/marginTrading/TWT93U?date={day:%Y%m%d}&response=json")
+    if 資料.get("stat") != "OK" or not 資料.get("data"):
+        return None
+    欄名 = 資料["fields"]
+    前 = 欄名.index("前日餘額", 欄名.index("前日餘額") + 1)
+    今 = 欄名.index("當日餘額")
+    return {列[0].strip(): [int(轉數字(列[今]) or 0), int(轉數字(列[前]) or 0)] for 列 in 資料["data"] if 是個股(列[0].strip())}
+
+
+def 抓上櫃借券(day):
+    表 = 櫃買表(要資料(f"https://www.tpex.org.tw/www/zh-tw/margin/sbl?date={櫃買日期(day)}&response=json"))
+    if not 表:
+        return None
+    欄名 = 表["fields"]
+    前 = 欄名.index("前日餘額", 欄名.index("前日餘額") + 1)
+    今 = 欄名.index("當日餘額")
+    return {列[0].strip(): [int(轉數字(列[今]) or 0), int(轉數字(列[前]) or 0)] for 列 in 表["data"] if 是個股(列[0].strip())}
+
+
+def 抓上市外資持股(day):
+    """全體外資及陸資持股比率 → {代號: %}"""
+    資料 = 要資料(f"https://www.twse.com.tw/rwd/zh/fund/MI_QFIIS?date={day:%Y%m%d}&selectType=ALLBUT0999&response=json")
+    if 資料.get("stat") != "OK" or not 資料.get("data"):
+        return None
+    i = 資料["fields"].index("全體外資及陸資持股比率")
+    return {列[0].strip(): 百分比數字(列[i]) for 列 in 資料["data"] if 是個股(列[0].strip())}
+
+
+def 抓上櫃外資持股(day):
+    表 = 櫃買表(要資料(f"https://www.tpex.org.tw/www/zh-tw/insti/qfii?date={櫃買日期(day)}&response=json"))
+    if not 表:
+        return None
+    欄 = {名稱: i for i, 名稱 in enumerate(表["fields"])}
+    i = next(i for 名稱, i in 欄.items() if 名稱.startswith("僑外資及陸資持股比率"))
+    return {列[1].strip(): 百分比數字(列[i]) for 列 in 表["data"] if 是個股(列[1].strip())}
+
+
+def 抓上市當沖(day):
+    """→ ({代號: 當沖成交股數}, 當沖佔市場成交股數 %)"""
+    資料 = 要資料(f"https://www.twse.com.tw/rwd/zh/dayTrading/TWTB4U?date={day:%Y%m%d}&selectType=All&response=json")
+    if 資料.get("stat") != "OK" or len(資料.get("tables") or []) < 2 or not 資料["tables"][1].get("data"):
+        return None
+    統計, 個股 = 資料["tables"][0], 資料["tables"][1]
+    i = 個股["fields"].index("當日沖銷交易成交股數")
+    return ({列[0].strip(): int(轉數字(列[i]) or 0) for 列 in 個股["data"] if 是個股(列[0].strip())},
+            百分比數字(統計["data"][0][1]))
+
+
+def 抓上櫃當沖(day):
+    資料 = 要資料(f"https://www.tpex.org.tw/www/zh-tw/intraday/stat?type=Daily&date={櫃買日期(day)}&response=json")
+    表們 = 資料.get("tables") or []
+    if len(表們) < 2 or not 表們[1].get("data"):
+        return None
+    i = 表們[1]["fields"].index("當日沖銷交易成交股數")
+    return ({列[0].strip(): int(轉數字(列[i]) or 0) for 列 in 表們[1]["data"] if 是個股(列[0].strip())},
+            百分比數字(表們[0]["data"][0][1]))
+
+
+def 抓籌碼補充(day):
+    """上市＋上櫃的借券賣出、外資持股、當沖，合成一份 → {代號: [借券餘額股, 借券前日餘額股, 外資持股%, 當沖股數], "市場": [上市當沖%, 上櫃當沖%]}
+    上市有、上櫃還沒有就報錯（跟 合併 一樣）；某一個代號某一項沒有就是 None"""
+    上市借券 = 抓上市借券(day)
+    if not 上市借券:
+        return None
+    上市外資, 上市當沖 = 抓上市外資持股(day), 抓上市當沖(day)
+    上櫃借券, 上櫃外資, 上櫃當沖 = 抓上櫃借券(day), 抓上櫃外資持股(day), 抓上櫃當沖(day)
+    if not (上市外資 and 上市當沖 and 上櫃借券 and 上櫃外資 and 上櫃當沖):
+        raise RuntimeError("證交所有借券資料，但外資持股、當沖或櫃買中心還沒齊，晚一點再試")
+    借券 = {**上市借券, **上櫃借券}
+    外資 = {**上市外資, **上櫃外資}
+    當沖 = {**上市當沖[0], **上櫃當沖[0]}
+    結果 = {代號: [*借券.get(代號, [None, None]), 外資.get(代號), 當沖.get(代號, 0)] for 代號 in set(借券) | set(外資)}
+    結果["市場"] = [上市當沖[1], 上櫃當沖[1]]
+    return 結果
+
+
+# ===== 舊版公開資訊觀測站（mopsov）：法說會、庫藏股、歷年財報彙總表 =====
+# 新版觀測站有些頁面還是轉到舊版；舊版是 POST 表單、回傳 HTML 表格
+def 觀測站舊版(頁, 表單):
+    """回傳 HTML 裡所有表格的每一列（每列是格子文字的清單）"""
+    import urllib.parse
+    from html.parser import HTMLParser
+
+    表單 = {"encodeURIComponent": 1, "step": 1, "firstin": 1, "off": 1, **表單}
+    請求 = urllib.request.Request(f"https://mopsov.twse.com.tw/mops/web/ajax_{頁}",
+                                data=urllib.parse.urlencode(表單).encode(), headers={"User-Agent": "Mozilla/5.0"})
+    for 等待 in (10, 30, None):
+        try:
+            原始 = urllib.request.urlopen(請求, timeout=120).read()
+            break
+        except (TimeoutError, urllib.error.URLError) as 錯誤:
+            if 等待 is None:
+                raise
+            print(f"觀測站連線失敗（{錯誤}），{等待} 秒後重試")
+            time.sleep(等待)
+    文字 = 原始.decode("utf-8", errors="replace")
+    if "查詢過於頻繁" in 文字 or "Overrun" in 文字:
+        raise RuntimeError("觀測站說查詢太頻繁，晚一點再試")
+
+    class 解析(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.列們, self.列, self.格 = [], None, None
+
+        def handle_starttag(self, 標籤, 屬性):
+            if 標籤 == "tr":
+                self.列 = []
+            elif 標籤 in ("td", "th") and self.列 is not None:
+                self.格 = []
+
+        def handle_endtag(self, 標籤):
+            if 標籤 in ("td", "th") and self.格 is not None and self.列 is not None:
+                self.列.append(" ".join("".join(self.格).split()))
+                self.格 = None
+            elif 標籤 == "tr" and self.列 is not None:
+                if self.列:
+                    self.列們.append(self.列)
+                self.列 = None
+
+        def handle_data(self, 資料):
+            if self.格 is not None:
+                self.格.append(資料)
+
+    p = 解析()
+    p.feed(文字)
+    return p.列們
+
+
+def 抓法說會(年, 月):
+    """某年某月的法人說明會（上市＋上櫃）→ [[代號, 日期 "2026-12-15", 時間, 地點, 摘要], ...]"""
+    結果 = []
+    for 市場 in ("sii", "otc"):
+        for 列 in 觀測站舊版("t100sb02_1", {"TYPEK": 市場, "year": str(年 - 1911), "month": f"{月:02d}", "co_id": ""}):
+            if len(列) >= 6 and 是個股(列[0].strip()) and re.fullmatch(r"\d+/\d+/\d+", 列[2].strip()):
+                結果.append([列[0].strip(), 西元日期(列[2]), 列[3].strip(), 列[4].strip(), 列[5].strip()])
+        time.sleep(3)
+    return 結果
+
+
+def 抓庫藏股(起, 迄):
+    """董事會在 起～迄 之間決議的買回自家股份（上市＋上櫃）
+    → [[代號, 決議日, 目的, 預定買回股數, 價格下限, 價格上限, 期間起, 期間迄, 執行完畢 Y/N, 已買回股數（還在買是 None）], ...]
+    目的：1＝轉讓給員工、2＝股權轉換、3＝維護公司信用及股東權益"""
+    民國 = lambda d: f"{d.year - 1911}{d:%m%d}"
+    結果 = []
+    for 市場 in ("sii", "otc"):
+        for 列 in 觀測站舊版("t35sc09", {"TYPEK": 市場, "d1": 民國(起), "d2": 民國(迄), "RD": "1", "co_id": ""}):
+            # 第 13 格是「買回達一定標準資料」（連結），第 14 格才是已買回股數
+            if len(列) >= 14 and 列[0].strip().isdigit() and 是個股(列[1].strip()):
+                已買 = 轉數字(列[13]) if 列[13].strip() else None
+                結果.append([列[1].strip(), 西元日期(列[3]), 列[4].strip(), int(轉數字(列[6]) or 0),
+                           轉數字(列[7]), 轉數字(列[8]), 西元日期(列[9]), 西元日期(列[10]), 列[11].strip(),
+                           int(已買) if 已買 is not None else None])
+        time.sleep(3)
+    return 結果
+
+
+def 抓營益分析(年, 季):
+    """某一季的營益分析彙總表（上市＋上櫃一般業，數字是今年累計到這一季）
+    → {代號: [營收（百萬元）, 毛利率%, 營益率%, 稅前純益率%, 稅後純益率%]}；還沒公布就是 {}"""
+    結果 = {}
+    for 市場 in ("sii", "otc"):
+        for 列 in 觀測站舊版("t163sb06", {"TYPEK": 市場, "year": str(年 - 1911), "season": f"{季:02d}", "isQuery": "Y"}):
+            if len(列) >= 7 and 是個股(列[0].strip()) and 轉數字(列[2]) is not None:
+                結果[列[0].strip()] = [轉數字(x) for x in 列[2:7]]
+        time.sleep(3)
+    return 結果
+
+
+def 抓季EPS(年, 季):
+    """綜合損益表彙總表的「基本每股盈餘」（今年累計，各行業都有）→ {代號: EPS}
+    這份表依行業分成好幾張，每張欄位不一樣，所以每張都先找表頭裡「基本每股盈餘」在第幾欄"""
+    結果 = {}
+    for 市場 in ("sii", "otc"):
+        欄 = None
+        for 列 in 觀測站舊版("t163sb04", {"TYPEK": 市場, "year": str(年 - 1911), "season": f"{季:02d}", "isQuery": "Y"}):
+            if any("基本每股盈餘" in 格 for 格 in 列):
+                欄 = next(i for i, 格 in enumerate(列) if "基本每股盈餘" in 格)
+            elif 欄 is not None and len(列) > 欄 and 是個股(列[0].strip()):
+                結果[列[0].strip()] = 轉數字(列[欄])
+        time.sleep(3)
+    return 結果

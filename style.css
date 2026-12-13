@@ -1627,3 +1627,23 @@ b.accent { color: var(--accent); }
 #hold-checkup p.detail i.down { color: var(--sell); }
 .checkup-item[open] .checkup-first { display: none; }
 .checkup-sum b { white-space: nowrap; }
+
+/* ===== 今日市場第二排：期貨、選擇權、匯率（market.js） ===== */
+.market-cards-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 10px; }
+@media (max-width: 760px) {
+  .market-cards-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .market-cards-3 > .market-card:nth-child(3) { grid-column: span 2; }
+}
+
+/* ===== 個股總覽：公司活動、財報季度趨勢（補充.js） ===== */
+.event-list { list-style: none; margin: 4px 0 8px; padding: 0; font-size: 13px; line-height: 1.6; }
+.event-list li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.event-list li:last-child { border-bottom: none; }
+.event-list .tag { font-size: 11px; padding: 0 6px; margin-right: 6px; }
+.event-list small { color: var(--muted); margin-left: 4px; }
+.trend-table-wrap { overflow-x: auto; margin-top: 8px; }
+.trend-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.trend-table th, .trend-table td { padding: 5px 6px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.trend-table thead th { color: var(--muted); font-weight: 400; font-size: 12px; }
+.trend-table tbody th { text-align: left; color: var(--muted); font-weight: 400; }
+.trend-table td:last-child { font-weight: 600; }

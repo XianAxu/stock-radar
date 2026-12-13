@@ -73,6 +73,18 @@ jobs:
         run: python 重大訊息.py
         continue-on-error: true   # 失敗就沿用舊資料，健康檢查會亮燈
 
+      - name: 抓期交所的台指期三大法人、選擇權 Put/Call 比、美元匯率，產生 data-futures.js
+        run: python 期貨.py
+        continue-on-error: true   # 失敗就沿用舊資料，健康檢查會亮燈
+
+      - name: 抓庫藏股、法說會（舊版公開資訊觀測站），產生 data-events.js
+        run: python 公司活動.py
+        continue-on-error: true
+
+      - name: 抓最近 6 季財報彙總表（存在 history/財報趨勢），算單季毛利率、EPS，產生 data-finance-trend.js
+        run: python 財報趨勢.py
+        continue-on-error: true
+
       - name: 抓 ETF 行情、法人（存在 history/ETF行情、history/ETF法人），產生 data-etf.js、data-etf-chart.js
         run: python ETF.py
         continue-on-error: true   # ETF 失敗不要擋住個股資料，健康檢查會亮燈
@@ -85,7 +97,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data.js data-volume.js data-sector.js data-streak.js data-chart.js data-ma.js data-week.js data-index.js data-us.js data-value.js data-revenue.js data-dividend.js data-risk.js data-finance.js data-news.js data-etf.js data-etf-chart.js data-strategy.js history/策略 history/法人 history/行情 history/月營收 history/財報 history/重大訊息 history/ETF行情 history/ETF法人
+          git add -A data.js data-volume.js data-sector.js data-streak.js data-chart.js data-ma.js data-week.js data-index.js data-us.js data-value.js data-revenue.js data-dividend.js data-risk.js data-finance.js data-news.js data-futures.js data-events.js data-finance-trend.js data-etf.js data-etf-chart.js data-strategy.js history/策略 history/法人 history/行情 history/月營收 history/財報 history/重大訊息 history/財報趨勢 history/ETF行情 history/ETF法人
           if git diff --cached --quiet; then
             echo "資料沒有變化，不用更新"
           else
