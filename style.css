@@ -1628,12 +1628,8 @@ b.accent { color: var(--accent); }
 .checkup-item[open] .checkup-first { display: none; }
 .checkup-sum b { white-space: nowrap; }
 
-/* ===== 今日市場第二排：期貨、選擇權、匯率（market.js） ===== */
-.market-cards-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 10px; }
-@media (max-width: 760px) {
-  .market-cards-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .market-cards-3 > .market-card:nth-child(3) { grid-column: span 2; }
-}
+/* ===== 今日市場第二排：外資台指期、選擇權、美元、人民幣（market.js）；跟第一排一樣 4 欄、手機 2×2 ===== */
+.market-cards-2nd { margin-top: 10px; }
 
 /* ===== 個股總覽：公司活動、財報季度趨勢（補充.js） ===== */
 .event-list { list-style: none; margin: 4px 0 8px; padding: 0; font-size: 13px; line-height: 1.6; }

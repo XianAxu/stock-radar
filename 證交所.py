@@ -926,12 +926,12 @@ def 抓選擇權PC比(起, 迄):
     return {期交所日期(列[0]): [轉數字(列[欄["買賣權成交量比率%"]]), 轉數字(列[欄["買賣權未平倉量比率%"]])] for 列 in 列們[1:]}
 
 
-def 抓匯率(起, 迄):
-    """期交所公布的每日美元／新台幣參考匯率 → {日期: 匯率}"""
+def 抓匯率(起, 迄, 幣別="美元"):
+    """期交所公布的每日參考匯率 → {日期: 匯率}；幣別：「美元」或「人民幣」（欄名是「美元／新台幣」「人民幣／新台幣」）"""
     列們 = 期交所("https://www.taifex.com.tw/cht/3/dailyFXRateDown", 起, 迄)
     if len(列們) < 2:
         return {}
-    i = next(i for i, 名稱 in enumerate(列們[0]) if 名稱.startswith("美元／新台幣"))
+    i = next(i for i, 名稱 in enumerate(列們[0]) if 名稱.startswith(f"{幣別}／新台幣"))
     return {期交所日期(列[0]): 轉數字(列[i]) for 列 in 列們[1:] if 轉數字(列[i])}
 
 
