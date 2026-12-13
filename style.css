@@ -1306,6 +1306,11 @@ b.accent { color: var(--accent); }
 .etf-types { display: flex; gap: 8px; flex-wrap: wrap; }
 .etf-types small { margin-left: 4px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .etf-types .active small { color: var(--accent); }
+/* 第二排細類（台股／美股／海外才有）：跟第一排長得一樣，下面一行灰色小字說明 */
+.etf-subtypes { margin-top: -6px; }
+.etf-subtypes[hidden] { display: none; }   /* .presets 有 display: flex，會蓋過 hidden */
+.etf-subtype-note { flex-basis: 100%; margin: 0; color: var(--muted); font-size: 12px; }
+.etf-subtype-note:empty { display: none; }
 #etf-summary b { font-variant-numeric: tabular-nums; }
 /* 配息畫面只有一欄，佔滿整排 */
 #etf-boards.single { grid-template-columns: 1fr; }

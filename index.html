@@ -236,10 +236,16 @@
     <div id="etf-section" hidden>
       <!-- 切換四種畫面的按鈕，由 etf.js 產生 -->
       <nav class="tabs" id="etf-tabs"></nav>
-      <!-- 依類型篩選：全部／股票／債券／槓桿反向… -->
+      <!-- 依分類篩選（etf.js 的 ETF畫分類按鈕）：第一排大類（台股／美股／海外／債券…），
+           選了台股、美股、海外才出現第二排細類（市值型、高股息、大盤指數…） -->
       <div class="presets">
-        <span class="presets-label">類型</span>
+        <span class="presets-label">分類</span>
         <div class="etf-types" id="etf-types"></div>
+      </div>
+      <div class="presets etf-subtypes" id="etf-subtypes" hidden>
+        <span class="presets-label">細分</span>
+        <div class="etf-types" id="etf-subtype-buttons"></div>
+        <p class="etf-subtype-note" id="etf-subtype-note"></p>
       </div>
       <p class="note" id="etf-summary"></p>
       <section class="boards" id="etf-boards"></section>
