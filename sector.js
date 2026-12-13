@@ -69,7 +69,7 @@ function 一個色塊(族群, 欄位, 最大值) {
       <div class="tile-head">
         <div>
           <div class="tile-name">${族群.名稱}</div>
-          <div class="tile-sub">成交 ${Math.round(族群.成交億).toLocaleString("zh-TW")} 億・佔 ${族群.成交比重.toFixed(1)}%</div>
+          <div class="tile-sub">成交 ${逗(Math.round(族群.成交億))} 億・佔 ${族群.成交比重.toFixed(1)}%</div>
         </div>
         <div class="tile-main ${色(族群[欄位])}">
           ${號(族群[欄位])}${設定.單位}
@@ -127,7 +127,7 @@ function 打開族群(名稱) {
     .map((s) => `
       <tr class="clickable" data-code="${s.代號}">
         <td><span class="name">${s.名稱}</span><span class="code">${s.代號}</span></td>
-        <td>${s.收盤.toLocaleString("zh-TW")}</td>
+        <td>${逗(s.收盤)}</td>
         <td class="${色(s.漲幅)}">${號(s.漲幅)}%</td>
         <td>${s.成交億.toFixed(2)}</td>
       </tr>`)
@@ -137,7 +137,7 @@ function 打開族群(名稱) {
     <div class="dialog-head">
       <div>
         <div class="dialog-title">${族群.名稱}</div>
-        <div class="tile-sub">成交 ${Math.round(族群.成交億).toLocaleString("zh-TW")} 億・佔全市場 ${族群.成交比重.toFixed(1)}%</div>
+        <div class="tile-sub">成交 ${逗(Math.round(族群.成交億))} 億・佔全市場 ${族群.成交比重.toFixed(1)}%</div>
       </div>
       <button class="dialog-close" aria-label="關閉">✕</button>
     </div>

@@ -58,7 +58,7 @@ function 大盤畫() {
   const 首 = 值們.findIndex((v) => v != null);
   const 面積 = `${線} L${X(天數 - 1).toFixed(1)},${尺.下} L${X(首).toFixed(1)},${尺.下} Z`;
   const 日期標 = [0, 天數 - 1]
-    .map((i, k) => `<text class="chart-date" x="${X(i).toFixed(1)}" y="${尺.高 - 2}" text-anchor="${k ? "end" : "start"}">${日期們[i].slice(5).replace("-", "/")}</text>`)
+    .map((i, k) => `<text class="chart-date" x="${X(i).toFixed(1)}" y="${尺.高 - 2}" text-anchor="${k ? "end" : "start"}">${月日(日期們[i])}</text>`)
     .join("");
 
   區.innerHTML = `

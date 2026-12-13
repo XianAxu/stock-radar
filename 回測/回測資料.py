@@ -19,6 +19,14 @@ import contextlib
 import io
 import json
 import os
+import sys
+
+# 這支程式放在 回測/ 資料夾裡（2026-12 從專案最上層搬進來）：
+#   backtest/、history/ 和 證交所.py 都在上一層（專案最上層），
+#   所以先切到上一層、也讓 import 找得到上一層的檔案；不管從哪裡執行都一樣
+根目錄 = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.chdir(根目錄)
+sys.path.insert(0, 根目錄)
 import time
 from datetime import date, datetime, timedelta
 

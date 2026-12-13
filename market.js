@@ -114,7 +114,7 @@ function 市場畫() {
   const [外資, 投信, 自營, 合計] = s.法人億;
   const 總家數 = s.上漲 + s.下跌 + s.平盤 || 1;
   // 融資是晚上才更新，日期可能比其他資料早一天，不一樣時標出來
-  const 融資日期 = 融資資料.日期 !== 量能資料.日期 ? `<small>（${融資資料.日期.slice(5).replace("-", "/")}）</small>` : "";
+  const 融資日期 = 融資資料.日期 !== 量能資料.日期 ? `<small>（${月日(融資資料.日期)}）</small>` : "";
 
   document.getElementById("market").innerHTML = `
     <div class="board-head">

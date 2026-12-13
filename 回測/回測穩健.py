@@ -11,8 +11,8 @@
 #   每個都另外跑一次「只在成交金額前 150 大裡挑」（大型股版）
 #
 # 執行兩次比較有沒有股利（PowerShell）：
-#   python 回測穩健.py                          → backtest/回測結果9.md（有股利）
-#   $env:回測股利="0"; python 回測穩健.py       → backtest/回測結果9_沒有股利.md
+#   python 回測/回測穩健.py                     → backtest/回測結果9.md（有股利）
+#   $env:回測股利="0"; python 回測/回測穩健.py  → backtest/回測結果9_沒有股利.md
 from 回測價值 import *
 
 

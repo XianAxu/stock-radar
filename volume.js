@@ -8,10 +8,10 @@ function 量能一列(名次, 股票, 長度, 右邊) {
       <div>
         <span class="name">${股票.名稱}</span><span class="code">${股票.代號}</span>
         <div class="detail">
-          收盤 ${股票.收盤.toLocaleString("zh-TW")}
+          收盤 ${逗(股票.收盤)}
           <span class="${色(股票.漲幅)}">${號(股票.漲幅)}%</span>
-          　成交 ${股票.張數.toLocaleString("zh-TW")} 張
-          　均量 ${股票.均量.toLocaleString("zh-TW")} 張
+          　成交 ${逗(股票.張數)} 張
+          　均量 ${逗(股票.均量)} 張
         </div>
         <div class="bar" style="width:${Math.max(4, 長度)}%"></div>
       </div>
@@ -30,7 +30,7 @@ function 畫量能排行(元素id, 清單, 取值, 右邊) {
 function 畫量能() {
   const 條件 = 量能資料.條件;
   document.getElementById("volume-note").textContent =
-    `只列入今天成交量 ${條件.最少張數.toLocaleString("zh-TW")} 張以上的個股；均量 = 前 ${條件.均量天數} 個交易日的平均成交量。`;
+    `只列入今天成交量 ${逗(條件.最少張數)} 張以上的個股；均量 = 前 ${條件.均量天數} 個交易日的平均成交量。`;
 
   畫量能排行("strong-list", 量能資料.排行.強勢, (s) => s.漲幅, (s) => `${號(s.漲幅)}%`);
   畫量能排行("weak-list", 量能資料.排行.弱勢, (s) => s.漲幅, (s) => `${號(s.漲幅)}%`);
