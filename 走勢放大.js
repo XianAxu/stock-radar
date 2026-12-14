@@ -1,7 +1,8 @@
 // 走勢圖放大：個股總覽「近期走勢」右上的「⤢ 放大」，跳出一個大視窗（手機上是全螢幕）
 //   1. 大圖：折線／K 線、3 個月／6 個月／1 年（跟小圖共用 走勢目前圖型）
-//   2. 技術指標：疊在價格上的「均線」「布林通道」，下面一格可以換成 成交量／KD／MACD／RSI／外資／投信
-//   3. 自己畫線：趨勢線（點兩下）、水平線（點一下），存在 localStorage 的「走勢畫線」，下次打開同一檔還在
+//   2. 技術指標：疊在價格上的「均線」「布林通道」「K 線型態」，下面一格可以換成 成交量／KD／MACD／RSI／乖離率／DMI／OBV／ATR／外資／投信
+//      （乖離率、DMI、OBV、ATR、K 線型態的計算在 走勢指標.js）
+//   3. 自己畫線：趨勢線（點兩下）、水平線（點一下）、方框（點兩個對角），存在 localStorage 的「走勢畫線」，下次打開同一檔還在
 // 資料：chart.js 的 走勢資料（60 天）＋走勢載入長（一年）＋走勢載入K（開高低）
 //   指標一律用「全部的資料」算完再切出要看的那段：MACD、KD 要一段時間才會穩定，切了再算會不準
 // 指標和畫線只是看圖的輔助，畫面上一直寫著「不是買賣建議」
@@ -11,20 +12,20 @@ const 放大視窗 = document.getElementById("chart-dialog");
 const 放大內容 = document.getElementById("chart-zoom");
 
 // ===== 1. 設定（記在 localStorage，下次打開一樣） =====
-const 放大下方們 = ["成交量", "KD", "MACD", "RSI", "外資", "投信"];
+const 放大下方們 = ["成交量", "KD", "MACD", "RSI", "乖離率", "DMI", "OBV", "ATR", "外資", "投信"];
 const 放大設定 = (() => {
-  const 預設 = { 均線: true, 布林: false, 下方: "成交量" };
+  const 預設 = { 均線: true, 布林: false, 型態: true, 下方: "成交量" };
   try { return { ...預設, ...JSON.parse(localStorage.getItem("走勢放大") || "{}") }; } catch { return 預設; }
 })();
 const 放大存設定 = () => { try { localStorage.setItem("走勢放大", JSON.stringify(放大設定)); } catch {} };
 
-// 畫的線：{代號: [{種類: "趨勢", 點們: [[日期, 價], [日期, 價]]} 或 {種類: "水平", 價}]}
+// 畫的線：{代號: [{種類: "趨勢" 或 "方框", 點們: [[日期, 價], [日期, 價]]} 或 {種類: "水平", 價}]}
 const 放大線們 = (() => { try { return JSON.parse(localStorage.getItem("走勢畫線") || "{}") || {}; } catch { return {}; } })();
 const 放大存線 = () => { try { localStorage.setItem("走勢畫線", JSON.stringify(放大線們)); } catch {} };
 
-let 放大目前 = null;        // {代號, 日期們, 收們, 開們, 高們, 低們, 量們, 外資們, 投信們, 指標}
-let 放大畫線模式 = null;    // null（看圖）、"趨勢"、"水平"
-let 放大第一點 = null;      // 畫趨勢線時，第一下點的 [日期, 價]
+let 放大目前 = null;        // {代號, 日期們, 收們, 開們, 高們, 低們, 量們, 外資們, 投信們, 融資們, 指標}
+let 放大畫線模式 = null;    // null（看圖）、"趨勢"、"水平"、"方框"
+let 放大第一點 = null;      // 畫趨勢線、方框時，第一下點的 [日期, 價]
 let 放大座標 = null;        // 最近一次畫圖的換算方式（滑鼠位置 → 第幾天、價格）
 
 // ===== 2. 技術指標（都用全部資料算；那天沒收盤就是 null） =====
@@ -117,14 +118,15 @@ async function 放大打開(代號) {
     <div class="zoom-bar">
       <div class="mini-tabs chart-tabs">${["折線", "K線"].map((名) => `<button data-zoom-type="${名}">${名.replace("K線", "K 線")}</button>`).join("")}</div>
       <div class="mini-tabs chart-tabs">${Object.keys(走勢範圍們).map((名) => `<button data-zoom-range="${名}">${名.replace("個月", " 個月").replace("1年", "1 年")}</button>`).join("")}</div>
-      <div class="mini-tabs chart-tabs"><button data-zoom-over="均線">均線</button><button data-zoom-over="布林">布林通道</button></div>
+      <div class="mini-tabs chart-tabs"><button data-zoom-over="均線">均線</button><button data-zoom-over="布林">布林通道</button><button data-zoom-over="型態">K 線型態</button></div>
     </div>
     <div class="zoom-bar">
-      <div class="mini-tabs chart-tabs zoom-lower">${放大下方們.filter((名) => !(是ETF(代號) && 名 === "融資")).map((名) => `<button data-zoom-lower="${名}">${名}</button>`).join("")}</div>
+      <div class="mini-tabs chart-tabs zoom-lower">${放大下方們.map((名) => `<button data-zoom-lower="${名}">${名}</button>`).join("")}</div>
     </div>
     <div class="zoom-bar zoom-draw">
       <button class="ghost-btn" data-zoom-draw="趨勢">╱ 趨勢線</button>
       <button class="ghost-btn" data-zoom-draw="水平">─ 水平線</button>
+      <button class="ghost-btn" data-zoom-draw="方框">▭ 方框</button>
       <button class="ghost-btn" data-zoom-undo>↶ 復原</button>
       <button class="ghost-btn" data-zoom-clear>清除畫線</button>
       <span class="zoom-hint"></span>
@@ -141,7 +143,12 @@ async function 放大打開(代號) {
         <li><b>KD</b>：今天收盤落在最近 9 天最高～最低之間的哪裡（0～100）。80 以上偏熱、20 以下偏冷；K 線（黃）往上穿過 D 線（紫）叫黃金交叉。強勢股可能一直停在 80 以上（鈍化）。</li>
         <li><b>MACD</b>：短期（12 日）和長期（26 日）平均的差（黃）跟它的 9 日平均（紫）；柱子紅的代表短期力道比較強、綠的比較弱。反應比 KD 慢，比較適合看中期方向。</li>
         <li><b>RSI</b>：最近 14 天漲的力道佔漲跌總力道幾 %。70 以上偏熱、30 以下偏冷。</li>
-        <li><b>畫線</b>：趨勢線點兩個點（例如兩個低點連起來），會往右延伸成虛線；水平線點一下，常拿來標前高、前低。線存在這台電腦的瀏覽器裡。</li>
+        <li><b>乖離率</b>：收盤離 20 日線（黃）、60 日線（紫）幾 %。離太遠常會往均線靠回去，但「多遠算遠」每檔不同，所以解讀時跟這檔自己過去一年比。</li>
+        <li><b>DMI</b>：+DI（紅）＝往上的力道、−DI（綠）＝往下的力道，ADX（白）＝趨勢強不強、不管方向。ADX 20 以下像盤整，25 以上趨勢明顯。</li>
+        <li><b>OBV（能量潮）</b>：上漲那天加上成交量、下跌那天減掉，一直累積（黃），紫線是它的 20 日平均。價格創新高但 OBV 沒跟上，代表上漲時的量沒有跟著放大。</li>
+        <li><b>ATR</b>：最近 14 天平均一天的波動幅度（含跳空），用來看這檔股票平常一天大概動多少。</li>
+        <li><b>K 線型態</b>：十字線、長上／下影線、長紅／長黑 K、吞噬、跳空。▲（紅，在 K 線下面）偏多、▼（綠，在上面）偏空、黃點是十字線。「長」「大」都是跟這檔最近 20 天比。</li>
+        <li><b>畫線</b>：趨勢線點兩個點（例如兩個低點連起來），會往右延伸成虛線；水平線點一下，常拿來標前高、前低；方框點兩個對角，框出一段盤整區間，右上角會寫上下緣和高度 %。線存在這台電腦的瀏覽器裡。</li>
         <li>網站的回測顯示，單看技術型訊號扣掉交易成本後大多沒有效果，請當成參考就好。</li>
       </ul>
     </details>`;
@@ -164,7 +171,7 @@ async function 放大打開(代號) {
       開們: 接好.日期們.map((_, i) => K.開們[i] ?? null),
       高們: 接好.日期們.map((_, i) => K.高們[i] ?? null),
       低們: 接好.日期們.map((_, i) => K.低們[i] ?? null),
-      量們: 接好.數列[3] || [], 外資們: 接好.數列[1] || [], 投信們: 接好.數列[2] || [],
+      量們: 接好.數列[3] || [], 外資們: 接好.數列[1] || [], 投信們: 接好.數列[2] || [], 融資們: 接好.數列[4] || [],
     };
     const 高們 = 放大目前.高們.map((v, i) => v ?? 收們[i]), 低們 = 放大目前.低們.map((v, i) => v ?? 收們[i]);
     放大目前.指標 = {
@@ -173,7 +180,14 @@ async function 放大打開(代號) {
       KD: 放大KD(收們, 高們, 低們),
       MACD: 放大MACD(收們),
       RSI: 放大RSI(收們),
+      乖離20: 指標乖離(收們, 20),
+      乖離60: 指標乖離(收們, 60),
+      DMI: 指標DMI(收們, 高們, 低們),
+      ATR: 指標ATR(收們, 高們, 低們),
+      型態們: 指標型態們(放大目前.開們, 放大目前.高們, 放大目前.低們, 收們),
     };
+    const OBV = 指標OBV(收們, 放大目前.量們);
+    放大目前.指標.OBV = { 值們: OBV, 均: 走勢算均線(OBV, 20) };
     放大畫();
     放大畫解讀();
   } catch {
@@ -192,13 +206,15 @@ function 放大更新按鈕() {
   const 提示 = 放大內容.querySelector(".zoom-hint");
   if (提示) {
     提示.textContent = 放大畫線模式 === "趨勢" ? (放大第一點 ? "再點第二個點" : "在圖上點第一個點（例如一個低點）")
+      : 放大畫線模式 === "方框" ? (放大第一點 ? "再點對角那一點" : "在圖上點方框的一個角")
       : 放大畫線模式 === "水平" ? "在圖上點一下要畫的價位" : "";
   }
 }
 
 // ===== 3.5 指標解讀：把最新一天各指標的狀態翻成白話，再互相對照（交叉驗證） =====
 // 每個指標給一個方向：+1 偏多、-1 偏空、0 中性；另外標「過熱」「偏冷」這種提醒
-// 分兩組：趨勢（均線、MACD：看中期方向，反應慢但比較穩）、動能（KD、RSI：看短線力道，反應快但容易來回）
+// 分兩組：趨勢（均線、MACD、DMI：看中期方向，反應慢但比較穩）、動能（KD、RSI：看短線力道，反應快但容易來回）
+// 另外：位置（布林、乖離率）、量（成交量、OBV）、波動（ATR，只給資訊）、型態（最近 5 天的 K 線型態）、籌碼（法人、融資）
 // 兩組方向一樣＝訊號比較一致；不一樣＝常見的是「上漲中拉回」或「跌深反彈」
 // 只陳述資料，不寫買賣建議
 function 放大解讀(資) {
@@ -207,7 +223,9 @@ function 放大解讀(資) {
   const 收 = 資.收們[i];
   const 前幾天 = (值們, 天) => { for (let j = i - 天; j >= 0; j--) if (值們[j] != null) return 值們[j]; return null; };
   const 兩 = (v) => (v == null ? "—" : 逗(Math.round(v * 100) / 100));
-  const 項們 = [];   // {名, 組, 分, 狀態, 說明, 提醒}
+  const 項們 = [];   // {名, 組, 分, 狀態, 說明, 提醒, 資訊（只給資訊、不算多空）}
+  const 近 = (值們, 天) => 值們.slice(Math.max(0, i - 天 + 1), i + 1);
+  const 百分位 = (值們, v) => { const 有 = 值們.filter((x) => x != null); return 有.length ? 有.filter((x) => x <= v).length / 有.length : 0.5; };
 
   // 1. 均線：價格在幾條均線之上、排列、20 日線往上還是往下
   const [m5, m20, m60] = 指.均線們.map((m) => m.值們[i]);
@@ -308,26 +326,150 @@ function 放大解讀(資) {
     });
   }
 
+  // 7. 乖離率：離 20 日線幾 %；跟這檔自己過去一年比（每檔股票的「正常距離」不一樣）
+  const 乖 = 指.乖離20[i];
+  if (乖 != null) {
+    const 位 = 百分位(近(指.乖離20, 250), 乖);
+    const 乖60 = 指.乖離60[i];
+    const 熱冷 = 位 >= 0.9 ? "熱" : 位 <= 0.1 ? "冷" : "";
+    項們.push({
+      名: "乖離率", 組: "位置", 分: 0,
+      狀態: 熱冷 === "熱" ? "離均線偏遠（上方）" : 熱冷 === "冷" ? "離均線偏遠（下方）" : "距離正常",
+      說明: `收盤在 20 日線${乖 >= 0 ? "上方" : "下方"} ${Math.abs(乖).toFixed(1)}%${乖60 != null ? `、60 日線${乖60 >= 0 ? "上方" : "下方"} ${Math.abs(乖60).toFixed(1)}%` : ""}。跟這檔過去一年比，${熱冷 === "熱" ? "比 90% 的日子都離得更遠，漲得比較急，常會往均線靠回去（可能是回檔，也可能是盤整等均線跟上）。" : 熱冷 === "冷" ? "比 90% 的日子都跌得更遠，跌得比較急，常會出現反彈或盤整等均線跟下來。" : "在平常的範圍內。"}`,
+      提醒: 熱冷,
+    });
+  }
+
+  // 8. DMI：ADX 看趨勢強不強；ADX 20 以上才看 +DI、−DI 誰大（趨勢不明顯時 +DI、−DI 常常來回）
+  const { 正DI, 負DI, ADX } = 指.DMI;
+  let ADX狀態 = null;
+  if (ADX[i] != null && 正DI[i] != null) {
+    const a = ADX[i], 前a = 前幾天(ADX, 5);
+    const 往上 = 前a != null && a > 前a;
+    const 多 = 正DI[i] > 負DI[i];
+    ADX狀態 = a < 20 ? "弱" : a >= 25 && 往上 ? "強" : "中";
+    項們.push({
+      名: "DMI", 組: "趨勢", 分: a >= 20 ? (多 ? 1 : -1) : 0,
+      狀態: a < 20 ? "趨勢不明顯" : `${a >= 25 ? "趨勢明顯" : "趨勢普通"}・${多 ? "多方" : "空方"}較強`,
+      說明: `+DI ${兩(正DI[i])}、−DI ${兩(負DI[i])}，ADX ${兩(a)}${前a != null ? `（5 天前 ${兩(前a)}，${往上 ? "往上" : "往下"}）` : ""}。${a < 20 ? "ADX 在 20 以下，比較像盤整，+DI、−DI 誰大參考性低。" : `${多 ? "往上" : "往下"}的力道比較大${往上 ? "，而且趨勢在變強" : "，但趨勢強度在減弱"}。`}`,
+    });
+  }
+
+  // 9. OBV：在自己的 20 日平均之上＝最近上漲日的量比較多；再看「價創新高、OBV 沒跟上」這種背離
+  const { 值們: O, 均: O均 } = 指.OBV;
+  if (O[i] != null && O均[i] != null) {
+    const 上 = O[i] > O均[i];
+    const 近收 = 近(資.收們, 20).filter((v) => v != null), 近O = 近(O, 20).filter((v) => v != null);
+    let 背離 = "";
+    if (近收.length >= 15 && 收 >= Math.max(...近收) && O[i] < Math.max(...近O)) 背離 = "頂";
+    else if (近收.length >= 15 && 收 <= Math.min(...近收) && O[i] > Math.min(...近O)) 背離 = "底";
+    項們.push({
+      名: "OBV", 組: "量", 分: 上 ? 1 : -1,
+      狀態: 背離 === "頂" ? "價創高、量能沒跟上" : 背離 === "底" ? "價創低、量能沒跟下" : 上 ? "在 20 日平均之上" : "在 20 日平均之下",
+      說明: `${上 ? "最近上漲日的成交量比較多，買盤比較積極。" : "最近下跌日的成交量比較多，賣盤比較積極。"}${背離 === "頂" ? "收盤是近 20 天最高，但 OBV 沒有創新高：上漲時的量沒有跟著放大，要留意力道。" : 背離 === "底" ? "收盤是近 20 天最低，但 OBV 沒有創新低：下跌時的賣壓沒有跟著變大。" : ""}`,
+      背離,
+    });
+  }
+
+  // 10. ATR：平常一天大概波動多少（只給資訊，不算多空）
+  const A = 指.ATR[i];
+  if (A != null) {
+    const 現 = A / 收;
+    const 近收們 = 近(資.收們, 250);
+    const 過去 = 近(指.ATR, 250).map((v, k) => (v == null || !近收們[k] ? null : v / 近收們[k]));
+    const 位 = 百分位(過去, 現);
+    項們.push({
+      名: "ATR", 組: "波動", 分: 0, 資訊: true,
+      狀態: 位 >= 0.8 ? "波動比平常大" : 位 <= 0.2 ? "波動比平常小" : "波動普通",
+      說明: `最近 14 天平均一天波動約 ${兩(A)} 元（${(現 * 100).toFixed(1)}%）。照這個幅度，兩天的正常起伏大約在 ${兩(收 - 2 * A)}～${兩(收 + 2 * A)} 之間（只是平常波動的範圍，不是預測）。`,
+    });
+  }
+
+  // 11. K 線型態：最近 5 個交易日出現過的型態；今天的型態決定方向
+  const 型態們 = 指.型態們;
+  if (資.開們[i] != null) {
+    const 列們 = [];
+    for (let k = i, 數 = 0; k >= 0 && 數 < 5; k--) {
+      if (資.收們[k] == null) continue;
+      數 += 1;
+      型態們[k].forEach((x) => 列們.push({ ...x, 日期: 資.日期們[k], 今天: k === i }));
+    }
+    const 今天向 = 型態們[i].reduce((s, x) => s + x.方向, 0);
+    const 近向 = 列們.reduce((s, x) => s + x.方向, 0);
+    項們.push({
+      名: "K 線型態", 組: "型態", 分: Math.sign(今天向),
+      狀態: 型態們[i].length ? 型態們[i].map((x) => x.名).join("・") : 列們.length ? `近 5 天${近向 > 0 ? "偏多" : 近向 < 0 ? "偏空" : "多空都有"}` : "沒有明顯型態",
+      說明: 列們.length ? 列們.slice(0, 4).map((x) => `${x.今天 ? "今天" : 月日(x.日期)} ${x.名}：${x.說明}。`).join("") + (列們.length > 4 ? `（另外還有 ${列們.length - 4} 個）` : "") + "單一根 K 線的訊號很短線，要配合趨勢看。"
+        : "最近 5 個交易日沒有明顯的 K 線型態。",
+    });
+  }
+
+  // 12. 法人：外資、投信最近 5 天合計和連續幾天
+  const 法人們 = [["外資", 資.外資們], ["投信", 資.投信們]].filter(([, 值們]) => 值們[i] != null);
+  let 法人分 = 0;
+  if (法人們.length) {
+    let 合計 = 0;
+    const 段們 = 法人們.map(([名, 值們]) => {
+      const 五 = 近(值們, 5).reduce((s, v) => s + (v ?? 0), 0);
+      合計 += 五;
+      const 向 = Math.sign(值們[i]);
+      let 連 = 0;
+      for (let k = i; k >= 0 && 值們[k] != null && 向 !== 0 && Math.sign(值們[k]) === 向; k--) 連++;
+      return `${名}近 5 天${五 >= 0 ? "買超" : "賣超"} ${逗(Math.abs(五))} 張${連 >= 2 ? `、連 ${連} 天${向 > 0 ? "買" : "賣"}` : ""}`;
+    });
+    法人分 = Math.sign(合計);
+    項們.push({
+      名: "法人", 組: "籌碼", 分: 法人分,
+      狀態: 合計 > 0 ? "近 5 天合計買超" : 合計 < 0 ? "近 5 天合計賣超" : "買賣差不多",
+      說明: `${段們.join("；")}。`,
+    });
+  }
+
+  // 13. 融資：最近 5 天增減，配合股價漲跌看（只給資訊，不算多空）；ETF 沒有融資資料
+  const 融 = 資.融資們[i], 融前 = 前幾天(資.融資們, 5);
+  let 融資情況 = "";
+  if (融 != null && 融前 != null && 融前 > 0) {
+    const 變 = 融 - 融前, 變率 = (變 / 融前) * 100;
+    const 價前 = 前幾天(資.收們, 5);
+    const 價變 = 價前 ? 收 - 價前 : 0;
+    const 明顯 = Math.abs(變率) >= 3;
+    融資情況 = !明顯 ? "" : 變 > 0 && 價變 < 0 ? "增跌" : 變 < 0 && 價變 > 0 ? "減漲" : 變 > 0 && 價變 > 0 ? "增漲" : "減跌";
+    項們.push({
+      名: "融資", 組: "籌碼", 分: 0, 資訊: true,
+      狀態: !明顯 ? "變化不大" : 變 > 0 ? "近 5 天增加" : "近 5 天減少",
+      說明: `融資餘額 ${逗(融)} 張，近 5 天${變 >= 0 ? "增加" : "減少"} ${逗(Math.abs(變))} 張（${號(變率, 1)}%），同期股價${價變 >= 0 ? "上漲" : "下跌"}。${融資情況 === "增跌" ? "股價跌、融資卻增加：用借錢買的散戶在接，籌碼比較亂。" : 融資情況 === "減漲" ? "股價漲、融資減少：籌碼比較乾淨，上漲比較不是靠散戶借錢追。" : 融資情況 === "增漲" ? "股價漲、融資也增加：有散戶借錢追價，之後回檔時賣壓可能比較大。" : 融資情況 === "減跌" ? "股價跌、融資也減少：借錢買的人在退場。" : ""}`,
+    });
+  }
+
   // ===== 交叉驗證 =====
   const 組分 = (組) => 項們.filter((x) => x.組 === 組).reduce((s, x) => s + x.分, 0);
   const 趨勢 = 組分("趨勢"), 動能 = 組分("動能");
   const 方向 = (n) => (n > 0 ? "偏多" : n < 0 ? "偏空" : "中性");
   const 結論們 = [];
-  if (趨勢 >= 1 && 動能 >= 1) 結論們.push("趨勢（均線、MACD）和動能（KD、RSI）都偏多，方向一致，是比較明確的上漲走勢。");
-  else if (趨勢 <= -1 && 動能 <= -1) 結論們.push("趨勢（均線、MACD）和動能（KD、RSI）都偏空，方向一致，是比較明確的下跌走勢。");
+  if (趨勢 >= 1 && 動能 >= 1) 結論們.push("趨勢（均線、MACD、DMI）和動能（KD、RSI）都偏多，方向一致，是比較明確的上漲走勢。");
+  else if (趨勢 <= -1 && 動能 <= -1) 結論們.push("趨勢（均線、MACD、DMI）和動能（KD、RSI）都偏空，方向一致，是比較明確的下跌走勢。");
   else if (趨勢 >= 1 && 動能 <= -1) 結論們.push("中期趨勢還偏多，但短線動能轉弱：常見於上漲途中的拉回整理，要看能不能守住 20 日線。");
   else if (趨勢 <= -1 && 動能 >= 1) 結論們.push("中期趨勢還偏空，但短線動能轉強：常見於跌深反彈，要看能不能站回 20 日線、MACD 跟著翻正，才算轉強。");
   else 結論們.push("各指標方向不一致，比較像盤整，或是正在轉折、方向還沒出來。");
   const 熱 = 項們.filter((x) => x.提醒 === "熱").map((x) => x.名), 冷 = 項們.filter((x) => x.提醒 === "冷").map((x) => x.名);
   if (熱.length >= 2) 結論們.push(`${熱.join("、")}同時在高檔：短線漲多，接下來波動可能變大。`);
   else if (冷.length >= 2) 結論們.push(`${冷.join("、")}同時在低檔：短線跌多，接下來可能有反彈，也可能繼續弱勢。`);
+  if (ADX狀態 === "弱") 結論們.push("ADX 在 20 以下，比較像盤整：這時 KD、RSI 的高低檔比較有參考性，均線、MACD 容易來回交叉。");
+  else if (ADX狀態 === "強") 結論們.push("ADX 在 25 以上而且往上，趨勢明顯：這時 KD、RSI 容易一直停在高檔或低檔（鈍化），均線、MACD 比較能反映方向。");
   if (項們.some((x) => x.窄)) 結論們.push("布林通道很窄：最近波動很小，之後可能出現比較大的走勢。");
   const 量 = 項們.find((x) => x.名 === "成交量");
   if (量 && 量.分 !== 0) 結論們.push(量.分 === Math.sign(趨勢 + 動能) ? `今天${量.狀態}，量能跟著價格走，支持目前的方向。` : `今天${量.狀態}，跟其他指標的方向不太一樣，要留意。`);
-  const 總分 = 項們.reduce((s, x) => s + x.分, 0);
+  const OBV項 = 項們.find((x) => x.名 === "OBV");
+  if (OBV項?.背離 === "頂") 結論們.push("價格創近期新高，但 OBV（量能）沒有跟上：上漲的力道可能不如表面上強。");
+  else if (OBV項?.背離 === "底") 結論們.push("價格創近期新低，但 OBV（量能）沒有跟著創低：下跌的賣壓可能在減少。");
+  const 價方向 = Math.sign(趨勢);
+  if (法人分 !== 0 && 價方向 !== 0) 結論們.push(法人分 === 價方向 ? `法人最近 5 天${法人分 > 0 ? "買超" : "賣超"}，跟價格趨勢同方向。` : `法人最近 5 天${法人分 > 0 ? "買超" : "賣超"}，跟價格趨勢的方向相反，要留意是誰在推動價格。`);
+  if (融資情況 === "增跌" || 融資情況 === "增漲") 結論們.push(融資情況 === "增跌" ? "股價下跌但融資增加，籌碼偏亂。" : "股價上漲、融資也明顯增加，散戶借錢追價的比重變高。");
+  const 計 = 項們.filter((x) => !x.資訊);
+  const 總分 = 計.reduce((s, x) => s + x.分, 0);
   return {
     日期: 資.日期們[i], 項們, 結論們, 趨勢: 方向(趨勢), 動能: 方向(動能),
-    多: 項們.filter((x) => x.分 > 0).length, 空: 項們.filter((x) => x.分 < 0).length, 中: 項們.filter((x) => x.分 === 0).length,
+    多: 計.filter((x) => x.分 > 0).length, 空: 計.filter((x) => x.分 < 0).length, 中: 計.filter((x) => x.分 === 0).length,
     總: 總分 >= 3 ? "偏多" : 總分 <= -3 ? "偏空" : "方向不一致",
   };
 }
@@ -354,11 +496,11 @@ function 放大畫解讀() {
       ${解.項們.map((x) => `
         <div class="zoom-read-item">
           <div class="zoom-read-name"><b>${x.名}</b><small>${x.組}</small></div>
-          <span class="tag ${類(x.分) || "neutral"}">${x.狀態}</span>
+          <span class="tag ${x.資訊 ? "info" : 類(x.分) || "neutral"}">${x.狀態}</span>
           <p>${x.說明}</p>
         </div>`).join("")}
     </div>
-    <p class="zoom-read-note">這是照固定規則把指標翻成白話，不是預測：指標看的都是過去的價格和量，同時出現相反的訊號很常見，網站回測也顯示單看技術訊號扣掉成本後大多沒有效果。</p>`;
+    <p class="zoom-read-note">ATR、融資只給資訊、不算進偏多偏空。這是照固定規則把指標翻成白話，不是預測：指標看的都是過去的價格和量，同時出現相反的訊號很常見，網站回測也顯示單看技術訊號扣掉成本後大多沒有效果。</p>`;
 }
 
 // ===== 4. 畫圖 =====
@@ -426,6 +568,16 @@ function 放大畫() {
     <path class="zoom-boll mid" d="${路徑(布林.中, 價Y)}"/>`;
   const 均線圖 = 均線們.map((m) => `<path class="chart-ma ${m.類}" d="${路徑(m.值們, 價Y)}"/>`).join("");
 
+  // K 線型態的記號：偏多 ▲ 畫在最低點下面、偏空 ▼ 畫在最高點上面、十字線是黃點（同一天好幾個型態就加總方向）
+  const 型態圖 = !放大設定.型態 ? "" : 切(指.型態們).map((列, i) => {
+    if (!列.length) return "";
+    const 向 = 列.reduce((s, x) => s + x.方向, 0);
+    const x = X(i), 大 = Math.min(5, Math.max(3, 間隔 * 0.4));
+    if (向 > 0) { const y = 價Y(低們[i] ?? 收們[i]) + 4; return `<path class="zoom-pat up" d="M${x.toFixed(1)},${y.toFixed(1)} l${大},${(大 * 1.6).toFixed(1)} h${-2 * 大} Z"/>`; }
+    if (向 < 0) { const y = 價Y(高們[i] ?? 收們[i]) - 4; return `<path class="zoom-pat down" d="M${x.toFixed(1)},${y.toFixed(1)} l${大},${(-大 * 1.6).toFixed(1)} h${-2 * 大} Z"/>`; }
+    return `<circle class="zoom-pat flat" cx="${x.toFixed(1)}" cy="${(價Y(高們[i] ?? 收們[i]) - 7).toFixed(1)}" r="${(大 * 0.7).toFixed(1)}"/>`;
+  }).join("");
+
   // 下面那一格
   const 下 = 放大下方圖(資, 起, 天數, X, 下上, 下下, 間隔, 圖寬);
 
@@ -442,6 +594,18 @@ function 放大畫() {
     const [[日1, 價1], [日2, 價2]] = 線.點們;
     const i1 = 第幾天.get(日1), i2 = 第幾天.get(日2);
     if (i1 == null || i2 == null || i1 === i2) return "";
+    if (線.種類 === "方框") {
+      // 方框：左右＝兩個日期、上下＝兩個價格；右上角寫上緣／下緣和高度 %（上緣比下緣高幾 %）
+      const 右x = X(Math.max(i1, i2) - 起);
+      if (右x < 0) return "";
+      const 左x = Math.max(0, X(Math.min(i1, i2) - 起));
+      const 上價 = Math.max(價1, 價2), 下價 = Math.min(價1, 價2);
+      const y1 = 價Y(上價), y2 = 價Y(下價);
+      const 字 = `${價字(上價)}／${價字(下價)}・${(((上價 - 下價) / 下價) * 100).toFixed(1)}%`;
+      const 靠右 = 右x > 150;
+      return `<rect class="zoom-rect" x="${左x.toFixed(1)}" y="${y1.toFixed(1)}" width="${Math.max(1, 右x - 左x).toFixed(1)}" height="${Math.max(1, y2 - y1).toFixed(1)}"/>
+        <text class="zoom-rect-text" x="${(靠右 ? 右x - 4 : 左x + 4).toFixed(1)}" y="${(y1 < 價上 + 16 ? y1 + 14 : y1 - 5).toFixed(1)}" text-anchor="${靠右 ? "end" : "start"}">${字}</text>`;
+    }
     const 斜率 = (價2 - 價1) / (i2 - i1);   // 每天漲跌多少
     const 右i = Math.max(i1, i2);
     const 末i = 起 + 天數 - 1;
@@ -463,11 +627,13 @@ function 放大畫() {
       ${布林圖}
       ${主圖}
       ${均線圖}
+      ${型態圖}
       <line class="chart-zero" x1="0" x2="${圖寬}" y1="${價下}" y2="${價下}"/>
       <text class="zoom-label zoom-lower-name" x="0" y="${下上 - 8}">${下.名稱}</text>
       ${下.圖}
       ${畫的線}
       <line class="zoom-preview" visibility="hidden"/>
+      <rect class="zoom-preview-box" visibility="hidden"/>
       ${日期標}
       <line class="chart-cross zoom-cross-x" y1="${價上}" y2="${下下}" visibility="hidden"/>
       <line class="chart-cross zoom-cross-y" x1="0" x2="${圖寬}" visibility="hidden"/>
@@ -490,6 +656,7 @@ function 放大畫() {
       `<span class="chart-day">${短日期(資.日期們[g])}</span>`,
       資.開們[g] != null ? `<span>開 <b>${值(資.開們[g])}</b> 高 <b>${值(資.高們[g])}</b> 低 <b>${值(資.低們[g])}</b></span>` : "",
       `<span>收 <b>${值(收)}</b>${漲 != null ? ` <b class="${色(漲)}">${號(漲)}%</b>` : ""}</span>`,
+      ...(指.型態們[g] || []).map((x) => `<span class="zoom-pat-name"><i class="${x.方向 > 0 ? "up" : x.方向 < 0 ? "down" : "flat"}">${x.方向 > 0 ? "▲" : x.方向 < 0 ? "▼" : "●"}</i>${x.名}</span>`),
       ...均線們.map((m) => `<span class="chart-legend"><i class="${m.類}"></i>${m.名} <b>${值(m.值們[i])}</b></span>`),
       布林 ? `<span class="chart-legend"><i class="boll"></i>布林 <b>${值(布林.上[i])}／${值(布林.下[i])}</b></span>` : "",
       下.當天(g),
@@ -514,8 +681,9 @@ function 放大下方圖(資, 起, 天數, X, 上, 下, 間隔, 圖寬) {
   const 條寬 = Math.max(1, 間隔 * 0.62);
   const 線Y = (最低, 最高) => (v) => 下 - ((v - 最低) / (最高 - 最低 || 1)) * (下 - 上);
   const 路徑 = (值們, Y) => 走勢路徑(值們, X, Y);
-  const 參考線 = (Y, 值們) => 值們.map((v) => `<line class="chart-grid" x1="0" x2="${圖寬}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/>
-    <text class="zoom-label" x="${圖寬 + 6}" y="${(Y(v) + 4).toFixed(1)}">${v}</text>`).join("");
+  const 參考線 = (Y, 值們, 字 = (v) => v) => 值們.map((v) => `<line class="chart-grid" x1="0" x2="${圖寬}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/>
+    <text class="zoom-label" x="${圖寬 + 6}" y="${(Y(v) + 4).toFixed(1)}">${字(v)}</text>`).join("");
+  const 有值 = (...列們) => 列們.flatMap(切).filter((v) => v != null);
   const 兩位 = (v) => (v == null ? "—" : v.toFixed(2));
 
   if (名 === "KD" || 名 === "RSI") {
@@ -547,6 +715,48 @@ function 放大下方圖(資, 起, 天數, X, 上, 下, 間隔, 圖寬) {
       當天: (g) => `<span class="chart-legend"><i class="ind1"></i>DIF <b>${兩位(DIF[g])}</b></span><span class="chart-legend"><i class="ind2"></i>訊號 <b>${兩位(訊號[g])}</b></span><span>柱 <b class="${色(柱[g] ?? 0)}">${兩位(柱[g])}</b></span>`,
     };
   }
+  if (名 === "乖離率") {
+    const a = 資.指標.乖離20, b = 資.指標.乖離60;
+    const 大 = Math.max(1, ...有值(a, b).map(Math.abs));
+    const Y = 線Y(-大, 大);
+    const 格 = Math.max(1, Math.floor(大 / 2));
+    return {
+      名稱: "乖離率（%，20 日・60 日）",
+      圖: `${參考線(Y, [格, -格], (v) => 號(v, 0))}<line class="chart-zero" x1="0" x2="${圖寬}" y1="${Y(0)}" y2="${Y(0)}"/><path class="zoom-ind1" d="${路徑(切(a), Y)}"/><path class="zoom-ind2" d="${路徑(切(b), Y)}"/>`,
+      當天: (g) => `<span class="chart-legend"><i class="ind1"></i>20日 <b class="${色(a[g] ?? 0)}">${a[g] == null ? "—" : 號(a[g]) + "%"}</b></span><span class="chart-legend"><i class="ind2"></i>60日 <b class="${色(b[g] ?? 0)}">${b[g] == null ? "—" : 號(b[g]) + "%"}</b></span>`,
+    };
+  }
+  if (名 === "DMI") {
+    const { 正DI, 負DI, ADX } = 資.指標.DMI;
+    const Y = 線Y(0, Math.max(50, ...有值(正DI, 負DI, ADX)));
+    return {
+      名稱: "DMI（14 日）",
+      圖: `${參考線(Y, [20, 40])}<path class="zoom-dmi-up" d="${路徑(切(正DI), Y)}"/><path class="zoom-dmi-down" d="${路徑(切(負DI), Y)}"/><path class="zoom-adx" d="${路徑(切(ADX), Y)}"/>`,
+      當天: (g) => `<span class="chart-legend"><i class="dmi-up"></i>+DI <b>${兩位(正DI[g])}</b></span><span class="chart-legend"><i class="dmi-down"></i>−DI <b>${兩位(負DI[g])}</b></span><span class="chart-legend"><i class="adx"></i>ADX <b>${兩位(ADX[g])}</b></span>`,
+    };
+  }
+  if (名 === "OBV") {
+    const { 值們: O, 均 } = 資.指標.OBV;
+    const 值們 = 有值(O, 均);
+    const 低 = Math.min(...值們), 高 = Math.max(...值們);
+    const Y = 線Y(低, 高);
+    const 萬 = (v) => (Math.abs(v) >= 10000 ? `${逗(Math.round(v / 10000))}萬` : 逗(Math.round(v)));
+    return {
+      名稱: "OBV 能量潮（張）",
+      圖: `${參考線(Y, [高, 低], 萬)}<path class="zoom-ind1" d="${路徑(切(O), Y)}"/><path class="zoom-ind2" d="${路徑(切(均), Y)}"/>`,
+      當天: (g) => `<span class="chart-legend"><i class="ind1"></i>OBV <b>${O[g] == null ? "—" : 萬(O[g])}</b></span><span class="chart-legend"><i class="ind2"></i>20日平均 <b>${均[g] == null ? "—" : 萬(均[g])}</b></span>`,
+    };
+  }
+  if (名 === "ATR") {
+    const A = 資.指標.ATR;
+    const 大 = Math.max(...有值(A), 0.01);
+    const Y = 線Y(0, 大 * 1.1);
+    return {
+      名稱: "ATR（14 日，元）",
+      圖: `${參考線(Y, [大], (v) => v.toFixed(v >= 10 ? 0 : 2))}<path class="zoom-ind1" d="${路徑(切(A), Y)}"/>`,
+      當天: (g) => `<span class="chart-legend"><i class="ind1"></i>ATR <b>${兩位(A[g])} 元</b>${A[g] != null && 資.收們[g] ? `（${((A[g] / 資.收們[g]) * 100).toFixed(1)}%）` : ""}</span>`,
+    };
+  }
   // 成交量、外資、投信：長條
   const 是量 = 名 === "成交量";
   const 原 = 是量 ? 資.量們 : 名 === "外資" ? 資.外資們 : 資.投信們;
@@ -576,7 +786,7 @@ function 放大接滑鼠(svg, 顯示) {
   const 觸 = svg.querySelector(".zoom-touch");
   const 十X = svg.querySelector(".zoom-cross-x"), 十Y = svg.querySelector(".zoom-cross-y");
   const 價底 = svg.querySelector(".zoom-cross-bg"), 價字 = svg.querySelector(".zoom-cross-price");
-  const 預覽 = svg.querySelector(".zoom-preview");
+  const 預覽 = svg.querySelector(".zoom-preview"), 預覽框 = svg.querySelector(".zoom-preview-box");
   const 位置 = (事件) => {
     const 框 = svg.getBoundingClientRect();
     const x = ((事件.clientX - 框.left) / 框.width) * 座.寬;
@@ -604,8 +814,16 @@ function 放大接滑鼠(svg, 顯示) {
       預覽.setAttribute("x2", 座.X(i)); 預覽.setAttribute("y2", y);
       藏([預覽], false);
     }
+    // 畫方框時，第一個角到滑鼠之間先畫一個預覽框
+    if (放大畫線模式 === "方框" && 放大第一點 && 在價區) {
+      const x1 = 座.X(放大目前.日期們.indexOf(放大第一點[0]) - 座.起), y1 = 座.價Y(放大第一點[1]);
+      const x2 = 座.X(i);
+      預覽框.setAttribute("x", Math.min(x1, x2)); 預覽框.setAttribute("width", Math.abs(x2 - x1));
+      預覽框.setAttribute("y", Math.min(y1, y)); 預覽框.setAttribute("height", Math.abs(y - y1));
+      藏([預覽框], false);
+    }
   };
-  const 離開 = () => { 顯示(座.天數 - 1); 藏([十X, 十Y, 價底, 價字, 預覽], true); };
+  const 離開 = () => { 顯示(座.天數 - 1); 藏([十X, 十Y, 價底, 價字, 預覽, 預覽框], true); };
   觸.addEventListener("pointermove", 移);
   觸.addEventListener("pointerdown", 移);
   觸.addEventListener("pointerleave", 離開);
@@ -624,8 +842,8 @@ function 放大接滑鼠(svg, 顯示) {
       放大更新按鈕();
       return;
     } else {
-      if (日期 === 放大第一點[0]) return;   // 同一天兩個點畫不出斜線
-      線們.push({ 種類: "趨勢", 點們: [放大第一點, [日期, 價]].sort((a, b) => a[0].localeCompare(b[0])) });
+      if (日期 === 放大第一點[0]) return;   // 同一天兩個點畫不出斜線、方框
+      線們.push({ 種類: 放大畫線模式, 點們: [放大第一點, [日期, 價]].sort((a, b) => a[0].localeCompare(b[0])) });
     }
     放大存線();
     放大畫線模式 = null;
