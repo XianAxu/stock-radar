@@ -139,6 +139,7 @@ function 定額模擬(計畫, 價格) {
 }
 
 // ===== 3. 畫面 =====
+// 卡片平常只顯示數字；走勢圖和明細收在 <details>，點開才看（不然一張卡片佔太多版面）
 // 小走勢圖：藍綠實線＝資產（市值＋配息）、灰色虛線＝投入的錢；跟漲跌無關，所以不用紅綠
 function 定額小圖(線) {
   if (線.length < 2) return "";
@@ -170,7 +171,8 @@ function 定額明細(結果) {
   ].sort((a, b) => a.日期.localeCompare(b.日期));
   return `
     <details class="dca-details">
-      <summary>扣款、配息明細（${結果.買們.length} 次扣款${結果.配們.length ? `、${結果.配們.length} 次配息` : ""}）</summary>
+      <summary>走勢圖、明細（${結果.買們.length} 次扣款${結果.配們.length ? `、${結果.配們.length} 次配息` : ""}）</summary>
+      ${定額小圖(結果.線)}
       <table class="dca-table">
         <thead><tr><th>日期</th><th>事件</th><th>價格</th><th>股數</th><th>金額</th></tr></thead>
         <tbody>${列們.map((x) => x.html).join("")}</tbody>
@@ -209,7 +211,6 @@ function 定額卡片(計畫, 第幾, 結果) {
         <div><small>配息</small><b>${定額元(結果.配息)}</b></div>
       </div>
       ${提醒們.length ? `<div class="tags">${提醒們.map((x) => `<span class="tag">${x}</span>`).join("")}</div>` : ""}
-      ${定額小圖(結果.線)}
       ${定額明細(結果)}
     </li>`;
 }

@@ -1872,22 +1872,22 @@ html { scrollbar-color: var(--line) transparent; }
 
 /* == 定期定額試算（定期定額.js）==================================== */
 .dca-form { grid-template-columns: 1fr 1fr 1fr 1.2fr auto; }
-.dca-list { grid-template-columns: 1fr; margin-bottom: 12px; }
+.dca-list { grid-template-columns: 1fr 1fr; align-items: start; margin-bottom: 12px; }   /* 電腦上兩張一排，手機一張；align-items: start：一張點開明細，旁邊那張不會跟著被拉長 */
 .dca-card { cursor: default; }
 .dca-card .name.clickable { cursor: pointer; }
 .dca-card .name.clickable:hover { color: var(--accent); }
 .dca-empty { color: var(--muted); font-size: 14px; padding: 12px 0; }
-/* 六格：投入｜累積股數｜平均成本｜現價｜市值｜配息 */
-.dca-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+/* 六格：投入｜累積股數｜平均成本／現價｜市值｜配息，排成兩排 */
+.dca-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 /* 小走勢圖：資產＝藍綠實線、投入＝灰色虛線（跟漲跌無關，不用紅綠） */
-.dca-legend { display: flex; gap: 14px; margin-top: 12px; font-size: 12px; color: var(--muted); }
+.dca-legend { display: flex; gap: 14px; margin-top: 10px; font-size: 12px; color: var(--muted); }
 .dca-legend span::before { content: ""; display: inline-block; width: 16px; margin-right: 5px; vertical-align: middle; border-top: 2px solid var(--accent); }
 .dca-legend .dca-key-cost::before { border-top: 2px dashed var(--muted); }
 .dca-chart { display: block; width: 100%; height: auto; margin-top: 4px; overflow: visible; }
 .dca-chart polyline { fill: none; stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .dca-asset { stroke: var(--accent); }
 .dca-cost { stroke: var(--muted); stroke-dasharray: 5 4; }
-.dca-chart text { fill: var(--muted); font-size: 11px; }
+.dca-chart text { fill: var(--muted); font-size: 14px; }   /* 卡片半寬時約 12px */
 /* 明細表：點開才看 */
 .dca-details { margin-top: 10px; font-size: 13px; }
 .dca-details summary { cursor: pointer; color: var(--muted); width: fit-content; }
@@ -1902,7 +1902,7 @@ html { scrollbar-color: var(--line) transparent; }
 
 @media (max-width: 760px) {
   .dca-form { grid-template-columns: 1fr 1fr; }
-  .dca-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dca-list { grid-template-columns: 1fr; }
   .dca-chart text { font-size: 22px; }
   .dca-table th, .dca-table td { padding: 6px 4px; }
 }
