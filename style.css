@@ -1316,6 +1316,12 @@ b.accent { color: var(--accent); }
 .chart-section .board-head h3 { margin: 0; }
 /* 範圍按鈕（3 個月／6 個月／1 年）緊跟在標題後面，長條圖的切換按鈕靠右 */
 .chart-section .chart-range { margin-right: auto; }
+/* K 線：收盤比開盤高＝紅、低＝綠（台股習慣）、一樣＝灰；直的細線是影線（最高～最低） */
+.k-up { fill: var(--buy); stroke: var(--buy); }
+.k-down { fill: var(--sell); stroke: var(--sell); }
+.k-flat { fill: var(--muted); stroke: var(--muted); }
+.chart line.k-up, .chart line.k-down, .chart line.k-flat { stroke-width: 1; }
+.chart rect.k-up, .chart rect.k-down, .chart rect.k-flat { stroke-width: 0; }
 /* 圖上面那一行：滑過時顯示那天的數字 */
 .chart-info { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); min-height: 20px; font-variant-numeric: tabular-nums; }
 .chart-info b { color: var(--text); }

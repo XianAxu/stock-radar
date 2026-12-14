@@ -14,9 +14,9 @@ from 證交所 import 抓行情, 抓法人, 是ETF, ETF類型, 補齊紀錄, 讀
 
 
 def 抓ETF收盤張數(day):
-    """某一天所有 ETF 的收盤價和成交張數：{代號: [收盤, 張數]}（跟 history/行情 同格式）"""
+    """某一天所有 ETF 的收盤、成交張數、開高低：{代號: [收盤, 張數, 開盤, 最高, 最低]}（跟 history/行情 同格式）"""
     行情 = 抓行情(day, 要=是ETF)
-    return {代號: [x["收盤"], x["張數"]] for 代號, x in 行情.items()} if 行情 else None
+    return {代號: [x["收盤"], x["張數"], x["開盤"], x["最高"], x["最低"]] for 代號, x in 行情.items()} if 行情 else None
 
 
 def 抓ETF法人(day):

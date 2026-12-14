@@ -63,7 +63,7 @@ function 走勢載入長(代號) {
 // 把長資料（只有收盤、張數）接在 data-chart.js 的 60 天前面（要畫幾天，畫圖時再切）
 //   長資料每週才更新，最近幾天以 data-chart.js 為準：只拿比 data-chart.js 第一天還早的日子
 //   舊的那段沒有外資、投信、融資，放 null（圖上那段就空白）
-function 走勢接長(數列, 近日期們, [長日期們, [長收盤們, 長張數們]]) {
+function 走勢接長(數列, 近日期們, [長日期們, [長收盤們, 長張數們]]) {   // 長資料第 3～5 條（開高低）給 走勢K們 用
   const 前段 = 長日期們.map((日期, i) => i).filter((i) => 長日期們[i] < 近日期們[0]);
   const 空白 = 前段.map(() => null);
   const 接 = (前, 後) => [...前, ...(後 || 近日期們.map(() => null))];
@@ -77,6 +77,29 @@ function 走勢接長(數列, 近日期們, [長日期們, [長收盤們, 長張
       接(空白, 數列[4]),
     ],
   };
+}
+
+// ----- K 線：開盤、最高、最低（K線.py 的 data-kline.js，按了「K 線」才下載；收盤已經在 data-chart.js） -----
+//   6 個月、1 年比較舊的日子，用 chart-long/{代號}.json 的第 3～5 條（長走勢.py 每週六更新）
+//   記住使用者選折線還是 K 線（存在 localStorage 的「走勢圖型」），下次打開網頁也一樣
+let 走勢目前圖型 = (() => { try { return localStorage.getItem("走勢圖型") === "K線" ? "K線" : "折線"; } catch { return "折線"; } })();
+let 走勢K載入中 = null;
+function 走勢載入K() {
+  走勢K載入中 ??= 走勢載入檔案("data-kline.js").catch((錯誤) => { 走勢K載入中 = null; throw 錯誤; });
+  return 走勢K載入中;
+}
+// 照「日期們」排好那一檔的 {開們, 高們, 低們}；最近 60 天用 data-kline.js，更早的用長資料（有的話）
+//   那天沒有開高低（沒交易、很舊的紀錄）就是 null，圖上只畫收盤一條短橫線
+function 走勢K們(代號, 日期們, 長) {
+  const 查 = new Map();
+  if (長) {
+    const [長日期們, 長數列] = 長;
+    長日期們.forEach((日期, i) => { if (長數列[2]?.[i] != null) 查.set(日期, [長數列[2][i], 長數列[3][i], 長數列[4][i]]); });
+  }
+  const 近 = typeof K線資料 !== "undefined" && K線資料.全部[代號];
+  if (近) K線資料.日期們.forEach((日期, i) => { if (近[0][i] != null) 查.set(日期, [近[0][i], 近[1][i], 近[2][i]]); });
+  const 當天 = 日期們.map((日期) => 查.get(日期) || null);
+  return { 開們: 當天.map((x) => x && x[0]), 高們: 當天.map((x) => x && x[1]), 低們: 當天.map((x) => x && x[2]) };
 }
 
 // ===== 2. 圖的尺寸（SVG 的座標，實際大小會跟著畫面縮放） =====
@@ -197,6 +220,10 @@ function 走勢區塊(代號) {
     <section class="ov-section chart-section" data-chart-code="${代號}">
       <div class="board-head">
         <h3>近期走勢</h3>
+        <div class="mini-tabs chart-tabs chart-type">
+          ${["折線", "K線"].map((名) =>
+            `<button data-chart-type="${名}" class="${名 === 走勢目前圖型 ? "active" : ""}">${名.replace("K線", "K 線")}</button>`).join("")}
+        </div>
         <div class="mini-tabs chart-tabs chart-range">
           ${Object.keys(走勢範圍們).map((名) =>
             `<button data-chart-range="${名}" class="${名 === 走勢目前範圍 ? "active" : ""}">${名.replace("個月", " 個月").replace("1年", "1 年")}</button>`).join("")}
@@ -231,27 +258,31 @@ function 走勢畫圖(代號) {
     區.querySelector(".chart-box").innerHTML = `<p class="note">沒有這檔的走勢資料。</p>`;
     return;
   }
-  const 範圍 = 走勢目前範圍;
-  if (範圍 === "3個月") {
-    走勢畫出(區, 代號, 走勢資料.日期們, 數列, 範圍);
-    return;
-  }
-  走勢載入長(代號)
-    .then((長) => {
-      // 下載期間使用者又換了範圍（或關掉視窗）：這張就不畫了，以最後按的為準
-      if (走勢目前範圍 !== 範圍 || !區.isConnected) return;
-      const 接好 = 走勢接長(數列, 走勢資料.日期們, 長);
-      走勢畫出(區, 代號, 接好.日期們, 接好.數列, 範圍);
+  const 範圍 = 走勢目前範圍, 圖型 = 走勢目前圖型;
+  const 要K = 圖型 === "K線";
+  // 下載期間使用者又換了範圍、圖型（或關掉視窗）：這張就不畫了，以最後按的為準
+  const 過時 = () => 走勢目前範圍 !== 範圍 || 走勢目前圖型 !== 圖型 || !區.isConnected;
+  if (要K && typeof K線資料 === "undefined") 區.querySelector(".chart-box").innerHTML = `<p class="note">載入 K 線資料中…</p>`;
+  Promise.all([
+    範圍 === "3個月" ? null : 走勢載入長(代號),
+    要K ? 走勢載入K().then(() => true, () => false) : false,   // K 線資料載入失敗：改畫折線
+  ])
+    .then(([長, 有K]) => {
+      if (過時()) return;
+      const 接好 = 長 ? 走勢接長(數列, 走勢資料.日期們, 長) : { 日期們: 走勢資料.日期們, 數列 };
+      const K = 有K ? 走勢K們(代號, 接好.日期們, 長) : null;
+      走勢畫出(區, 代號, 接好.日期們, 接好.數列, 範圍, K);
+      if (要K && !有K) 區.querySelector(".chart-summary").insertAdjacentHTML("beforeend", "<br><small>K 線資料載入失敗，先顯示折線。</small>");
     })
     .catch(() => {
-      if (走勢目前範圍 !== 範圍 || !區.isConnected) return;
+      if (過時()) return;
       區.querySelector(".chart-box").innerHTML = `<p class="note">長期走勢載入失敗，請稍後再試，或先看 3 個月。</p>`;
     });
 }
 
 // 真正畫圖：全部日期們、數列們（可能比要畫的長），均線用全部資料算，再切出最後 N 天畫
 //   先算再切：60 日線在圖的最左邊也有值，不會一開頭就空一大段
-function 走勢畫出(區, 代號, 全部日期們, 全部數列, 範圍) {
+function 走勢畫出(區, 代號, 全部日期們, 全部數列, 範圍, 全部K = null) {
   const 天數 = Math.min(走勢範圍們[範圍], 全部日期們.length);
   const 切 = (值們) => 值們.slice(-天數);
   const 數列 = 全部數列.map((值們) => 切(值們 || []));
@@ -261,6 +292,9 @@ function 走勢畫出(區, 代號, 全部日期們, 全部數列, 範圍) {
   const 下方值 = 下方.取值(數列);
   const 融資餘額們 = 數列[4] || [];
   const 日期們 = 切(全部日期們);
+  // K 線：開高低也切出最後 N 天；一天都沒有開高低就當成折線畫
+  const K = 全部K && 全部K.開們.slice(-天數).some((v) => v != null)
+    ? { 開們: 切(全部K.開們), 高們: 切(全部K.高們), 低們: 切(全部K.低們) } : null;
   const 尺 = 走勢尺寸;
   const 圖寬 = 尺.寬 - 尺.右邊留白;
   const 間隔 = 圖寬 / 天數;
@@ -273,8 +307,10 @@ function 走勢畫出(區, 代號, 全部日期們, 全部數列, 範圍) {
   // 價格：最高的在最上面、最低的在最下面
   // 上下範圍要把均線、族群線也算進去，不然可能超出圖外
   const 有價 = 收盤們.filter((v) => v != null);
-  const 最高 = Math.max(...有價), 最低 = Math.min(...有價);   // 標在右邊的是收盤價的最高、最低
-  const 全部值 = 有價.concat(...[...均線們, ...(族群線 ? [族群線] : [])].map((m) => m.值們.filter((v) => v != null)));
+  // 標在右邊的是最高、最低：折線用收盤價，K 線用盤中最高、最低價
+  const 最高 = Math.max(...有價, ...(K ? K.高們.filter((v) => v != null) : []));
+  const 最低 = Math.min(...有價, ...(K ? K.低們.filter((v) => v != null) : []));
+  const 全部值 = [最高, 最低].concat(...[...均線們, ...(族群線 ? [族群線] : [])].map((m) => m.值們.filter((v) => v != null)));
   const 軸高 = Math.max(...全部值), 軸低 = Math.min(...全部值);
   const 價距 = 軸高 - 軸低 || 1;
   const 價Y = (v) => 尺.價下 - ((v - 軸低) / 價距) * (尺.價下 - 尺.價上);
@@ -283,11 +319,26 @@ function 走勢畫出(區, 代號, 全部日期們, 全部數列, 範圍) {
   const 均線路徑 = 均線們
     .map((m) => `<path class="chart-ma ${m.類}" d="${走勢路徑(m.值們, X, 價Y)}"/>`)
     .join("");
+  // K 線模式不畫族群虛線（K 棒已經很密，再疊一條會看不清楚）；上面那行、摘要照樣寫族群漲跌
   const 族群路徑 = 族群線 ? `<path class="chart-sector" d="${走勢路徑(族群線.值們, X, 價Y)}"/>` : "";
   // 折線下方淡淡的面積：把線的頭尾往下拉到底部，圍成一塊
   const 第一 = 收盤們.findIndex((v) => v != null);
   const 最後 = 收盤們.length - 1 - [...收盤們].reverse().findIndex((v) => v != null);
   const 面積 = `${線} L${X(最後).toFixed(1)},${尺.價下} L${X(第一).toFixed(1)},${尺.價下} Z`;
+
+  // K 線：每天一根。收盤比開盤高＝紅（漲）、低＝綠（跌）、一樣＝灰；細線（影線）從最高畫到最低
+  //   那天沒有開高低：只在收盤價畫一條短橫線
+  const 燭寬 = Math.max(1, 間隔 * 0.62);
+  const K線們 = !K ? "" : 收盤們.map((收, i) => {
+    if (收 == null) return "";
+    const x = X(i);
+    const 開 = K.開們[i], 高 = K.高們[i], 低 = K.低們[i];
+    if (開 == null) return `<line class="k-flat" x1="${(x - 燭寬 / 2).toFixed(1)}" x2="${(x + 燭寬 / 2).toFixed(1)}" y1="${價Y(收).toFixed(1)}" y2="${價Y(收).toFixed(1)}"/>`;
+    const 類 = 收 > 開 ? "k-up" : 收 < 開 ? "k-down" : "k-flat";
+    const 上緣 = 價Y(Math.max(開, 收)), 下緣 = 價Y(Math.min(開, 收));
+    return `<line class="${類}" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${價Y(高).toFixed(1)}" y2="${價Y(低).toFixed(1)}"/>`
+      + `<rect class="${類}" x="${(x - 燭寬 / 2).toFixed(1)}" y="${上緣.toFixed(1)}" width="${燭寬.toFixed(1)}" height="${Math.max(0.8, 下緣 - 上緣).toFixed(1)}"/>`;
+  }).join("");
 
   // 每一天比前一個有資料的日子漲跌幾 %（成交量長條的顏色、滑過時的文字都會用到）
   const 當天漲們 = 收盤們.map((收, i) => {
@@ -330,10 +381,10 @@ function 走勢畫出(區, 代號, 全部日期們, 全部數列, 範圍) {
       <line class="chart-grid" x1="0" x2="${圖寬}" y1="${價Y(最低)}" y2="${價Y(最低)}"/>
       <text class="chart-label" x="${圖寬 + 6}" y="${價Y(最高) + 4}">${逗(最高)}</text>
       <text class="chart-label" x="${圖寬 + 6}" y="${價Y(最低) + 4}">${逗(最低)}</text>
-      <path class="chart-area" d="${面積}"/>
-      ${族群路徑}
+      ${K ? K線們 : `<path class="chart-area" d="${面積}"/>`}
+      ${K ? "" : 族群路徑}
       ${均線路徑}
-      <path class="chart-line" d="${線}"/>
+      ${K ? "" : `<path class="chart-line" d="${線}"/>`}
       <line class="chart-zero" x1="0" x2="${圖寬}" y1="${中線}" y2="${中線}"/>
       <text class="chart-label" x="${圖寬 + 6}" y="${尺.條上 + 8}">${下方名}</text>
       ${長條們}
@@ -374,6 +425,7 @@ function 走勢畫出(區, 代號, 全部日期們, 全部數列, 範圍) {
     const 當天漲 = 當天漲們[i];
     return `
       <span class="chart-day">${日期們[i]}</span>
+      ${K && K.開們[i] != null ? `<span>開 <b>${逗(K.開們[i])}</b> 高 <b>${逗(K.高們[i])}</b> 低 <b>${逗(K.低們[i])}</b></span>` : ""}
       <span>收盤 <b>${收 != null ? 逗(收) : "—"}</b>${當天漲 != null ? ` <b class="${色(當天漲)}">${號(當天漲)}%</b>` : ""}</span>
       <span>${走勢下方當天(下方名, 下方值[i], 融資餘額們[i])}</span>
       ${均線們.map((m) => `<span class="chart-legend"><i class="${m.類}"></i>${m.名} <b>${m.值們[i] != null ? 逗(Math.round(m.值們[i] * 100) / 100) : "—"}</b></span>`).join("")}
@@ -443,6 +495,17 @@ function 走勢缺資料說明(名, 值們, 日期們, 範圍) {
   }
   return 說明.length ? `<br><small>${說明.join("")}</small>` : "";
 }
+
+// 切換折線／K 線：記住選擇（存在 localStorage），重畫目前這張圖
+document.addEventListener("click", (事件) => {
+  const 按鈕 = 事件.target.closest("[data-chart-type]");
+  if (!按鈕) return;
+  走勢目前圖型 = 按鈕.dataset.chartType;
+  try { localStorage.setItem("走勢圖型", 走勢目前圖型); } catch {}
+  const 區 = 按鈕.closest("[data-chart-code]");
+  區.querySelectorAll("[data-chart-type]").forEach((b) => b.classList.toggle("active", b === 按鈕));
+  走勢畫圖(區.dataset.chartCode);
+});
 
 // 切換範圍（3 個月／6 個月／1 年）：記住選擇，重畫目前這張圖
 document.addEventListener("click", (事件) => {
