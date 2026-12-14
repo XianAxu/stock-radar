@@ -107,6 +107,9 @@ function 持股畫總覽(算好的) {
     ${持股比重圈(有價, 市值)}
     <p class="ov-hint">「預估損益」跟券商 App 一樣，已扣掉賣出手續費（0.1425% 打 6 折＝0.0855%；整張最低 20 元、零股最低 1 元，分開算）和證交稅（股票 0.3%、ETF 0.1%）。成本請填券商 App 上的「成本均價」，它已經含買進手續費。</p>`;
   區.hidden = false;
+  // 有些瀏覽器不會自動重繪 innerHTML 裡的 SVG（圈的形狀不更新），強制觸發一次
+  const 圈SVG = 區.querySelector(".hold-donut svg");
+  if (圈SVG) { 圈SVG.style.display = "none"; 圈SVG.offsetHeight; 圈SVG.style.display = ""; }
 }
 
 // 持股比重的甜甜圈圖：市值最大的 6 檔各一塊，其他合成「其他」
