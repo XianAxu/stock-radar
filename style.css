@@ -1871,7 +1871,13 @@ html { scrollbar-color: var(--line) transparent; }
 
 
 /* == 定期定額試算（定期定額.js）==================================== */
-.dca-form { grid-template-columns: 1fr 1fr 1fr 1.2fr auto; }
+.dca-form { grid-template-columns: 1.1fr 1fr 0.9fr 1.2fr 1.3fr auto; }
+/* 「配息」下拉選單：長得跟旁邊的輸入框一樣 */
+.dca-form select {
+  background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+  padding: 8px 10px; font-family: inherit; font-size: 15px; width: 100%; box-sizing: border-box;
+}
+.dca-form select:focus { outline: none; border-color: var(--accent); }
 .dca-list { grid-template-columns: 1fr 1fr; align-items: start; margin-bottom: 12px; }   /* 電腦上兩張一排，手機一張；align-items: start：一張點開明細，旁邊那張不會跟著被拉長 */
 .dca-card { cursor: default; }
 .dca-card.dca-editing { border-color: var(--accent); }   /* 正在修改的那張：外框變藍綠色 */
@@ -1884,15 +1890,33 @@ html { scrollbar-color: var(--line) transparent; }
 .dca-legend { display: flex; gap: 14px; margin-top: 10px; font-size: 12px; color: var(--muted); }
 .dca-legend span::before { content: ""; display: inline-block; width: 16px; margin-right: 5px; vertical-align: middle; border-top: 2px solid var(--accent); }
 .dca-legend .dca-key-cost::before { border-top: 2px dashed var(--muted); }
+.dca-legend .dca-key-lump::before { border-top: 2px dotted var(--violet); }
 .dca-chart { display: block; width: 100%; height: auto; margin-top: 4px; overflow: visible; }
 .dca-chart polyline { fill: none; stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .dca-asset { stroke: var(--accent); }
 .dca-cost { stroke: var(--muted); stroke-dasharray: 5 4; }
+.dca-lump { stroke: var(--violet); stroke-dasharray: 2 4; stroke-linecap: round; }
 .dca-chart text { fill: var(--muted); font-size: 14px; }   /* 卡片半寬時約 12px */
 /* 卡片最下面「走勢圖、明細 ›」：點了跳出視窗 */
-.dca-open { display: block; margin-top: 10px; padding: 0; background: none; border: none; color: var(--muted); font-family: inherit; font-size: 13px; cursor: pointer; }
+.dca-open { display: block; text-align: left; margin-top: 10px; padding: 0; background: none; border: none; color: var(--muted); font-family: inherit; font-size: 13px; cursor: pointer; }
 .dca-open:hover { color: var(--accent); }
+/* 視窗比一般的寬一點：四格數字、比較表才不會擠成兩行（手機上照樣從底部滑出、全寬） */
+@media (min-width: 601px) { #dca-dialog { width: min(720px, calc(100vw - 32px)); } }
 #dca-detail .strategy-calc-sum { margin: 12px 0 4px; }
+#dca-section .strategy-calc-sum small, #dca-dialog .strategy-calc-sum small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+/* 視窗裡的小標題：換個做法會差多少？／每次扣款、配息 */
+.dca-sub { margin: 18px 0 8px; font-size: 15px; font-weight: 600; }
+/* 比較：三列（你的計畫、配息換另一種、一次全部買進），左邊一條色帶，你的計畫是藍綠色 */
+.dca-compare { display: flex; flex-direction: column; gap: 6px; }
+.dca-compare-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto 118px; gap: 12px; align-items: center;
+  padding: 8px 12px; background: var(--bg); border: 1px solid var(--line); border-left: 3px solid var(--line); border-radius: 8px;
+}
+.dca-compare-row.mine { border-left-color: var(--accent); background: rgba(var(--accent-rgb), 0.04); }
+.dca-compare-row small { display: block; color: var(--muted); font-size: 12px; }
+.dca-compare-row b { font-variant-numeric: tabular-nums; }
+.dca-compare-num, .dca-compare-diff { text-align: right; white-space: nowrap; }
+.dca-compare-note { margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
 .dca-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .dca-table th { color: var(--muted); font-weight: 400; font-size: 12px; text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--line); }
 .dca-table td { text-align: right; padding: 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
@@ -1903,6 +1927,10 @@ html { scrollbar-color: var(--line) transparent; }
 
 @media (max-width: 760px) {
   .dca-form { grid-template-columns: 1fr 1fr; }
+  .dca-compare-row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+  .dca-compare-diff { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; border-top: 1px dashed var(--line); padding-top: 4px; }
+  .dca-compare-diff small { order: -1; }
+  .dca-compare-row.mine .dca-compare-diff { display: none; }   /* 手機上「基準」那行省掉 */
   .dca-list { grid-template-columns: 1fr; }
   .dca-chart text { font-size: 22px; }
   .dca-table th, .dca-table td { padding: 6px 4px; }

@@ -348,6 +348,7 @@
         <label><span>每月金額（元）</span><input id="dca-amount" type="number" inputmode="numeric" min="100" step="100" value="3000" required></label>
         <label><span>每月幾號扣款</span><input id="dca-day" type="number" inputmode="numeric" min="1" max="31" step="1" value="6" required></label>
         <label><span>從哪個月開始</span><input id="dca-start" type="month" required></label>
+        <label><span>配息</span><select id="dca-reinvest"><option value="0">領現金</option><option value="1">再投入（買同一檔）</option></select></label>
         <div class="hold-buttons">
           <button class="hold-submit" id="dca-submit" type="submit">試算</button>
           <button class="ghost-btn" id="dca-cancel" type="button" hidden>取消</button>
@@ -362,8 +363,11 @@
         <ul>
           <li><b>買進</b>：用每月扣款日的收盤價買；遇到假日順延到下一個交易日（券商實際多用開盤價或當天均價，會差一點）。每次連手續費不超過每月金額、買整數股（零股），零頭不累積。</li>
           <li><b>手續費</b>：0.1425% 打 6 折（零股最低 1 元、整張最低 20 元）；券商的定期定額手續費可能不一樣。</li>
-          <li><b>配息</b>：除息日前一天就持有的股數 × 每股配息；配股票的換算成錢。都當成現金領走、沒有再投入。實際入帳大約在除息後 1 個月，單次 2 萬元以上還要扣 2.11% 二代健保。</li>
-          <li><b>損益</b>＝目前市值＋領到的配息－投入金額，還沒扣賣出的手續費和證交稅。</li>
+          <li><b>配息</b>：除息日前一天就持有的股數 × 每股配息；配股票的換算成錢。實際入帳大約在除息後 1 個月，單次 2 萬元以上還要扣 2.11% 二代健保（這裡沒扣）。
+            <br>・<b>領現金</b>：算在手上的現金。
+            <br>・<b>再投入</b>：假設除息後 30 天入帳，用那天之後第一個交易日的收盤價買同一檔；買不到 1 股的零頭留著，下次配息再一起買。</li>
+          <li><b>損益</b>＝股票全部賣掉實拿＋手上現金－投入金額。「全賣實拿」已經扣掉賣出手續費和證交稅（股票 0.3%、ETF 0.1%），跟「我的持股」的算法一樣。</li>
+          <li><b>一次全部買進</b>：假設第一次扣款那天，就把這段期間總共投入的錢一次買進，配息方式跟你的計畫一樣，用來對照定期定額。</li>
           <li>計畫只存在這台電腦的瀏覽器裡，不會上傳。</li>
         </ul>
       </details>
