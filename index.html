@@ -348,7 +348,10 @@
         <label><span>每月金額（元）</span><input id="dca-amount" type="number" inputmode="numeric" min="100" step="100" value="3000" required></label>
         <label><span>每月幾號扣款</span><input id="dca-day" type="number" inputmode="numeric" min="1" max="31" step="1" value="6" required></label>
         <label><span>從哪個月開始</span><input id="dca-start" type="month" required></label>
-        <div class="hold-buttons"><button class="hold-submit" type="submit">試算</button></div>
+        <div class="hold-buttons">
+          <button class="hold-submit" id="dca-submit" type="submit">試算</button>
+          <button class="ghost-btn" id="dca-cancel" type="button" hidden>取消</button>
+        </div>
         <p class="hold-hint" id="dca-hint"></p>
       </form>
       <section class="board market hold-summary" id="dca-summary" hidden></section>

@@ -19,6 +19,9 @@ const 定額金額框 = document.getElementById("dca-amount");
 const 定額日框 = document.getElementById("dca-day");
 const 定額開始框 = document.getElementById("dca-start");
 const 定額提示 = document.getElementById("dca-hint");
+const 定額送出鈕 = document.getElementById("dca-submit");
+const 定額取消鈕 = document.getElementById("dca-cancel");
+let 定額編輯中 = null;   // 正在改第幾個計畫；null＝新增模式
 const 定額清單區 = document.getElementById("dca-list");
 const 定額總計區 = document.getElementById("dca-summary");
 
@@ -196,16 +199,21 @@ function 定額打開明細(第幾) {
 
 function 定額卡片(計畫, 第幾, 結果) {
   const 名稱 = 證券名稱(計畫.代號) || 計畫.代號;
+  const 編輯 = 第幾 === 定額編輯中 ? " dca-editing" : "";
   const 說明 = `每月 ${計畫.日} 號・${定額元(計畫.金額)}・${定額年月(計畫.開始)} 起`;
-  const 刪除 = `<button class="watch-remove" data-dca-remove="${第幾}" aria-label="刪除" title="刪除">✕</button>`;
+  const 刪除 = `
+    <div class="hold-tools">
+      <button class="watch-remove" data-dca-edit="${第幾}" aria-label="修改" title="修改">✎</button>
+      <button class="watch-remove" data-dca-remove="${第幾}" aria-label="刪除" title="刪除">✕</button>
+    </div>`;
   const 頭 = (右邊) => `
     <div class="watch-top">
       <div><span class="name clickable" data-code="${計畫.代號}">${名稱}</span><span class="code">${計畫.代號}</span><div class="detail">${說明}</div></div>
       ${右邊}${刪除}
     </div>`;
-  if (!結果) return `<li class="watch-card dca-card">${頭("")}<div class="detail">找不到這檔的股價資料（可能下市或改代號）。</div></li>`;
+  if (!結果) return `<li class="watch-card dca-card${編輯}">${頭("")}<div class="detail">找不到這檔的股價資料（可能下市或改代號）。</div></li>`;
   if (!結果.買們.length) {
-    return `<li class="watch-card dca-card">${頭("")}<div class="detail">還沒有扣款${結果.下次 ? `，第一次扣款日是 ${短日期(結果.下次)}` : ""}。</div></li>`;
+    return `<li class="watch-card dca-card${編輯}">${頭("")}<div class="detail">還沒有扣款${結果.下次 ? `，第一次扣款日是 ${短日期(結果.下次)}` : ""}。</div></li>`;
   }
   const 平均 = 結果.股數 ? (結果.投入 / 結果.股數) : 0;
   const 提醒們 = [
@@ -214,7 +222,7 @@ function 定額卡片(計畫, 第幾, 結果) {
     結果.買們.some((x) => x.股數 === 0) ? "有一次金額不夠買 1 股" : "",
   ].filter(Boolean);
   return `
-    <li class="watch-card dca-card watch-${色(結果.損益) || "flat"}">
+    <li class="watch-card dca-card watch-${色(結果.損益) || "flat"}${編輯}">
       ${頭(`<div class="hold-pl"><b class="${色(結果.損益)}">${定額號元(結果.損益)}</b><span class="${色(結果.報酬率)}">${號(結果.報酬率)}%</span></div>`)}
       <div class="hold-grid dca-grid">
         <div><small>投入</small><b>${定額元(結果.投入)}</b></div>
@@ -298,21 +306,52 @@ function 定額更新提示() {
     定額開始框.focus();
     return;
   }
-  定額計畫們.push({ 代號, 金額, 日, 開始 });
+  if (定額編輯中 != null && 定額計畫們[定額編輯中]) 定額計畫們[定額編輯中] = { 代號, 金額, 日, 開始 };   // 修改：換掉原本那個
+  else 定額計畫們.push({ 代號, 金額, 日, 開始 });
   定額儲存();
-  定額代號框.value = "";
-  定額更新提示();
+  定額結束編輯();
   定額畫();
 });
+
+// ✎ 修改：把那個計畫的內容填回上面的表單，按鈕變成「儲存修改」，改完按下去就換掉原本的計畫
+function 定額開始編輯(第幾) {
+  const 計畫 = 定額計畫們[第幾];
+  if (!計畫) return;
+  定額編輯中 = 第幾;
+  定額代號框.value = 計畫.代號;
+  定額金額框.value = 計畫.金額;
+  定額日框.value = 計畫.日;
+  // 開始月份太舊（超過一年，資料已經沒有了）就改成最早能選的月份
+  定額開始框.value = 計畫.開始 < 定額開始框.min ? 定額開始框.min : 計畫.開始;
+  定額送出鈕.textContent = "儲存修改";
+  定額取消鈕.hidden = false;
+  定額更新提示();
+  定額清單區.querySelectorAll(".dca-card").forEach((卡, i) => 卡.classList.toggle("dca-editing", i === 第幾));
+  定額表單.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  定額金額框.focus({ preventScroll: true });
+}
+
+function 定額結束編輯() {
+  定額編輯中 = null;
+  定額代號框.value = "";
+  定額送出鈕.textContent = "試算";
+  定額取消鈕.hidden = true;
+  定額更新提示();
+  定額清單區.querySelectorAll(".dca-editing").forEach((卡) => 卡.classList.remove("dca-editing"));
+}
+定額取消鈕.addEventListener("click", 定額結束編輯);
 
 定額清單區.addEventListener("click", (事件) => {
   const 開 = 事件.target.closest("[data-dca-open]");
   if (開) { 定額打開明細(Number(開.dataset.dcaOpen)); return; }
+  const 改 = 事件.target.closest("[data-dca-edit]");
+  if (改) { 定額開始編輯(Number(改.dataset.dcaEdit)); return; }
   const 刪 = 事件.target.closest("[data-dca-remove]");
   if (!刪) return;
   const 計畫 = 定額計畫們[Number(刪.dataset.dcaRemove)];
   if (!計畫 || !confirm(`刪除「${證券名稱(計畫.代號) || 計畫.代號} 每月 ${逗(計畫.金額)} 元」這個計畫？`)) return;
   定額計畫們 = 定額計畫們.filter((x) => x !== 計畫);
+  定額結束編輯();   // 刪掉以後第幾個會跑掉，正在改的就先取消
   定額儲存();
   定額畫();
 });

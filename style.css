@@ -1874,6 +1874,7 @@ html { scrollbar-color: var(--line) transparent; }
 .dca-form { grid-template-columns: 1fr 1fr 1fr 1.2fr auto; }
 .dca-list { grid-template-columns: 1fr 1fr; align-items: start; margin-bottom: 12px; }   /* 電腦上兩張一排，手機一張；align-items: start：一張點開明細，旁邊那張不會跟著被拉長 */
 .dca-card { cursor: default; }
+.dca-card.dca-editing { border-color: var(--accent); }   /* 正在修改的那張：外框變藍綠色 */
 .dca-card .name.clickable { cursor: pointer; }
 .dca-card .name.clickable:hover { color: var(--accent); }
 .dca-empty { color: var(--muted); font-size: 14px; padding: 12px 0; }
