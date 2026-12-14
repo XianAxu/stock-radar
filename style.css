@@ -1893,17 +1893,16 @@ html { scrollbar-color: var(--line) transparent; }
 .dca-empty { color: var(--muted); font-size: 14px; padding: 12px 0; }
 /* 六格：投入｜累積股數｜平均成本／現價｜市值｜配息，排成兩排 */
 .dca-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-/* 小走勢圖：資產＝藍綠實線、投入＝灰色虛線（跟漲跌無關，不用紅綠） */
-.dca-legend { display: flex; gap: 14px; margin-top: 10px; font-size: 12px; color: var(--muted); }
-.dca-legend span::before { content: ""; display: inline-block; width: 16px; margin-right: 5px; vertical-align: middle; border-top: 2px solid var(--accent); }
-.dca-legend .dca-key-cost::before { border-top: 2px dashed var(--muted); }
-.dca-legend .dca-key-lump::before { border-top: 2px dotted var(--violet); }
-.dca-chart { display: block; width: 100%; height: auto; margin-top: 4px; overflow: visible; }
-.dca-chart polyline { fill: none; stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.dca-asset { stroke: var(--accent); }
-.dca-cost { stroke: var(--muted); stroke-dasharray: 5 4; }
-.dca-lump { stroke: var(--violet); stroke-dasharray: 2 4; stroke-linecap: round; }
-.dca-chart text { fill: var(--muted); font-size: 14px; }   /* 卡片半寬時約 12px */
+/* 走勢圖（視窗裡）：用 chart.js 的 .chart 樣式；資產＝藍綠實線＋底色、投入＝灰色虛線、一次買進＝紫色點線（跟漲跌無關，不用紅綠） */
+.dca-chart-box { margin-top: 14px; }
+.dca-chart { margin-top: 6px; }
+.dca-area { fill: url(#dca-fill); }
+.dca-cost { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.dca-lump { fill: none; stroke: var(--violet); stroke-width: 1.8; stroke-dasharray: 1 4; stroke-linecap: round; }
+.chart-legend i.dca-i-asset { background: var(--accent); }
+.chart-legend i.dca-i-cost { background: repeating-linear-gradient(90deg, var(--muted) 0 4px, transparent 4px 7px); }
+.chart-legend i.dca-i-lump { background: repeating-linear-gradient(90deg, var(--violet) 0 2px, transparent 2px 5px); }
+.dca-chart-event { color: var(--yellow); }
 /* 卡片最下面：左邊扣款、配息次數，右邊提示點了看走勢圖（滑過卡片時變藍綠色） */
 .dca-more { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--muted); }
 .dca-clickable:hover .dca-more span:last-child { color: var(--accent); }
@@ -1939,6 +1938,5 @@ html { scrollbar-color: var(--line) transparent; }
   .dca-compare-diff small { order: -1; }
   .dca-compare-row.mine .dca-compare-diff { display: none; }   /* 手機上「基準」那行省掉 */
   .dca-list { grid-template-columns: 1fr; }
-  .dca-chart text { font-size: 22px; }
   .dca-table th, .dca-table td { padding: 6px 4px; }
 }

@@ -186,31 +186,76 @@ function 定額模擬(計畫, 價格) {
 
 // ===== 3. 畫面 =====
 // 卡片平常只顯示數字；走勢圖、比較和明細點了才跳出視窗看（不然一張卡片佔太多版面）
-// 小走勢圖：藍綠實線＝資產、灰色虛線＝投入的錢、紫色點線＝一次全部買進；跟漲跌無關，所以不用紅綠
-function 定額小圖(線, 一次線) {
-  if (線.length < 2) return "";
-  const 寬 = 600, 高 = 130, 上 = 8, 下 = 112, 右 = 70;
-  // 一次買進跟定期定額從同一天開始，天數一樣，直接一天對一天
-  const 一次 = 一次線 && 一次線.length === 線.length ? 一次線 : null;
-  const 值們 = [...線.flatMap(([, 投, 資]) => [投, 資]), ...(一次 ? 一次.map((點) => 點[2]) : [])];
-  const 大 = Math.max(...值們), 小 = Math.min(...值們);
-  const x = (i) => (i / (線.length - 1)) * (寬 - 右);
-  const y = (v) => (大 === 小 ? (上 + 下) / 2 : 下 - ((v - 小) / (大 - 小)) * (下 - 上));
-  const 折線 = (資料, 第幾) => 資料.map((點, i) => `${x(i).toFixed(1)},${y(點[第幾]).toFixed(1)}`).join(" ");
-  const 字 = (n) => (n >= 10000 ? `${(n / 10000).toFixed(n >= 100000 ? 1 : 2)} 萬` : 逗(Math.round(n)));
-  return `
-    <div class="dca-legend">
-      <span class="dca-key-asset">定期定額的資產</span><span class="dca-key-cost">投入的錢</span>${一次 ? `<span class="dca-key-lump">一次全部買進</span>` : ""}
-    </div>
-    <svg class="dca-chart" viewBox="0 0 ${寬} ${高}" role="img" aria-label="資產和投入金額的走勢">
-      ${一次 ? `<polyline class="dca-lump" points="${折線(一次, 2)}"/>` : ""}
-      <polyline class="dca-asset" points="${折線(線, 2)}"/>
-      <polyline class="dca-cost" points="${折線(線, 1)}"/>
-      <text x="${寬 - 右 + 6}" y="${上 + 10}">${字(大)}</text>
-      <text x="${寬 - 右 + 6}" y="${下}">${字(小)}</text>
-      <text x="0" y="${高 - 2}">${月日(線[0][0])}</text>
-      <text x="${寬 - 右}" y="${高 - 2}" text-anchor="end">${月日(線.at(-1)[0])}</text>
+// 走勢圖：跟個股走勢圖同一種樣子（chart.js 的 .chart 樣式、走勢滑過）
+//   藍綠實線＋淡淡底色＝定期定額的資產（市值＋手上現金）、灰色虛線＝投入的錢、紫色點線＝一次全部買進
+//   跟漲跌無關，所以線不用紅綠；滑鼠移過去（手機用手指拖）時，上面那行顯示那一天的金額
+function 定額畫圖(容器, 結果) {
+  const 線 = 結果.線;
+  if (線.length < 2) { 容器.innerHTML = ""; return; }
+  const 一次線 = 結果.比較 && 結果.比較.一次買進.線;
+  const 一次 = 一次線 && 一次線.length === 線.length ? 一次線 : null;   // 從同一天開始，一天對一天
+  const 寬 = 600, 右 = 64, 上 = 14, 下 = 188, 高 = 212;
+  const 圖寬 = 寬 - 右, 天數 = 線.length, 間隔 = 圖寬 / 天數;
+  const X = (i) => 間隔 * (i + 0.5);
+  const 日期們 = 線.map((點) => 點[0]), 投入們 = 線.map((點) => 點[1]), 資產們 = 線.map((點) => 點[2]);
+  const 一次們 = 一次 ? 一次.map((點) => 點[2]) : [];
+  const 全部 = [...投入們, ...資產們, ...一次們];
+  const 軸高 = Math.max(...全部), 軸低 = Math.min(...全部), 距 = 軸高 - 軸低 || 1;
+  const Y = (v) => 下 - ((v - 軸低) / 距) * (下 - 上);
+  const 路徑 = (值們) => 值們.map((v, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
+  const 字 = (n) => (n >= 10000 ? `${(n / 10000).toFixed(n >= 100000 ? 1 : 2)}萬` : 逗(Math.round(n)));
+  // 橫的格線：最高、中間、最低三條，右邊寫金額
+  const 格線 = [軸高, (軸高 + 軸低) / 2, 軸低].map((v) => `
+      <line class="chart-grid" x1="0" x2="${圖寬}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/>
+      <text class="chart-label" x="${圖寬 + 6}" y="${(Y(v) + 4).toFixed(1)}">${字(v)}</text>`).join("");
+  const 日期標 = [0, Math.floor((天數 - 1) / 2), 天數 - 1]
+    .map((i, k) => `<text class="chart-date" x="${X(i).toFixed(1)}" y="${高 - 4}" text-anchor="${["start", "middle", "end"][k]}">${月日(日期們[i])}</text>`).join("");
+
+  容器.innerHTML = `
+    <div class="chart-info dca-chart-info"></div>
+    <svg class="chart dca-chart" viewBox="0 0 ${寬} ${高}" role="img" aria-label="資產和投入金額的走勢">
+      <defs>
+        <linearGradient id="dca-fill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style="stop-color: var(--accent)" stop-opacity="0.22"/>
+          <stop offset="1" style="stop-color: var(--accent)" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      ${格線}
+      <path class="dca-area" d="${路徑(資產們)} L${X(天數 - 1).toFixed(1)},${下} L${X(0).toFixed(1)},${下} Z"/>
+      ${一次 ? `<path class="dca-lump" d="${路徑(一次們)}"/>` : ""}
+      <path class="chart-line" d="${路徑(資產們)}"/>
+      <path class="dca-cost" d="${路徑(投入們)}"/>
+      ${日期標}
+      <line class="chart-cross" y1="${上}" y2="${下}" visibility="hidden"/>
+      <circle class="chart-dot" r="4" visibility="hidden"/>
+      <rect class="chart-touch" x="0" y="0" width="${圖寬}" height="${高}"/>
     </svg>`;
+
+  // 上面那行：那一天的資產、投入、損益、一次買進，還有那天發生的事（扣款、除息、再投入）
+  const 當天事件 = (日期) => 結果.事件們.filter((x) => x.日期 === 日期).map((x) =>
+    x.種類 === "扣款" ? `扣款買 ${逗(x.股數)} 股` : x.種類 === "再投入" ? `配息再投入 ${逗(x.股數)} 股` : `除${x.類型} ${定額元(x.金額)}`);
+  const 內容 = (i) => {
+    const 損益 = 資產們[i] - 投入們[i];
+    const 事件 = 當天事件(日期們[i]);
+    return `
+      <span class="chart-day">${短日期(日期們[i])}</span>
+      <span class="chart-legend"><i class="dca-i-asset"></i>資產 <b>${定額元(資產們[i])}</b></span>
+      <span class="chart-legend"><i class="dca-i-cost"></i>投入 <b>${定額元(投入們[i])}</b></span>
+      <span>帳面損益 <b class="${色(Math.round(損益))}">${定額號元(損益)}</b></span>
+      ${一次 ? `<span class="chart-legend"><i class="dca-i-lump"></i>一次買進 <b>${定額元(一次們[i])}</b></span>` : ""}
+      ${事件.length ? `<span class="dca-chart-event">${事件.join("、")}</span>` : ""}`;
+  };
+  const 資訊 = 容器.querySelector(".chart-info");
+  const 顯示 = (i) => { 資訊.innerHTML = 內容(i); };
+  // 文字長短不一時圖會上下跳：先用字最多的那天量高度，固定住（跟 chart.js 一樣）
+  const 字數 = (i) => 內容(i).replace(/<[^>]*>/g, "").replace(/\s+/g, "").length;
+  const 最長天 = 日期們.reduce((最長, _, i) => (字數(i) > 字數(最長) ? i : 最長), 0);
+  顯示(最長天);
+  資訊.style.minHeight = `${資訊.offsetHeight}px`;
+  走勢滑過(容器.querySelector("svg"), {
+    寬, 天數, 間隔, X, Y, 值們: 資產們,
+    寫文字: (i) => 顯示(i ?? 天數 - 1),
+  });
 }
 
 // 四格數字：投入｜全部賣掉實拿｜手上現金｜損益（卡片點開的視窗、全部合計共用）
@@ -265,7 +310,7 @@ function 定額打開明細(第幾) {
       <button class="dialog-close" aria-label="關閉">✕</button>
     </div>
     ${定額四格(結果, 計畫.再投入)}
-    ${定額小圖(結果.線, 結果.比較 && 結果.比較.一次買進.線)}
+    <div class="dca-chart-box"></div>
     ${定額比較(計畫, 結果)}
     <h3 class="dca-sub">每次扣款、配息</h3>
     <table class="dca-table">
@@ -273,6 +318,7 @@ function 定額打開明細(第幾) {
       <tbody>${結果.事件們.map(列).join("")}</tbody>
     </table>`;
   document.getElementById("dca-dialog").showModal();
+  定額畫圖(document.querySelector("#dca-detail .dca-chart-box"), 結果);   // 打開後才畫：要量文字高度
 }
 
 const 定額說明 = (計畫) => `每月 ${計畫.日} 號・${定額元(計畫.金額)}・${定額年月(計畫.開始)} 起・配息${計畫.再投入 ? "再投入" : "領現金"}`;
