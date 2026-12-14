@@ -4,6 +4,7 @@
 #   抓上市XX(day)：證交所的資料
 #   抓上櫃XX(day)：櫃買中心的資料，整理成跟上市「一模一樣的格式」
 #   抓XX(day)    ：把上市、上櫃合併起來；其他程式都用這個，就自動包含上櫃股票
+import http.client
 import json
 import os
 import re
@@ -18,7 +19,8 @@ from datetime import datetime, timedelta, timezone
 def 要資料(網址, 重試等待=(10, 30)):
     """向網址要 JSON 資料
     網路偶爾會卡住（逾時）或交易所主機暫時出錯（5xx）：等一下再試，最多再試兩次（等 10 秒、30 秒）
-    曾經因為一次逾時，ETF.py 整天沒更新（2026-12-12）；4xx（網址錯、沒權限）重試也沒用，直接報錯"""
+    曾經因為一次逾時，ETF.py 整天沒更新（2026-12-12）；4xx（網址錯、沒權限）重試也沒用，直接報錯
+    資料傳到一半斷掉（IncompleteRead）、連線被對方切斷也要重試：2026-12-14 櫃買行情傳到一半斷線，ETF 那天沒更新"""
     請求 = urllib.request.Request(網址, headers={"User-Agent": "Mozilla/5.0"})
     for 等待 in (*重試等待, None):
         try:
@@ -27,7 +29,7 @@ def 要資料(網址, 重試等待=(10, 30)):
             if 錯誤.code < 500 or 等待 is None:
                 raise
             print(f"交易所回應 {錯誤.code}，{等待} 秒後重試：{網址}")
-        except (TimeoutError, urllib.error.URLError) as 錯誤:
+        except (TimeoutError, urllib.error.URLError, http.client.HTTPException, ConnectionError) as 錯誤:
             if 等待 is None:
                 raise
             print(f"連線失敗（{錯誤}），{等待} 秒後重試：{網址}")
@@ -1034,7 +1036,7 @@ def 觀測站舊版(頁, 表單):
         try:
             原始 = urllib.request.urlopen(請求, timeout=120).read()
             break
-        except (TimeoutError, urllib.error.URLError) as 錯誤:
+        except (TimeoutError, urllib.error.URLError, http.client.HTTPException, ConnectionError) as 錯誤:
             if 等待 is None:
                 raise
             print(f"觀測站連線失敗（{錯誤}），{等待} 秒後重試")
