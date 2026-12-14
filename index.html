@@ -402,6 +402,11 @@
     </dialog>
 
     <!-- 個股總覽視窗：整個網站點任何股票都會打開它 -->
+    <!-- 走勢圖放大：技術指標、畫線（走勢放大.js）；從個股總覽裡打開，後開的視窗會疊在上面 -->
+    <dialog class="zoom-dialog" id="chart-dialog">
+      <div id="chart-zoom"></div>
+    </dialog>
+
     <dialog class="sector-dialog stock-dialog" id="stock-dialog">
       <div id="stock-detail"></div>
     </dialog>
@@ -446,6 +451,7 @@
   <script src="holders.js"></script>
   <script src="sector.js"></script>
   <script src="chart.js"></script>
+  <script src="走勢放大.js"></script>
   <script src="支撐.js"></script>
   <script src="stock.js"></script>
   <!-- 排雷（健康檢查）：要在 stock.js 後面、filter.js 和 watchlist.js 前面 -->

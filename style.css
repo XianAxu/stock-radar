@@ -1316,6 +1316,9 @@ b.accent { color: var(--accent); }
 .chart-section .board-head h3 { margin: 0; }
 /* 範圍按鈕（3 個月／6 個月／1 年）緊跟在標題後面，長條圖的切換按鈕靠右 */
 .chart-section .chart-range { margin-right: auto; }
+/* 「⤢ 放大」：標題旁邊的小按鈕 */
+.chart-zoom-btn { background: none; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-family: inherit; font-size: 12px; padding: 3px 10px; cursor: pointer; white-space: nowrap; }
+.chart-zoom-btn:hover { color: var(--accent); border-color: var(--accent); }
 /* K 線：收盤比開盤高＝紅、低＝綠（台股習慣）、一樣＝灰；直的細線是影線（最高～最低） */
 .k-up { fill: var(--buy); stroke: var(--buy); }
 .k-down { fill: var(--sell); stroke: var(--sell); }
@@ -1945,4 +1948,61 @@ html { scrollbar-color: var(--line) transparent; }
   .dca-compare-row.mine .dca-compare-diff { display: none; }   /* 手機上「基準」那行省掉 */
   .dca-list { grid-template-columns: 1fr; }
   .dca-table th, .dca-table td { padding: 6px 4px; }
+}
+
+/* == 走勢圖放大（走勢放大.js）==================================== */
+/* 電腦上是置中的大視窗；手機上佔滿整個畫面（不是從底部滑出：圖要越大越好） */
+.zoom-dialog {
+  width: min(1180px, calc(100vw - 32px));
+  max-height: 94vh;
+  padding: 16px 20px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+  overscroll-behavior: contain;
+}
+.zoom-dialog::backdrop { background: rgba(3, 6, 12, 0.85); }
+/* 工具列：一排一組按鈕；手機上放不下就左右滑，不換行 */
+.zoom-bar { display: flex; gap: 8px 14px; align-items: center; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
+.zoom-bar::-webkit-scrollbar { display: none; }
+.zoom-bar .mini-tabs { flex: none; }
+.zoom-draw .ghost-btn { flex: none; font-size: 13px; padding: 5px 10px; border-radius: 8px; }
+.zoom-draw .ghost-btn.active { color: var(--text); border-color: var(--text); background: rgba(255, 255, 255, 0.08); }
+.zoom-hint { font-size: 13px; color: var(--text); white-space: nowrap; }
+.zoom-info { margin-top: 10px; }
+.zoom-box { margin-top: 6px; min-height: 200px; }
+.zoom-chart { display: block; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.zoom-chart.drawing { touch-action: none; }   /* 畫線時手指在圖上點、拖都不要捲動網頁 */
+.zoom-chart.drawing .zoom-touch { cursor: crosshair; }
+.zoom-label { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.zoom-lower-name { fill: var(--text); }
+/* 布林通道：淡藍綠的上下緣＋中間淡淡的底色（跟漲跌無關，不用紅綠） */
+.zoom-boll { fill: none; stroke: rgba(var(--accent-rgb), 0.55); stroke-width: 1; }
+.zoom-boll.mid { stroke-dasharray: 3 3; }
+.zoom-boll-fill { fill: rgba(var(--accent-rgb), 0.06); stroke: none; }
+.chart-legend i.boll { background: rgba(var(--accent-rgb), 0.55); }
+/* 下面那格的指標線：第一條黃、第二條紫 */
+.zoom-ind1 { fill: none; stroke: var(--yellow); stroke-width: 1.4; }
+.zoom-ind2 { fill: none; stroke: var(--violet); stroke-width: 1.4; }
+.chart-legend i.ind1 { background: var(--yellow); }
+.chart-legend i.ind2 { background: var(--violet); }
+/* 自己畫的線：白色（跟漲跌的紅綠、均線的黃紫橘都不一樣，一眼看出是自己畫的） */
+.zoom-hline { stroke: var(--text); stroke-width: 1.2; stroke-dasharray: 6 4; }
+.zoom-tline { fill: none; stroke: var(--text); stroke-width: 1.6; }
+.zoom-tline.ext { stroke-dasharray: 5 4; opacity: 0.7; }
+.zoom-tdot { fill: var(--bg); stroke: var(--text); stroke-width: 1.5; }
+.zoom-preview { stroke: var(--text); stroke-width: 1.4; stroke-dasharray: 4 3; }
+.zoom-tag-bg { fill: var(--bg); stroke: var(--line); }
+.zoom-tag { fill: var(--text); font-size: 12px; font-variant-numeric: tabular-nums; }
+.zoom-note { margin: 10px 0 0; }
+.zoom-explain ul { margin: 6px 0 0; padding-left: 18px; line-height: 1.7; }
+
+@media (max-width: 600px) {
+  .zoom-dialog {
+    width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh;
+    margin: 0; border-radius: 0; border: none; padding: 12px;
+  }
+  .chart-zoom-btn { padding: 3px 8px; }
 }

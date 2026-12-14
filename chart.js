@@ -220,6 +220,7 @@ function 走勢區塊(代號) {
     <section class="ov-section chart-section" data-chart-code="${代號}">
       <div class="board-head">
         <h3>近期走勢</h3>
+        <button class="chart-zoom-btn" data-chart-zoom="${代號}" title="放大看、技術指標、畫線">⤢ 放大</button>
         <div class="mini-tabs chart-tabs chart-type">
           ${["折線", "K線"].map((名) =>
             `<button data-chart-type="${名}" class="${名 === 走勢目前圖型 ? "active" : ""}">${名.replace("K線", "K 線")}</button>`).join("")}
