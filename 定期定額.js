@@ -139,7 +139,7 @@ function 定額模擬(計畫, 價格) {
 }
 
 // ===== 3. 畫面 =====
-// 卡片平常只顯示數字；走勢圖和明細收在 <details>，點開才看（不然一張卡片佔太多版面）
+// 卡片平常只顯示數字；走勢圖和明細點了才跳出視窗看（不然一張卡片佔太多版面）
 // 小走勢圖：藍綠實線＝資產（市值＋配息）、灰色虛線＝投入的錢；跟漲跌無關，所以不用紅綠
 function 定額小圖(線) {
   if (線.length < 2) return "";
@@ -162,22 +162,36 @@ function 定額小圖(線) {
     </svg>`;
 }
 
-function 定額明細(結果) {
+// 點「走勢圖、明細」跳出視窗（#dca-dialog）：放在卡片裡展開的話，兩欄排版旁邊那張會空出一大塊
+function 定額打開明細(第幾) {
+  const 計畫 = 定額計畫們[第幾], 結果 = 定額結果們[第幾];
+  if (!計畫 || !結果) return;
   const 列們 = [
     ...結果.買們.map((x) => ({ 日期: x.日期, html: `
       <tr><td>${月日(x.日期)}</td><td>扣款買進</td><td>${定額價(x.價)}</td><td>${逗(x.股數)} 股</td><td>${定額元(x.花費)}<small>手續費 ${x.手續費}</small></td></tr>` })),
     ...結果.配們.map((x) => ({ 日期: x.日期, html: `
       <tr class="dca-div-row"><td>${月日(x.日期)}</td><td>除${x.類型}</td><td>每股 ${x.每股}</td><td>${逗(x.股數)} 股</td><td>領 ${定額元(x.金額)}</td></tr>` })),
   ].sort((a, b) => a.日期.localeCompare(b.日期));
-  return `
-    <details class="dca-details">
-      <summary>走勢圖、明細（${結果.買們.length} 次扣款${結果.配們.length ? `、${結果.配們.length} 次配息` : ""}）</summary>
-      ${定額小圖(結果.線)}
-      <table class="dca-table">
-        <thead><tr><th>日期</th><th>事件</th><th>價格</th><th>股數</th><th>金額</th></tr></thead>
-        <tbody>${列們.map((x) => x.html).join("")}</tbody>
-      </table>
-    </details>`;
+  document.getElementById("dca-detail").innerHTML = `
+    <div class="dialog-head">
+      <div>
+        <div class="dialog-title">${證券名稱(計畫.代號) || 計畫.代號} <span class="code">${計畫.代號}</span></div>
+        <div class="tile-sub">每月 ${計畫.日} 號・${定額元(計畫.金額)}・${定額年月(計畫.開始)} 起</div>
+      </div>
+      <button class="dialog-close" aria-label="關閉">✕</button>
+    </div>
+    <div class="strategy-calc-sum">
+      <div><span>投入</span><b>${定額元(結果.投入)}</b></div>
+      <div><span>目前市值</span><b>${定額元(結果.市值)}</b></div>
+      <div><span>領到配息</span><b>${定額元(結果.配息)}</b></div>
+      <div><span>損益（含配息）</span><b class="${色(結果.損益)}">${定額號元(結果.損益)}（${號(結果.報酬率)}%）</b></div>
+    </div>
+    ${定額小圖(結果.線)}
+    <table class="dca-table">
+      <thead><tr><th>日期</th><th>事件</th><th>價格</th><th>股數</th><th>金額</th></tr></thead>
+      <tbody>${列們.map((x) => x.html).join("")}</tbody>
+    </table>`;
+  document.getElementById("dca-dialog").showModal();
 }
 
 function 定額卡片(計畫, 第幾, 結果) {
@@ -211,7 +225,7 @@ function 定額卡片(計畫, 第幾, 結果) {
         <div><small>配息</small><b>${定額元(結果.配息)}</b></div>
       </div>
       ${提醒們.length ? `<div class="tags">${提醒們.map((x) => `<span class="tag">${x}</span>`).join("")}</div>` : ""}
-      ${定額明細(結果)}
+      <button class="dca-open" data-dca-open="${第幾}" type="button">走勢圖、明細（${結果.買們.length} 次扣款${結果.配們.length ? `、${結果.配們.length} 次配息` : ""}）›</button>
     </li>`;
 }
 
@@ -231,6 +245,7 @@ function 定額畫總計(結果們) {
     </div>`;
 }
 
+let 定額結果們 = [];   // 最後一次算好的結果（跳出視窗用，不用再算一次）
 let 定額畫第幾次 = 0;   // 連續按很快時，只畫最後一次的結果
 async function 定額畫() {
   const 這次 = ++定額畫第幾次;
@@ -252,6 +267,7 @@ async function 定額畫() {
   }
   if (這次 !== 定額畫第幾次) return;
   定額畫總計(結果們);
+  定額結果們 = 結果們;
   定額清單區.innerHTML = 定額計畫們.map((計畫, i) => 定額卡片(計畫, i, 結果們[i])).join("");
 }
 
@@ -290,6 +306,8 @@ function 定額更新提示() {
 });
 
 定額清單區.addEventListener("click", (事件) => {
+  const 開 = 事件.target.closest("[data-dca-open]");
+  if (開) { 定額打開明細(Number(開.dataset.dcaOpen)); return; }
   const 刪 = 事件.target.closest("[data-dca-remove]");
   if (!刪) return;
   const 計畫 = 定額計畫們[Number(刪.dataset.dcaRemove)];
@@ -297,6 +315,12 @@ function 定額更新提示() {
   定額計畫們 = 定額計畫們.filter((x) => x !== 計畫);
   定額儲存();
   定額畫();
+});
+
+// 視窗：點背景或 ✕ 關閉
+document.getElementById("dca-dialog").addEventListener("click", (事件) => {
+  const 視窗 = 事件.currentTarget;
+  if (事件.target === 視窗 || 事件.target.closest(".dialog-close")) 視窗.close();
 });
 
 // 切到這個分頁才算（要載入 data-chart.js，比較大），之後新增、刪除計畫會自己重畫

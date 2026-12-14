@@ -1888,11 +1888,11 @@ html { scrollbar-color: var(--line) transparent; }
 .dca-asset { stroke: var(--accent); }
 .dca-cost { stroke: var(--muted); stroke-dasharray: 5 4; }
 .dca-chart text { fill: var(--muted); font-size: 14px; }   /* 卡片半寬時約 12px */
-/* 明細表：點開才看 */
-.dca-details { margin-top: 10px; font-size: 13px; }
-.dca-details summary { cursor: pointer; color: var(--muted); width: fit-content; }
-.dca-details summary:hover { color: var(--text); }
-.dca-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
+/* 卡片最下面「走勢圖、明細 ›」：點了跳出視窗 */
+.dca-open { display: block; margin-top: 10px; padding: 0; background: none; border: none; color: var(--muted); font-family: inherit; font-size: 13px; cursor: pointer; }
+.dca-open:hover { color: var(--accent); }
+#dca-detail .strategy-calc-sum { margin: 12px 0 4px; }
+.dca-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .dca-table th { color: var(--muted); font-weight: 400; font-size: 12px; text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--line); }
 .dca-table td { text-align: right; padding: 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .dca-table th:nth-child(-n+2), .dca-table td:nth-child(-n+2) { text-align: left; }
