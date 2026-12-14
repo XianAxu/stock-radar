@@ -17,14 +17,19 @@ from datetime import datetime, timedelta, timezone
 
 
 def 要資料(網址, 重試等待=(10, 30)):
-    """向網址要 JSON 資料
+    """向網址要 JSON 資料（大部分交易所的網址都是 JSON）"""
+    return json.loads(要原始(網址, 重試等待))
+
+
+def 要原始(網址, 重試等待=(10, 30)):
+    """向網址要原始內容（bytes），不是 JSON 的（例如集保的 CSV）自己再解碼
     網路偶爾會卡住（逾時）或交易所主機暫時出錯（5xx）：等一下再試，最多再試兩次（等 10 秒、30 秒）
     曾經因為一次逾時，ETF.py 整天沒更新（2026-12-12）；4xx（網址錯、沒權限）重試也沒用，直接報錯
     資料傳到一半斷掉（IncompleteRead）、連線被對方切斷也要重試：2026-12-14 櫃買行情傳到一半斷線，ETF 那天沒更新"""
     請求 = urllib.request.Request(網址, headers={"User-Agent": "Mozilla/5.0"})
     for 等待 in (*重試等待, None):
         try:
-            return json.loads(urllib.request.urlopen(請求, timeout=60).read())
+            return urllib.request.urlopen(請求, timeout=60).read()
         except urllib.error.HTTPError as 錯誤:
             if 錯誤.code < 500 or 等待 is None:
                 raise
@@ -874,6 +879,14 @@ def 存成網頁資料(檔名, 變數名稱, 資料, 精簡=False):
             json.dump(資料, 檔案, ensure_ascii=False, indent=1)
         檔案.write(";\n")
     print(f"\n已更新 {檔名}")
+
+
+def 讀網頁資料(檔名):
+    """反過來：讀其他程式產生的 data-xxx.js（const 名字 = {...};），拿裡面的 JSON
+    （策略.py、消息名單.py、消息存檔.py 用；以前三個檔案各寫一份）"""
+    with open(檔名, encoding="utf-8") as 檔案:
+        文字 = 檔案.read()
+    return json.loads(文字[文字.index("=") + 1: 文字.rindex(";")])
 
 
 # ===== 期交所：台指期三大法人、選擇權 Put/Call 比、匯率（期貨.py 用） =====

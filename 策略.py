@@ -18,7 +18,7 @@ import json
 import os
 from datetime import date, datetime
 
-from 證交所 import 抓大盤, 讀紀錄, 存紀錄, 紀錄日期們, 紀錄路徑, 還原收盤們, 存成網頁資料
+from 證交所 import 抓大盤, 讀紀錄, 存紀錄, 紀錄日期們, 紀錄路徑, 還原收盤們, 存成網頁資料, 讀網頁資料
 
 買進手續費 = 0.001425
 賣出成本 = 0.001425 + 0.003
@@ -38,13 +38,6 @@ print(f"策略：{今天}，用 {日們[0]} ～ {今天} 共 {len(日們)} 個�
 營收們 = {}
 for d in 紀錄日期們("月營收"):
     營收們[f"{d:%Y%m}"] = 讀紀錄("月營收", d)
-
-
-def 讀網頁資料(檔名):
-    """讀其他程式產生的 data-xxx.js（const 名字 = {...};），拿裡面的 JSON"""
-    with open(檔名, encoding="utf-8") as 檔案:
-        文字 = 檔案.read()
-    return json.loads(文字[文字.index("=") + 1: 文字.rindex(";")])
 
 
 估值 = 讀網頁資料("data-value.js")["全部"]

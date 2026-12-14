@@ -1,13 +1,11 @@
 # 大戶持股：用集保結算所每週公布的「股權分散表」，看大戶、中實戶、散戶的持股比例和變化
 import csv
 import io
-import json
-import os
-import urllib.request
+from datetime import datetime
 
-from 證交所 import 抓公司資料, 存成網頁資料
+from 證交所 import 抓公司資料, 存成網頁資料, 要原始, 存紀錄, 讀紀錄, 紀錄日期們
 
-紀錄資料夾 = os.path.join("history", "大戶持股")   # 每週存一份，下週才能比較變化
+# history/大戶持股/ 每週存一份（{代號: {千張, 散戶, 中實, 人數}}），下週才能比較變化
 
 # 集保把持股張數分成 15 級（第 16 級是調整、第 17 級是合計），這裡把它們歸成三群
 千張大戶級距 = {15}                          # 1,000 張以上
@@ -19,8 +17,8 @@ from 證交所 import 抓公司資料, 存成網頁資料
 公司名稱 = {代號: c["名稱"] for 代號, c in 抓公司資料().items()}
 
 # 2. 下載集保的股權分散表（CSV 格式，一列 = 一檔股票的一個級距）
-請求 = urllib.request.Request("https://opendata.tdcc.com.tw/getOD.ashx?id=1-5", headers={"User-Agent": "Mozilla/5.0"})
-文字 = urllib.request.urlopen(請求).read().decode("utf-8-sig")
+#    用 證交所.py 的 要原始：網路卡住會等一下再試，不會一次失敗就整個沒更新
+文字 = 要原始("https://opendata.tdcc.com.tw/getOD.ashx?id=1-5").decode("utf-8-sig")
 列們 = list(csv.reader(io.StringIO(文字)))[1:]   # 第一列是標題，跳過
 
 # 3. 把同一檔股票的每個級距整理起來
@@ -55,18 +53,13 @@ for 代號, s in 各股.items():
     }
 
 # 4. 把這週的結果存進紀錄資料夾（不存級距，檔案比較小），再找出上一週的紀錄
-os.makedirs(紀錄資料夾, exist_ok=True)
-with open(os.path.join(紀錄資料夾, f"{資料日期}.json"), "w", encoding="utf-8") as 檔案:
-    紀錄 = {代號: {k: v for k, v in 本.items() if k != "級距"} for 代號, 本 in 本週.items()}
-    json.dump(紀錄, 檔案, ensure_ascii=False, separators=(",", ":"))
+#    用 證交所.py 的紀錄工具（路徑、換行符號都統一），資料日期是 "20261211" 這種文字，先轉成日期
+資料日 = datetime.strptime(資料日期, "%Y%m%d").date()
+存紀錄("大戶持股", 資料日, {代號: {k: v for k, v in 本.items() if k != "級距"} for 代號, 本 in 本週.items()})
 
-過去紀錄 = sorted(f for f in os.listdir(紀錄資料夾) if f.endswith(".json") and f[:8] < 資料日期)
-上週 = {}
-上週日期 = None
-if 過去紀錄:
-    上週日期 = 過去紀錄[-1][:8]
-    with open(os.path.join(紀錄資料夾, 過去紀錄[-1]), encoding="utf-8") as 檔案:
-        上週 = json.load(檔案)
+過去日期們 = [d for d in 紀錄日期們("大戶持股") if d < 資料日]
+上週 = 讀紀錄("大戶持股", 過去日期們[-1]) if 過去日期們 else {}
+上週日期 = f"{過去日期們[-1]:%Y%m%d}" if 過去日期們 else None
 
 最少股東 = 100   # 股東不到這麼多人，比例數字容易失真
 

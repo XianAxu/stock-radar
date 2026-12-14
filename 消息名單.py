@@ -10,15 +10,10 @@
 import json
 import os
 
+from 證交所 import 讀網頁資料
+
 最多 = 10
 最少張數 = 1000
-
-
-def 讀網頁資料(檔名):
-    """讀其他程式產生的 data-xxx.js（const 名字 = {...};），拿裡面的 JSON"""
-    with open(檔名, encoding="utf-8") as 檔案:
-        文字 = 檔案.read()
-    return json.loads(文字[文字.index("=") + 1: 文字.rindex(";")])
 
 
 量能 = 讀網頁資料("data-volume.js")
