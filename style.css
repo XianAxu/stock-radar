@@ -1997,6 +1997,25 @@ html { scrollbar-color: var(--line) transparent; }
 .zoom-tag-bg { fill: var(--bg); stroke: var(--line); }
 .zoom-tag { fill: var(--text); font-size: 12px; font-variant-numeric: tabular-nums; }
 .zoom-note { margin: 10px 0 0; }
+/* 指標解讀：上面一張總結卡（左邊色帶：偏多紅、偏空綠、不一致黃），下面每個指標一列 */
+.zoom-read { margin-top: 6px; }
+.zoom-read .dca-sub small { margin-left: 8px; color: var(--muted); font-size: 12px; font-weight: 400; }
+.zoom-read-sum { background: var(--bg); border: 1px solid var(--line); border-left: 3px solid var(--yellow); border-radius: 10px; padding: 10px 14px; }
+.zoom-read-sum.zoom-read-up { border-left-color: var(--buy); }
+.zoom-read-sum.zoom-read-down { border-left-color: var(--sell); }
+.zoom-read-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 13px; color: var(--muted); }
+.zoom-read-head b { color: var(--text); }
+.zoom-read-head b.up { color: var(--buy); }
+.zoom-read-head b.down { color: var(--sell); }
+.zoom-read-head .tag { font-size: 13px; }
+.zoom-read-sum ul { margin: 8px 0 0; padding-left: 18px; line-height: 1.7; font-size: 14px; }
+.zoom-read-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.zoom-read-item { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+.zoom-read-name b { font-size: 14px; }
+.zoom-read-name small { margin-left: 6px; color: var(--muted); font-size: 12px; }
+.zoom-read-item .tag { justify-self: start; margin: 0; }
+.zoom-read-item p { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--muted); line-height: 1.6; }
+.zoom-read-note { margin: 8px 0 0; font-size: 12px; color: var(--muted); line-height: 1.6; }
 .zoom-explain ul { margin: 6px 0 0; padding-left: 18px; line-height: 1.7; }
 
 @media (max-width: 600px) {
@@ -2005,4 +2024,5 @@ html { scrollbar-color: var(--line) transparent; }
     margin: 0; border-radius: 0; border: none; padding: 12px;
   }
   .chart-zoom-btn { padding: 3px 8px; }
+  .zoom-read-list { grid-template-columns: 1fr; }
 }
