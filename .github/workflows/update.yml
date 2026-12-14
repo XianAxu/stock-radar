@@ -72,6 +72,10 @@ jobs:
         run: python 除權息.py
         continue-on-error: true
 
+      - name: 抓過去一年已經除過的除權息，產生 data-dividend-past.js（定期定額試算的配息）
+        run: python 除權息紀錄.py
+        continue-on-error: true
+
       - name: 抓全額交割股、處置股名單（排雷第二階段），產生 data-risk.js
         run: python 地雷名單.py
         continue-on-error: true   # 失敗就沿用舊名單，健康檢查會亮燈
@@ -108,7 +112,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data.js data-volume.js data-sector.js data-streak.js data-chart.js data-ma.js data-week.js data-index.js data-us.js data-value.js data-revenue.js data-dividend.js data-risk.js data-finance.js data-news.js data-futures.js data-events.js data-finance-trend.js data-etf.js data-etf-chart.js data-strategy.js history/策略 history/法人 history/行情 history/月營收 history/財報 history/重大訊息 history/財報趨勢 history/ETF行情 history/ETF法人
+          git add -A data.js data-volume.js data-sector.js data-streak.js data-chart.js data-ma.js data-week.js data-index.js data-us.js data-value.js data-revenue.js data-dividend.js data-dividend-past.js data-risk.js data-finance.js data-news.js data-futures.js data-events.js data-finance-trend.js data-etf.js data-etf-chart.js data-strategy.js history/策略 history/法人 history/行情 history/月營收 history/財報 history/重大訊息 history/財報趨勢 history/ETF行情 history/ETF法人
           if git diff --cached --quiet; then
             echo "資料沒有變化，不用更新"
           else

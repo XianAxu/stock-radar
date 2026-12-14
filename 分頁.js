@@ -19,6 +19,7 @@ const 分頁們 = {
   etf: { 區塊: "etf-section", 日期: ETF資料.日期 },
   watch: { 區塊: "watch-section", 日期: 量能資料.日期 },
   hold: { 區塊: "hold-section", 日期: 量能資料.日期 },
+  dca: { 區塊: "dca-section", 日期: 量能資料.日期 },
 };
 
 const 分頁列 = document.getElementById("sections");

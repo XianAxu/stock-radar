@@ -49,6 +49,7 @@
       <button data-section="watch">自選股</button>
       <!-- 我的持股排最右邊 -->
       <button data-section="hold">我的持股</button>
+      <button data-section="dca">定期定額</button>
     </nav>
 
     <!-- ===== 總覽（首頁）：今天的重點，大部分日子只看這頁就夠（總覽.js） ===== -->
@@ -340,6 +341,31 @@
       <section class="board hold-compare" id="hold-compare" hidden></section>
     </div>
 
+    <!-- ===== 定期定額試算（定期定額.js）：每月固定金額買一檔，算買了多少股、賺賠多少；計畫只存在這個瀏覽器 ===== -->
+    <div id="dca-section" hidden>
+      <form class="board hold-form dca-form" id="dca-form" autocomplete="off">
+        <label><span>代號</span><input id="dca-code" placeholder="例如 0056" maxlength="7" required></label>
+        <label><span>每月金額（元）</span><input id="dca-amount" type="number" inputmode="numeric" min="100" step="100" value="3000" required></label>
+        <label><span>每月幾號扣款</span><input id="dca-day" type="number" inputmode="numeric" min="1" max="31" step="1" value="6" required></label>
+        <label><span>從哪個月開始</span><input id="dca-start" type="month" required></label>
+        <div class="hold-buttons"><button class="hold-submit" type="submit">試算</button></div>
+        <p class="hold-hint" id="dca-hint"></p>
+      </form>
+      <section class="board market hold-summary" id="dca-summary" hidden></section>
+      <ol class="watch-list dca-list" id="dca-list"></ol>
+      <p class="note dca-note">用過去的價格試算，不代表未來報酬，也不是投資建議。</p>
+      <details class="market-explain dca-explain">
+        <summary>怎麼算的？</summary>
+        <ul>
+          <li><b>買進</b>：用每月扣款日的收盤價買；遇到假日順延到下一個交易日（券商實際多用開盤價或當天均價，會差一點）。每次連手續費不超過每月金額、買整數股（零股），零頭不累積。</li>
+          <li><b>手續費</b>：0.1425% 打 6 折（零股最低 1 元、整張最低 20 元）；券商的定期定額手續費可能不一樣。</li>
+          <li><b>配息</b>：除息日前一天就持有的股數 × 每股配息；配股票的換算成錢。都當成現金領走、沒有再投入。實際入帳大約在除息後 1 個月，單次 2 萬元以上還要扣 2.11% 二代健保。</li>
+          <li><b>損益</b>＝目前市值＋領到的配息－投入金額，還沒扣賣出的手續費和證交稅。</li>
+          <li>計畫只存在這台電腦的瀏覽器裡，不會上傳。</li>
+        </ul>
+      </details>
+    </div>
+
     <!-- ===== 所有對話框都放在分頁外面 =====
          分頁不在畫面上時是 hidden（隱藏），如果視窗放在分頁裡面，從別的分頁打開會「開了但看不到」，
          又擋住整個網頁，看起來就像卡住（例如從個股總覽點「所屬族群」）。 -->
@@ -389,6 +415,7 @@
   <script src="data-value.js"></script>
   <script src="data-revenue.js"></script>
   <script src="data-dividend.js"></script>
+  <script src="data-dividend-past.js"></script>
   <script src="data-etf.js"></script>
   <script src="data-risk.js"></script>
   <script src="data-finance.js"></script>
@@ -429,6 +456,7 @@
   <script src="filter.js"></script>
   <script src="watchlist.js"></script>
   <script src="持股.js"></script>
+  <script src="定期定額.js"></script>
   <script src="健檢.js"></script>
   <script src="對照.js"></script>
   <!-- 總覽首頁：用到 watchlist.js、持股.js 的名字，要排在它們後面 -->
