@@ -559,6 +559,9 @@ body:has(dialog[open]) { overflow: hidden; }
 /* 大圖視窗 */
 .us-index-tabs { flex-wrap: wrap; margin: 14px 0 10px; }
 .us-range-tabs { margin: 6px 0 8px; }
+/* 區間按鈕＋「⤢ 放大」排一排（首頁大盤卡片、美股視窗） */
+.taiex-tools, .us-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.us-tools .us-range-tabs { margin: 6px 0 8px; }
 .us-chart { margin-top: 6px; }
 .us-chart .chart-label, .us-chart .chart-date { font-size: 13px; }
 .us-area { fill: url(#us-fill); }

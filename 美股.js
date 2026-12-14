@@ -3,7 +3,7 @@
 // 用到 工具.js 的：號、色、逗、兩位小數、月日、短日期；chart.js 的：走勢路徑、走勢滑過
 // 這個檔案最上層的名字都用「美股」開頭，避免跟其他檔案撞名
 
-const 美股區間們 = { "1 個月": 22, "3 個月": 65, "6 個月": Infinity };   // 1 個月大約 22 個交易日
+const 美股區間們 = { "1 個月": 22, "3 個月": 65, "6 個月": 130, "1 年": Infinity };   // 1 個月大約 22 個交易日
 let 美股目前指數 = 0;          // 大圖現在看第幾個指數（美股資料.指數們 的位置）
 let 美股目前區間 = "3 個月";
 
@@ -101,7 +101,7 @@ function 美股畫大圖() {
   const 面積 = `${線} L${X(天數 - 1).toFixed(1)},${尺.下} L${X(首).toFixed(1)},${尺.下} Z`;
   // 底下標 3 個日期：第一天、中間、最後一天
   const 日期標 = [0, Math.floor((天數 - 1) / 2), 天數 - 1]
-    .map((i, k) => `<text class="chart-date" x="${X(i).toFixed(1)}" y="${尺.高 - 2}" text-anchor="${["start", "middle", "end"][k]}">${月日(日期們[i])}</text>`)
+    .map((i, k) => `<text class="chart-date" x="${X(i).toFixed(1)}" y="${尺.高 - 2}" text-anchor="${["start", "middle", "end"][k]}">${天數 > 70 ? 日期們[i].slice(0, 7).replace("-", "/") : 月日(日期們[i])}</text>`)
     .join("");
 
   document.getElementById("us-detail").innerHTML = `
@@ -120,8 +120,11 @@ function 美股畫大圖() {
       <span class="taiex-change">${美股漲跌文字(今天)}</span>
       <span class="taiex-date">${今天.日期} 收盤</span>
     </div>
-    <div class="etf-sub chart-tabs us-range-tabs">
-      ${Object.keys(美股區間們).map((名) => `<button data-us-range="${名}" class="${名 === 美股目前區間 ? "active" : ""}">${名}</button>`).join("")}
+    <div class="us-tools">
+      <div class="etf-sub chart-tabs us-range-tabs">
+        ${Object.keys(美股區間們).map((名) => `<button data-us-range="${名}" class="${名 === 美股目前區間 ? "active" : ""}">${名}</button>`).join("")}
+      </div>
+      <button class="chart-zoom-btn" data-us-zoom title="放大看 K 線、技術指標、畫線">⤢ 放大・K 線</button>
     </div>
     <div class="chart-info us-info"></div>
     <svg class="chart us-chart" viewBox="0 0 ${尺.寬} ${尺.高}" role="img" aria-label="${指數.名稱}近 ${天數} 個交易日走勢">
@@ -160,6 +163,19 @@ function 美股畫大圖() {
   });
 }
 
+// 放大：把這個指數的開高低收、成交量交給 走勢放大.js（舊的 data-us.js 沒有開高低，就只畫折線）
+function 美股放大(第幾個) {
+  const 指數 = 美股資料.指數們[第幾個];
+  const 空 = 美股資料.日期們.map(() => null);
+  // 成交量很大（幾十億股），換成「百萬股」比較好讀
+  const 量們 = (指數.量們 || 空).map((v) => (v == null ? null : Math.round(v / 1e6)));
+  放大打開(指數.代號, {
+    名稱: 指數.名稱, 副標: "美股 K 線・技術指標・畫線・美國當地日期",
+    日期們: 美股資料.日期們, 收們: 指數.收盤們, 開們: 指數.開們 || 空, 高們: 指數.高們 || 空, 低們: 指數.低們 || 空,
+    量們, 量名: "成交量", 量單位: "百萬股",
+  });
+}
+
 function 美股打開(第幾個) {
   美股目前指數 = 第幾個;
   美股畫大圖();
@@ -176,6 +192,7 @@ document.getElementById("us-market").addEventListener("click", (事件) => {
 document.getElementById("us-dialog").addEventListener("click", (事件) => {
   const 視窗 = 事件.currentTarget;
   if (事件.target === 視窗 || 事件.target.closest(".dialog-close")) { 視窗.close(); return; }
+  if (事件.target.closest("[data-us-zoom]")) { 美股放大(美股目前指數); return; }
   const 指數 = 事件.target.closest("[data-us-pick]");
   const 區間 = 事件.target.closest("[data-us-range]");
   if (指數) 美股目前指數 = Number(指數.dataset.usPick);

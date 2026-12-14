@@ -49,7 +49,7 @@ jobs:
       - name: 算族群輪動、產生 data-sector.js
         run: python 族群輪動.py
 
-      - name: 抓大盤（加權、櫃買指數）、產生 data-index.js
+      - name: 抓大盤（加權、櫃買指數一年的開高低收、成交金額）、產生 data-index.js
         run: python 大盤.py
         continue-on-error: true   # 大盤抓失敗不要擋住其他資料上傳，健康檢查會亮燈
 
@@ -116,7 +116,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data.js data-volume.js data-sector.js data-streak.js data-chart.js data-ma.js data-week.js data-index.js data-us.js data-value.js data-revenue.js data-dividend.js data-dividend-past.js data-risk.js data-finance.js data-news.js data-futures.js data-events.js data-finance-trend.js data-etf.js data-etf-chart.js data-kline.js data-strategy.js history/策略 history/法人 history/行情 history/月營收 history/財報 history/重大訊息 history/財報趨勢 history/ETF行情 history/ETF法人
+          git add -A data.js data-volume.js data-sector.js data-streak.js data-chart.js data-ma.js data-week.js data-index.js data-us.js data-value.js data-revenue.js data-dividend.js data-dividend-past.js data-risk.js data-finance.js data-news.js data-futures.js data-events.js data-finance-trend.js data-etf.js data-etf-chart.js data-kline.js data-strategy.js history/策略 history/法人 history/行情 history/月營收 history/財報 history/重大訊息 history/財報趨勢 history/ETF行情 history/ETF法人 history/大盤
           if git diff --cached --quiet; then
             echo "資料沒有變化，不用更新"
           else

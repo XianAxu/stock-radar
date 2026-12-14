@@ -1,10 +1,11 @@
-// 首頁的大盤卡片：今天加權（櫃買）指數多少點、漲跌多少，加上近 1～3 個月的走勢線
+// 首頁的大盤卡片：今天加權（櫃買）指數多少點、漲跌多少，加上近 1 個月～1 年的走勢線
+//   「⤢ 放大」打開 走勢放大.js 的大圖（K 線、技術指標、畫線），資料直接用 大盤資料 的開高低收、成交金額
 // 資料：data-index.js（大盤.py）
 // 用到 工具.js 的：號、色、逗、兩位小數、短日期；chart.js 的：走勢路徑（把數字變成 SVG 折線）、走勢滑過（滑過看數字）
 // 這個檔案最上層的名字都用「大盤」開頭，避免跟其他檔案撞名
 
 const 大盤指數們 = { 加權: "加權指數", 櫃買: "櫃買指數" };
-const 大盤區間們 = { "1 個月": 22, "3 個月": Infinity };   // 1 個月大約 22 個交易日
+const 大盤區間們 = { "1 個月": 22, "3 個月": 65, "1 年": Infinity };   // 1 個月大約 22 個交易日
 let 大盤目前指數 = "加權";
 let 大盤目前區間 = "1 個月";
 
@@ -63,7 +64,7 @@ function 大盤畫() {
   const 日期標 = 日期位置們
     .map((i, k) => {
       const 靠 = k === 0 ? "start" : k === 日期位置們.length - 1 ? "end" : "middle";
-      return `<text class="chart-date" x="${X(i).toFixed(1)}" y="${尺.高 - 2}" text-anchor="${靠}">${月日(日期們[i])}</text>`;
+      return `<text class="chart-date" x="${X(i).toFixed(1)}" y="${尺.高 - 2}" text-anchor="${靠}">${天數 > 70 ? 日期們[i].slice(0, 7).replace("-", "/") : 月日(日期們[i])}</text>`;
     })
     .join("");
   // 價位刻度：最高、最低之間再加 2 條淡淡的格線（1/3、2/3 的位置）
@@ -78,8 +79,11 @@ function 大盤畫() {
       <div class="mini-tabs chart-tabs">
         ${Object.entries(大盤指數們).map(([鍵, 名]) => `<button data-taiex-index="${鍵}" class="${鍵 === 大盤目前指數 ? "active" : ""}">${名}</button>`).join("")}
       </div>
-      <div class="mini-tabs chart-tabs">
-        ${Object.keys(大盤區間們).map((名) => `<button data-taiex-range="${名}" class="${名 === 大盤目前區間 ? "active" : ""}">${名}</button>`).join("")}
+      <div class="taiex-tools">
+        <div class="mini-tabs chart-tabs">
+          ${Object.keys(大盤區間們).map((名) => `<button data-taiex-range="${名}" class="${名 === 大盤目前區間 ? "active" : ""}">${名}</button>`).join("")}
+        </div>
+        <button class="chart-zoom-btn" data-taiex-zoom title="放大看 K 線、技術指標、畫線">⤢ 放大</button>
       </div>
     </div>
     <div class="taiex-main">
@@ -124,8 +128,21 @@ function 大盤畫() {
   });
 }
 
-// 切換 加權／櫃買、1 個月／3 個月
+// 放大：把加權（櫃買）的開高低收、成交金額交給 走勢放大.js
+function 大盤放大(鍵) {
+  const 長 = 大盤資料.日期們.length;
+  const 空 = Array(長).fill(null);
+  const [開們, 高們, 低們] = 大盤資料.K?.[鍵] || [空, 空, 空];
+  放大打開(鍵, {
+    名稱: 大盤指數們[鍵], 副標: "大盤 K 線・技術指標・畫線",
+    日期們: 大盤資料.日期們, 收們: 大盤資料[鍵], 開們, 高們, 低們,
+    量們: 大盤資料.金額?.[鍵] || 空, 量名: "成交金額", 量單位: "億元",
+  });
+}
+
+// 切換 加權／櫃買、1 個月／3 個月／1 年
 document.getElementById("taiex").addEventListener("click", (事件) => {
+  if (事件.target.closest("[data-taiex-zoom]")) { 大盤放大(大盤目前指數); return; }
   const 指數 = 事件.target.closest("[data-taiex-index]");
   const 區間 = 事件.target.closest("[data-taiex-range]");
   if (指數) 大盤目前指數 = 指數.dataset.taiexIndex;

@@ -772,6 +772,47 @@ def 抓大盤(日期們):
     return 大盤
 
 
+def 抓大盤K(月初):
+    """一個月每天的加權指數、櫃買指數 開高低收＋成交金額（億元），給 大盤.py 的 K 線、一年走勢用
+    回傳 {"加權": {"2026-12-01": [開, 高, 低, 收, 成交金額億]}, "櫃買": {...}}；某個來源抓不到就是 {}
+      加權：證交所 MI_5MINS_HIST（開高低收）＋ FMTQIK（成交金額，元）
+      櫃買：櫃買中心 indexInfo/inx（開高低收，日期是西元 2026/12/01）＋ tradingIndex（金額，仟元）"""
+    結果 = {"加權": {}, "櫃買": {}}
+    日 = lambda d: f"{d:%Y-%m-%d}"
+
+    資料 = 要資料(f"https://www.twse.com.tw/rwd/zh/TAIEX/MI_5MINS_HIST?date={月初:%Y%m%d}&response=json")
+    time.sleep(2)
+    金額們 = {}
+    成交 = 要資料(f"https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?date={月初:%Y%m%d}&response=json")
+    time.sleep(2)
+    if 成交.get("stat") == "OK":
+        位置 = 成交["fields"].index("成交金額")
+        金額們 = {民國日期(列[0]): 轉數字(列[位置]) for 列 in 成交.get("data", [])}
+    if 資料.get("stat") == "OK":
+        for 列 in 資料.get("data", []):
+            d = 民國日期(列[0])
+            開, 高, 低, 收 = (轉數字(x) for x in 列[1:5])
+            金額 = 金額們.get(d)
+            結果["加權"][日(d)] = [開, 高, 低, 收, round(金額 / 1e8, 1) if 金額 else None]
+
+    表 = 櫃買表(要資料(f"https://www.tpex.org.tw/www/zh-tw/indexInfo/inx?date={櫃買日期(月初)}&response=json"))
+    time.sleep(2)
+    成交表 = 櫃買表(要資料(f"https://www.tpex.org.tw/www/zh-tw/afterTrading/tradingIndex?date={櫃買日期(月初)}&response=json"))
+    time.sleep(2)
+    金額們 = {}
+    if 成交表:
+        位置 = next(i for i, 名 in enumerate(成交表["fields"]) if 名.startswith("金額"))
+        數 = lambda x: x if isinstance(x, (int, float)) else 轉數字(x)
+        金額們 = {民國日期(列[0]): 數(列[位置]) for 列 in 成交表["data"]}
+    if 表:
+        for 列 in 表["data"]:
+            d = datetime.strptime(列[0].strip(), "%Y/%m/%d").date()
+            開, 高, 低, 收 = (x if isinstance(x, (int, float)) else 轉數字(x) for x in 列[1:5])
+            金額 = 金額們.get(d)
+            結果["櫃買"][日(d)] = [開, 高, 低, 收, round(金額 * 1000 / 1e8, 1) if 金額 else None]
+    return 結果
+
+
 def 本週範圍(日期們):
     """從一串由舊到新的交易日（date）找出「本週」：
     本週們 = 跟最新一天同一週（週一到週五）的交易日
