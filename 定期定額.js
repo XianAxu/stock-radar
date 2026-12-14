@@ -20,9 +20,7 @@ const 定額日框 = document.getElementById("dca-day");
 const 定額開始框 = document.getElementById("dca-start");
 const 定額配息框 = document.getElementById("dca-reinvest");   // 配息：領現金（"0"）／再投入（"1"）
 const 定額提示 = document.getElementById("dca-hint");
-const 定額送出鈕 = document.getElementById("dca-submit");
-const 定額取消鈕 = document.getElementById("dca-cancel");
-let 定額編輯中 = null;   // 正在改第幾個計畫；null＝新增模式
+let 定額編輯中 = null;   // 正在卡片裡修改第幾個計畫；null＝沒有在改
 const 定額清單區 = document.getElementById("dca-list");
 const 定額總計區 = document.getElementById("dca-summary");
 
@@ -205,9 +203,9 @@ function 定額小圖(線, 一次線) {
       <span class="dca-key-asset">定期定額的資產</span><span class="dca-key-cost">投入的錢</span>${一次 ? `<span class="dca-key-lump">一次全部買進</span>` : ""}
     </div>
     <svg class="dca-chart" viewBox="0 0 ${寬} ${高}" role="img" aria-label="資產和投入金額的走勢">
-      <polyline class="dca-cost" points="${折線(線, 1)}"/>
       ${一次 ? `<polyline class="dca-lump" points="${折線(一次, 2)}"/>` : ""}
       <polyline class="dca-asset" points="${折線(線, 2)}"/>
+      <polyline class="dca-cost" points="${折線(線, 1)}"/>
       <text x="${寬 - 右 + 6}" y="${上 + 10}">${字(大)}</text>
       <text x="${寬 - 右 + 6}" y="${下}">${字(小)}</text>
       <text x="0" y="${高 - 2}">${月日(線[0][0])}</text>
@@ -238,14 +236,15 @@ function 定額比較(計畫, 結果) {
     </div>`;
   const 第一次 = 結果.事件們.find((x) => x.種類 === "扣款").日期;
   const 你的配息 = 計畫.再投入 ? "配息再投入" : "配息領現金";
+  const 沒配息 = !結果.配息次數 && !另.配息次數;   // 沒除過息：兩種配息方式結果一樣，不用比
   return `
     <h3 class="dca-sub">換個做法會差多少？</h3>
     <div class="dca-compare">
       ${列("你的計畫", `每月扣款・${你的配息}`, 結果, true)}
-      ${列(計畫.再投入 ? "配息改領現金" : "配息改成再投入", 計畫.再投入 ? "配息當現金領走" : `配息入帳（除息後約 ${定額入帳天數} 天）就買同一檔`, 另, false)}
+ ${沒配息 ? "" : 列(計畫.再投入 ? "配息改領現金" : "配息改成再投入", 計畫.再投入 ? "配息當現金領走" : `配息入帳（除息後約 ${定額入帳天數} 天）就買同一檔`, 另, false)}
       ${列("一次全部買進", `${月日(第一次)} 就把 ${定額元(結果.投入)} 一次買進・${你的配息}`, 一次, false)}
     </div>
-    <p class="dca-compare-note">一次買進比較好或比較差，要看這段期間是先漲還是先跌，換一段期間結果可能相反；定期定額的好處是不用挑時間、分散買進的價格。</p>`;
+    <p class="dca-compare-note">一次買進比較好或比較差，要看這段期間是先漲還是先跌，換一段期間結果可能相反；定期定額的好處是不用挑時間、分散買進的價格。${沒配息 ? "這段期間沒有除息，配息領現金或再投入結果一樣。" : ""}</p>`;
 }
 
 // 點「走勢圖、明細」跳出視窗（#dca-dialog）：放在卡片裡展開的話，兩欄排版旁邊那張會空出一大塊
@@ -278,10 +277,34 @@ function 定額打開明細(第幾) {
 
 const 定額說明 = (計畫) => `每月 ${計畫.日} 號・${定額元(計畫.金額)}・${定額年月(計畫.開始)} 起・配息${計畫.再投入 ? "再投入" : "領現金"}`;
 
+// ✎ 修改：卡片原地變成一個小表單（不跳到最上面的新增表單），改完按「儲存」只換掉這個計畫
+function 定額編輯卡片(計畫, 第幾) {
+  const 選 = (是) => (是 ? " selected" : "");
+  // 開始月份太舊（超過一年，資料已經沒有了）就改成最早能選的月份
+  const 開始 = 計畫.開始 < 定額開始框.min ? 定額開始框.min : 計畫.開始;
+  return `
+    <li class="watch-card dca-card dca-editing">
+      <form class="hold-form dca-edit-form" data-dca-form="${第幾}" autocomplete="off">
+        <div class="dca-edit-title"><b>修改計畫</b><span class="code">${證券名稱(計畫.代號) || ""}</span></div>
+        <label><span>代號</span><input name="代號" value="${計畫.代號}" maxlength="7"></label>
+        <label><span>每月金額（元）</span><input name="金額" type="number" inputmode="numeric" min="100" step="100" value="${計畫.金額}"></label>
+        <label><span>每月幾號扣款</span><input name="日" type="number" inputmode="numeric" min="1" max="31" step="1" value="${計畫.日}"></label>
+        <label><span>從哪個月開始</span><input name="開始" type="month" min="${定額開始框.min}" max="${定額開始框.max}" value="${開始}"></label>
+        <label class="dca-edit-wide"><span>配息</span><select name="再投入"><option value="0"${選(!計畫.再投入)}>領現金</option><option value="1"${選(計畫.再投入)}>再投入（買同一檔）</option></select></label>
+        <p class="hold-hint bad dca-edit-msg"></p>
+        <div class="hold-buttons">
+          <button class="hold-submit" type="submit">儲存</button>
+          <button class="ghost-btn" type="button" data-dca-cancel>取消</button>
+        </div>
+      </form>
+    </li>`;
+}
+
+// 一般卡片：整張點了就跳出走勢圖、比較、明細（像個股卡片一樣）；點名稱是打開個股總覽
 function 定額卡片(計畫, 第幾, 結果) {
+  if (第幾 === 定額編輯中) return 定額編輯卡片(計畫, 第幾);
   const 名稱 = 證券名稱(計畫.代號) || 計畫.代號;
-  const 編輯 = 第幾 === 定額編輯中 ? " dca-editing" : "";
-  const 刪除 = `
+  const 工具 = `
     <div class="hold-tools">
       <button class="watch-remove" data-dca-edit="${第幾}" aria-label="修改" title="修改">✎</button>
       <button class="watch-remove" data-dca-remove="${第幾}" aria-label="刪除" title="刪除">✕</button>
@@ -289,11 +312,11 @@ function 定額卡片(計畫, 第幾, 結果) {
   const 頭 = (右邊) => `
     <div class="watch-top">
       <div><span class="name clickable" data-code="${計畫.代號}">${名稱}</span><span class="code">${計畫.代號}</span><div class="detail">${定額說明(計畫)}</div></div>
-      ${右邊}${刪除}
+      ${右邊}${工具}
     </div>`;
-  if (!結果) return `<li class="watch-card dca-card${編輯}">${頭("")}<div class="detail">找不到這檔的股價資料（可能下市或改代號）。</div></li>`;
+  if (!結果) return `<li class="watch-card dca-card">${頭("")}<div class="detail">找不到這檔的股價資料（可能下市或改代號）。</div></li>`;
   if (!結果.扣款次數) {
-    return `<li class="watch-card dca-card${編輯}">${頭("")}<div class="detail">還沒有扣款${結果.下次 ? `，第一次扣款日是 ${短日期(結果.下次)}` : ""}。</div></li>`;
+    return `<li class="watch-card dca-card">${頭("")}<div class="detail">還沒有扣款${結果.下次 ? `，第一次扣款日是 ${短日期(結果.下次)}` : ""}。</div></li>`;
   }
   const 提醒們 = [
     結果.下次 ? `下次扣款 ${短日期(結果.下次)}` : "",
@@ -302,7 +325,7 @@ function 定額卡片(計畫, 第幾, 結果) {
   ].filter(Boolean);
   const 次數 = `${結果.扣款次數} 次扣款${結果.配息次數 ? `・${結果.配息次數} 次配息` : ""}`;
   return `
-    <li class="watch-card dca-card watch-${色(結果.損益) || "flat"}${編輯}">
+    <li class="watch-card dca-card dca-clickable watch-${色(結果.損益) || "flat"}" data-dca-open="${第幾}" tabindex="0">
       ${頭(`<div class="hold-pl"><b class="${色(結果.損益)}">${定額號元(結果.損益)}</b><span class="${色(結果.報酬率)}">${號(結果.報酬率)}%</span></div>`)}
       <div class="hold-grid dca-grid">
         <div><small>投入</small><b>${定額元(結果.投入)}</b></div>
@@ -313,7 +336,7 @@ function 定額卡片(計畫, 第幾, 結果) {
         <div><small>${計畫.再投入 ? "配息（已再投入）" : "領到配息"}</small><b>${定額元(結果.配息)}</b></div>
       </div>
       ${提醒們.length ? `<div class="tags">${提醒們.map((x) => `<span class="tag">${x}</span>`).join("")}</div>` : ""}
-      <button class="dca-open" data-dca-open="${第幾}" type="button">走勢圖、比較、明細（${次數}）›</button>
+      <div class="dca-more"><span>${次數}</span><span>走勢圖、比較、明細 ›</span></div>
     </li>`;
 }
 
@@ -353,8 +376,10 @@ async function 定額畫() {
   if (這次 !== 定額畫第幾次) return;
   定額畫總計(結果們);
   定額結果們 = 結果們;
-  定額清單區.innerHTML = 定額計畫們.map((計畫, i) => 定額卡片(計畫, i, 結果們[i])).join("");
+  定額畫卡片們();
 }
+// 只重畫卡片、不重算（開始／取消修改用）
+const 定額畫卡片們 = () => { 定額清單區.innerHTML = 定額計畫們.map((計畫, i) => 定額卡片(計畫, i, 定額結果們[i])).join(""); };
 
 // ===== 4. 表單 =====
 function 定額更新提示() {
@@ -369,70 +394,96 @@ function 定額更新提示() {
 定額代號框.addEventListener("input", 定額更新提示);
 定額更新提示();
 
+// 讀表單（最上面的新增表單、卡片裡的修改表單欄位名稱一樣）、檢查有沒有填錯；錯了回傳說明文字
+function 定額讀表單(表單) {
+  const 值 = (名) => 表單.elements[名].value;
+  return {
+    代號: 值("代號").trim().toUpperCase(),
+    金額: Math.round(Number(值("金額"))),
+    日: Math.round(Number(值("日"))),
+    開始: 值("開始"),
+    再投入: 值("再投入") === "1",
+  };
+}
+function 定額檢查({ 代號, 金額, 日, 開始 }) {
+  if (!證券名稱(代號)) return "找不到這個代號（上市、上櫃的個股和 ETF 才有）";
+  if (!(金額 >= 100)) return "每月金額至少 100 元（券商定期定額通常最低 1,000 或 3,000 元）";
+  if (!(日 >= 1 && 日 <= 31)) return "扣款日要填 1～31";
+  if (!/^\d{4}-\d{2}$/.test(開始) || 開始 < 定額開始框.min || 開始 > 定額開始框.max) {
+    return `開始月份要在 ${定額年月(定額開始框.min)}～${定額年月(定額開始框.max)} 之間（股價資料只有最近一年）`;
+  }
+  return "";
+}
+
+// 新增
 定額表單.addEventListener("submit", (事件) => {
   事件.preventDefault();   // 不要讓瀏覽器真的送出表單（會重新整理頁面）
-  const 代號 = 定額代號框.value.trim().toUpperCase();
-  const 金額 = Math.round(Number(定額金額框.value));
-  const 日 = Math.round(Number(定額日框.value));
-  const 開始 = 定額開始框.value;
-  const 再投入 = 定額配息框.value === "1";
-  if (!證券名稱(代號)) { 定額更新提示(); 定額代號框.focus(); return; }
-  if (!(金額 >= 100)) { alert("每月金額至少 100 元（券商定期定額通常最低 1,000 或 3,000 元）"); 定額金額框.focus(); return; }
-  if (!(日 >= 1 && 日 <= 31)) { alert("扣款日要填 1～31"); 定額日框.focus(); return; }
-  if (!/^\d{4}-\d{2}$/.test(開始) || 開始 < 定額開始框.min || 開始 > 定額開始框.max) {
-    alert(`開始月份要在 ${定額年月(定額開始框.min)}～${定額年月(定額開始框.max)} 之間（股價資料只有最近一年）`);
-    定額開始框.focus();
-    return;
-  }
-  if (定額編輯中 != null && 定額計畫們[定額編輯中]) 定額計畫們[定額編輯中] = { 代號, 金額, 日, 開始, 再投入 };   // 修改：換掉原本那個
-  else 定額計畫們.push({ 代號, 金額, 日, 開始, 再投入 });
+  const 計畫 = 定額讀表單(定額表單);
+  const 錯 = 定額檢查(計畫);
+  if (錯) { 定額提示.className = "hold-hint bad"; 定額提示.textContent = 錯; return; }
+  定額計畫們.push(計畫);
   定額儲存();
-  定額結束編輯();
+  定額代號框.value = "";
+  定額更新提示();
+  定額編輯中 = null;
   定額畫();
 });
 
-// ✎ 修改：把那個計畫的內容填回上面的表單，按鈕變成「儲存修改」，改完按下去就換掉原本的計畫
-function 定額開始編輯(第幾) {
-  const 計畫 = 定額計畫們[第幾];
-  if (!計畫) return;
-  定額編輯中 = 第幾;
-  定額代號框.value = 計畫.代號;
-  定額金額框.value = 計畫.金額;
-  定額日框.value = 計畫.日;
-  // 開始月份太舊（超過一年，資料已經沒有了）就改成最早能選的月份
-  定額開始框.value = 計畫.開始 < 定額開始框.min ? 定額開始框.min : 計畫.開始;
-  定額配息框.value = 計畫.再投入 ? "1" : "0";
-  定額送出鈕.textContent = "儲存修改";
-  定額取消鈕.hidden = false;
-  定額更新提示();
-  定額清單區.querySelectorAll(".dca-card").forEach((卡, i) => 卡.classList.toggle("dca-editing", i === 第幾));
-  定額表單.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  定額金額框.focus({ preventScroll: true });
-}
-
-function 定額結束編輯() {
+// 卡片裡的修改表單：儲存
+定額清單區.addEventListener("submit", (事件) => {
+  const 表單 = 事件.target.closest("[data-dca-form]");
+  if (!表單) return;
+  事件.preventDefault();
+  const 第幾 = Number(表單.dataset.dcaForm);
+  const 計畫 = 定額讀表單(表單);
+  const 錯 = 定額檢查(計畫);
+  if (錯) { 表單.querySelector(".dca-edit-msg").textContent = 錯; return; }
+  if (!定額計畫們[第幾]) return;
+  定額計畫們[第幾] = 計畫;
+  定額儲存();
   定額編輯中 = null;
-  定額代號框.value = "";
-  定額送出鈕.textContent = "試算";
-  定額取消鈕.hidden = true;
-  定額更新提示();
-  定額清單區.querySelectorAll(".dca-editing").forEach((卡) => 卡.classList.remove("dca-editing"));
+  定額畫();
+});
+
+function 定額開始編輯(第幾) {
+  if (!定額計畫們[第幾]) return;
+  定額編輯中 = 第幾;   // 一次只改一張：點另一張的 ✎，原本那張就取消
+  定額畫卡片們();
+  const 框 = 定額清單區.querySelector('[data-dca-form] input[name="金額"]');
+  if (框) { 框.focus({ preventScroll: true }); 框.select(); }
 }
-定額取消鈕.addEventListener("click", 定額結束編輯);
+function 定額結束編輯() {
+  if (定額編輯中 == null) return;
+  定額編輯中 = null;
+  定額畫卡片們();
+}
 
 定額清單區.addEventListener("click", (事件) => {
-  const 開 = 事件.target.closest("[data-dca-open]");
-  if (開) { 定額打開明細(Number(開.dataset.dcaOpen)); return; }
   const 改 = 事件.target.closest("[data-dca-edit]");
   if (改) { 定額開始編輯(Number(改.dataset.dcaEdit)); return; }
+  if (事件.target.closest("[data-dca-cancel]")) { 定額結束編輯(); return; }
   const 刪 = 事件.target.closest("[data-dca-remove]");
-  if (!刪) return;
-  const 計畫 = 定額計畫們[Number(刪.dataset.dcaRemove)];
-  if (!計畫 || !confirm(`刪除「${證券名稱(計畫.代號) || 計畫.代號} 每月 ${逗(計畫.金額)} 元」這個計畫？`)) return;
-  定額計畫們 = 定額計畫們.filter((x) => x !== 計畫);
-  定額結束編輯();   // 刪掉以後第幾個會跑掉，正在改的就先取消
-  定額儲存();
-  定額畫();
+  if (刪) {
+    const 計畫 = 定額計畫們[Number(刪.dataset.dcaRemove)];
+    if (!計畫 || !confirm(`刪除「${證券名稱(計畫.代號) || 計畫.代號} 每月 ${逗(計畫.金額)} 元」這個計畫？`)) return;
+    定額計畫們 = 定額計畫們.filter((x) => x !== 計畫);
+    定額編輯中 = null;   // 刪掉以後第幾個會跑掉，正在改的就先取消
+    定額儲存();
+    定額畫();
+    return;
+  }
+  // 點名稱（data-code）是打開個股總覽，交給 stock.js；其他地方點了就跳出走勢圖、比較、明細
+  if (事件.target.closest("[data-code], form")) return;
+  const 開 = 事件.target.closest("[data-dca-open]");
+  if (開) 定額打開明細(Number(開.dataset.dcaOpen));
+});
+// 鍵盤：卡片上按 Enter／空白鍵打開；修改表單裡按 Esc 取消
+定額清單區.addEventListener("keydown", (事件) => {
+  if (事件.key === "Escape" && 事件.target.closest("[data-dca-form]")) { 定額結束編輯(); return; }
+  if ((事件.key === "Enter" || 事件.key === " ") && 事件.target.matches("[data-dca-open]")) {
+    事件.preventDefault();
+    定額打開明細(Number(事件.target.dataset.dcaOpen));
+  }
 });
 
 // 視窗：點背景或 ✕ 關閉

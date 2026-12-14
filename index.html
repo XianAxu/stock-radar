@@ -344,14 +344,13 @@
     <!-- ===== 定期定額試算（定期定額.js）：每月固定金額買一檔，算買了多少股、賺賠多少；計畫只存在這個瀏覽器 ===== -->
     <div id="dca-section" hidden>
       <form class="board hold-form dca-form" id="dca-form" autocomplete="off">
-        <label><span>代號</span><input id="dca-code" placeholder="例如 0056" maxlength="7" required></label>
-        <label><span>每月金額（元）</span><input id="dca-amount" type="number" inputmode="numeric" min="100" step="100" value="3000" required></label>
-        <label><span>每月幾號扣款</span><input id="dca-day" type="number" inputmode="numeric" min="1" max="31" step="1" value="6" required></label>
-        <label><span>從哪個月開始</span><input id="dca-start" type="month" required></label>
-        <label><span>配息</span><select id="dca-reinvest"><option value="0">領現金</option><option value="1">再投入（買同一檔）</option></select></label>
+        <label><span>代號</span><input id="dca-code" name="代號" placeholder="例如 0056" maxlength="7" required></label>
+        <label><span>每月金額（元）</span><input id="dca-amount" name="金額" type="number" inputmode="numeric" min="100" step="100" value="3000" required></label>
+        <label><span>每月幾號扣款</span><input id="dca-day" name="日" type="number" inputmode="numeric" min="1" max="31" step="1" value="6" required></label>
+        <label><span>從哪個月開始</span><input id="dca-start" name="開始" type="month" required></label>
+        <label><span>配息</span><select id="dca-reinvest" name="再投入"><option value="0">領現金</option><option value="1">再投入（買同一檔）</option></select></label>
         <div class="hold-buttons">
           <button class="hold-submit" id="dca-submit" type="submit">試算</button>
-          <button class="ghost-btn" id="dca-cancel" type="button" hidden>取消</button>
         </div>
         <p class="hold-hint" id="dca-hint"></p>
       </form>
