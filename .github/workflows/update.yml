@@ -7,6 +7,17 @@ on:
     # 下面代表：週一到週五，UTC 09:30 = 台灣時間 17:30
     - cron: "30 9 * * 1-5"
   workflow_dispatch:   # 也可以在 GitHub 網頁上按按鈕手動執行
+  # GitHub 的排程常常晚好幾個小時（曾經晚 17 小時），所以另外讓 Claude 雲端排程準時改寫 觸發/更新.txt 並 push：
+  #   push 觸發很準時，幾秒到一分鐘內就會開始跑；上面的 schedule 留著當備用
+  push:
+    branches: [main]
+    paths: ["觸發/更新.txt"]
+
+# 同一時間只跑一個「資料更新」（這裡和 margin.yml 共用）：排程、push 觸發剛好撞在一起時，後來的等前一個跑完再跑，
+#   不會兩個同時抓資料、同時 push 而衝突
+concurrency:
+  group: 資料更新
+  cancel-in-progress: false
 
 permissions:
   contents: write      # 允許把更新後的 data.js 存回儲存庫

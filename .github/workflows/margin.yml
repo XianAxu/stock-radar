@@ -6,6 +6,15 @@ on:
     # 週一到週五，UTC 14:30 = 台灣時間 22:30
     - cron: "30 14 * * 1-5"
   workflow_dispatch:   # 也可以在 GitHub 網頁上按按鈕手動執行
+  # 跟 update.yml 一樣：Claude 雲端排程準時改寫 觸發/融資.txt 並 push，就會馬上跑；schedule 留著當備用
+  push:
+    branches: [main]
+    paths: ["觸發/融資.txt"]
+
+# 跟 update.yml 共用，同一時間只跑一個資料更新
+concurrency:
+  group: 資料更新
+  cancel-in-progress: false
 
 permissions:
   contents: write      # 允許把更新後的資料存回儲存庫
