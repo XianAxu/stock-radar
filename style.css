@@ -1039,6 +1039,46 @@ body:has(dialog[open]) { overflow: hidden; }
 .watch-alert-more summary { cursor: pointer; color: var(--accent); font-size: 13px; margin-bottom: 8px; }
 
 .watch-sort-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+/* 排序按鈕右邊的一句說明＋「存成我的順序」 */
+.watch-sort-hint { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
+.watch-sort-hint b { color: var(--text); letter-spacing: -2px; }
+.watch-sort-hint:empty { display: none; }
+
+/* 依族群：每段的標題橫跨整排 */
+.watch-sector-head {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 2px 2px;
+  border-bottom: 1px solid var(--line);
+}
+.watch-sector-head:first-child { padding-top: 0; }
+.watch-sector-head b { font-size: 15px; }
+.watch-sector-head small { color: var(--muted); font-size: 13px; }
+
+/* 拖動把手：只在「我的順序」顯示（#watch-list.can-drag） */
+.watch-drag { display: none; }
+.can-drag .watch-drag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 22px;
+  height: 36px;
+  margin: -4px 0 0 -8px;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;   /* 手指按住把手時不要捲動畫面，交給拖動 */
+}
+.can-drag .watch-drag:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
+.watch-drag svg { width: 10px; height: 16px; fill: currentColor; }
+.watch-card.dragging { border-color: var(--accent); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); opacity: 0.9; cursor: grabbing; }
+.watch-card.dragging .watch-drag { cursor: grabbing; color: var(--accent); }
 
 /* 卡片：深色底＋左邊一條色帶（紅漲、綠跌），淡淡染色 */
 .watch-list {
@@ -1064,7 +1104,7 @@ body:has(dialog[open]) { overflow: hidden; }
 
 /* 卡片上排：名稱｜迷你走勢｜價格、✕ */
 .watch-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-.watch-top > div:first-child { flex: 1; min-width: 0; }   /* 名稱那一塊可以縮 */
+.watch-top > div:first-of-type { flex: 1; min-width: 0; }   /* 名稱那一塊可以縮 */
 .watch-right { display: flex; align-items: flex-start; gap: 6px; }
 .watch-price { text-align: right; font-variant-numeric: tabular-nums; }
 .watch-price b { display: block; font-size: 18px; line-height: 1.2; }

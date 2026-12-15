@@ -139,20 +139,28 @@ document.addEventListener("change", (事件) => {
 });
 
 // ===== 3. 自選股分頁 =====
+// 排序：「我的順序」＝存起來的順序（可以拖動調整）；「族群」另外處理（分段加標題，見 自選族群分段）
 const 自選排序們 = {
-  加入順序: null,
+  我的順序: null,
+  族群: null,
   今日漲幅: (代號) => 證券行情(代號)?.漲幅,
   法人合計: (代號) => 雷達資料.全部[代號]?.[3] ?? ETF全部[代號]?.[12],
 };
-let 自選目前排序 = "加入順序";
+// 選的排序也記起來，下次打開還是一樣
+const 自選排序存檔名 = "自選排序";
+let 自選目前排序 = (() => {
+  try { const 存的 = localStorage.getItem(自選排序存檔名); if (存的 in 自選排序們) return 存的; } catch {}
+  return "我的順序";
+})();
 
 // ETF 的卡片：跟個股一樣的版面，第二行寫類型，法人沒有連續天數
 function 自選ETF卡片(代號) {
   const [名稱, 類型, , 收盤, , 漲幅, , , , 外資, 投信] = ETF全部[代號];
   const 一個法人 = (名, 值) => `<span>${名} <b class="${色(值)}">${號逗(值)}</b></span>`;
   return `
-    <li class="watch-card clickable watch-${色(漲幅) || "flat"}" data-code="${代號}">
+    <li class="watch-card clickable watch-${色(漲幅) || "flat"}" data-code="${代號}" data-order="${代號}">
       <div class="watch-top">
+        ${自選把手()}
         <div>
           <span class="name">${名稱}</span><span class="code">${代號}</span>
           <div class="detail">ETF・${類型}型</div>
@@ -174,8 +182,8 @@ function 自選卡片(代號) {
   const 移除 = `<button class="watch-remove" data-remove="${代號}" aria-label="移出自選股" title="移出自選股">✕</button>`;
   if (!名稱) {
     // 可能下市或改代號了：留著讓使用者自己決定要不要刪
-    return `<li class="watch-card">
-      <div class="watch-top"><div><span class="name">${代號}</span></div>${移除}</div>
+    return `<li class="watch-card" data-order="${代號}">
+      <div class="watch-top">${自選把手()}<div><span class="name">${代號}</span></div>${移除}</div>
       <div class="detail">今天沒有這檔股票的資料</div>
     </li>`;
   }
@@ -205,8 +213,9 @@ function 自選卡片(代號) {
     .map(([文字, 類]) => `<span class="tag ${類}">${文字}</span>`).join("");
 
   return `
-    <li class="watch-card clickable watch-${色(漲跌) || "flat"}" data-code="${代號}">
+    <li class="watch-card clickable watch-${色(漲跌) || "flat"}" data-code="${代號}" data-order="${代號}">
       <div class="watch-top">
+        ${自選把手()}
         <div>
           <span class="name">${名稱}</span><span class="code">${代號}</span>
           ${族群 ? `<div class="detail">${族群.名稱}</div>` : ""}
@@ -420,19 +429,142 @@ function 自選畫() {
     return;
   }
 
-  // 排序：複製一份再排，不動到原本「加入順序」的清單；沒資料的排最後
-  const 取值 = 自選排序們[自選目前排序];
-  const 順序 = 取值
-    ? [...這組].sort((a, b) => {
-        const x = 取值(a), y = 取值(b);
-        if (x == null) return 1;
-        if (y == null) return -1;
-        return y - x;
-      })
-    : 這組;
-  清單.innerHTML = 順序.map(自選卡片).join("");
+  自選畫排序提示();
+  // 「我的順序」才能拖動：清單加上 can-drag，CSS 才顯示把手
+  清單.classList.toggle("can-drag", 自選目前排序 === "我的順序" && 這組.length >= 2);
+
+  if (自選目前排序 === "族群") {
+    // 每個族群一段：標題（跨整排）＋那個族群的卡片
+    清單.innerHTML = 自選族群分段(這組).map(({ 名稱, 代號們, 族群 }) => `
+      <li class="watch-sector-head">
+        <b>${自選跳脫(名稱)}</b><small>${代號們.length} 檔</small>
+        ${族群 ? `<small>族群今日 <span class="${色(族群.今日漲幅)}">${號(族群.今日漲幅)}%</span></small>` : ""}
+      </li>
+      ${代號們.map(自選卡片).join("")}`).join("");
+  } else {
+    // 排序：複製一份再排，不動到存起來的「我的順序」；沒資料的排最後
+    const 取值 = 自選排序們[自選目前排序];
+    const 順序 = 取值
+      ? [...這組].sort((a, b) => {
+          const x = 取值(a), y = 取值(b);
+          if (x == null) return 1;
+          if (y == null) return -1;
+          return y - x;
+        })
+      : 這組;
+    清單.innerHTML = 順序.map(自選卡片).join("");
+  }
   自選畫迷你();
 }
+
+// ===== 3.1 依族群整理 =====
+// 把代號們分到各自的族群（族群輪動.py 的產業別）；ETF 一段、查不到族群的放「其他」
+// 族群裡檔數多的排前面，一樣多就照族群今天的漲幅；段落裡保留「我的順序」的先後
+function 自選族群分段(代號們) {
+  const 段們 = new Map();
+  代號們.forEach((代號) => {
+    const 族群 = 是ETF(代號) ? null : 個股族群[代號];
+    const 名稱 = 族群 ? 族群.名稱 : 是ETF(代號) ? "ETF" : "其他";
+    if (!段們.has(名稱)) 段們.set(名稱, { 名稱, 族群, 代號們: [] });
+    段們.get(名稱).代號們.push(代號);
+  });
+  const 放最後 = (段) => (段.名稱 === "其他" ? 2 : 段.名稱 === "ETF" ? 1 : 0);
+  return [...段們.values()].sort((a, b) =>
+    放最後(a) - 放最後(b)
+    || b.代號們.length - a.代號們.length
+    || (b.族群?.今日漲幅 ?? 0) - (a.族群?.今日漲幅 ?? 0));
+}
+
+// 排序按鈕旁邊的一句說明；「依族群」「今日漲幅」「法人合計」可以把現在看到的順序存成我的順序
+function 自選畫排序提示() {
+  const 區 = document.getElementById("watch-sort-hint");
+  const 說明 = {
+    我的順序: "按住卡片左邊的 <b>⋮⋮</b> 拖動，就能自己排順序",
+    族群: "同一個族群的排在一起",
+  }[自選目前排序] || "";
+  const 存 = 自選目前排序 !== "我的順序"
+    ? `<button class="ghost-btn" data-sort-save>存成我的順序</button>` : "";
+  區.innerHTML = `${說明 ? `<span>${說明}</span>` : ""}${存}`;
+}
+
+// 把目前畫面上卡片的順序存回這一組（data-order 就是代號）
+function 自選存畫面順序() {
+  const 順序 = [...document.querySelectorAll("#watch-list [data-order]")].map((卡) => 卡.dataset.order);
+  const 組 = 自選資料.分組們[自選資料.目前];
+  // 保險：畫面上的跟存的檔數不一樣就不存，避免弄丟股票
+  if (順序.length !== 組.代號們.length || !順序.every((c) => 組.代號們.includes(c))) return false;
+  組.代號們 = 順序;
+  自選儲存();
+  return true;
+}
+
+document.getElementById("watch-sort-hint").addEventListener("click", (事件) => {
+  if (!事件.target.closest("[data-sort-save]")) return;
+  const 組 = 自選資料.分組們[自選資料.目前];
+  if (!confirm(`把「${組.名稱}」的順序改成現在看到的樣子？之後在「我的順序」還是可以拖動微調。`)) return;
+  if (!自選存畫面順序()) return;
+  自選目前排序 = "我的順序";
+  try { localStorage.setItem(自選排序存檔名, 自選目前排序); } catch {}
+  自選畫();
+});
+
+// ===== 3.2 拖動排序（只在「我的順序」） =====
+// 用 pointer 事件，滑鼠和手機手指都能用；只有按住「把手」才會拖，其他地方照常點開總覽、捲動畫面
+// 做法：手指移到哪張卡片上，就把拖的那張插到它前面或後面（畫面直接跟著換位置），放開時存起來
+function 自選把手() {
+  return `<button class="watch-drag" data-drag aria-label="按住拖動排序" title="按住拖動排序">
+    <svg viewBox="0 0 10 16" aria-hidden="true"><circle cx="2.5" cy="3" r="1.4"/><circle cx="7.5" cy="3" r="1.4"/>
+    <circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="2.5" cy="13" r="1.4"/><circle cx="7.5" cy="13" r="1.4"/></svg>
+  </button>`;
+}
+
+let 自選拖動 = null;   // { 卡片, 指標, 捲動計時, 最後Y }
+
+function 自選拖動到(x, y) {
+  const 卡片 = 自選拖動.卡片;
+  const 目標 = document.elementFromPoint(x, y)?.closest("#watch-list [data-order]");
+  if (!目標 || 目標 === 卡片) return;
+  const 全部 = [...卡片.parentNode.children];
+  // 目標在拖的這張後面：插到目標後面；在前面：插到目標前面（兩欄排版也適用）
+  if (全部.indexOf(目標) > 全部.indexOf(卡片)) 目標.after(卡片);
+  else 目標.before(卡片);
+}
+
+document.getElementById("watch-list").addEventListener("pointerdown", (事件) => {
+  const 把手 = 事件.target.closest("[data-drag]");
+  if (!把手 || 自選目前排序 !== "我的順序" || 事件.button > 0) return;
+  事件.preventDefault();
+  const 卡片 = 把手.closest("[data-order]");
+  把手.setPointerCapture(事件.pointerId);   // 手指移出把手也繼續收到移動事件
+  卡片.classList.add("dragging");
+  自選拖動 = { 卡片, 指標: 事件.pointerId, 最後X: 事件.clientX, 最後Y: 事件.clientY };
+  // 拖到畫面上下邊緣時自動捲動（手指不動也會繼續捲）
+  自選拖動.捲動計時 = setInterval(() => {
+    const { 最後X, 最後Y } = 自選拖動;
+    const 邊 = 70;
+    const 速度 = 最後Y < 邊 ? -12 : 最後Y > innerHeight - 邊 ? 12 : 0;
+    if (!速度) return;
+    scrollBy(0, 速度);
+    自選拖動到(最後X, 最後Y);
+  }, 30);
+});
+
+document.getElementById("watch-list").addEventListener("pointermove", (事件) => {
+  if (!自選拖動 || 事件.pointerId !== 自選拖動.指標) return;
+  自選拖動.最後X = 事件.clientX;
+  自選拖動.最後Y = 事件.clientY;
+  自選拖動到(事件.clientX, 事件.clientY);
+});
+
+function 自選結束拖動(事件) {
+  if (!自選拖動 || 事件.pointerId !== 自選拖動.指標) return;
+  clearInterval(自選拖動.捲動計時);
+  自選拖動.卡片.classList.remove("dragging");
+  自選拖動 = null;
+  if (自選存畫面順序() && typeof 總覽畫 === "function") 總覽畫();   // 總覽首頁的自選異動也照新順序
+}
+document.getElementById("watch-list").addEventListener("pointerup", 自選結束拖動);
+document.getElementById("watch-list").addEventListener("pointercancel", 自選結束拖動);
 
 // ===== 3.7 分組切換列：自選1｜自選2｜＋，右邊是目前這組的「改名」「刪除」 =====
 function 自選畫分組() {
@@ -534,6 +666,8 @@ document.querySelector('#sections [data-section="watch"]').addEventListener("cli
 // 卡片上的 ✕：移除後不要打開總覽
 // stopPropagation 讓點擊事件不再往上傳，stock.js 在 document 上的監聽就收不到
 document.getElementById("watch-list").addEventListener("click", (事件) => {
+  // 按把手（拖動）也不要打開總覽
+  if (事件.target.closest("[data-drag]")) { 事件.stopPropagation(); return; }
   const 移除 = 事件.target.closest("[data-remove]");
   if (!移除) return;
   事件.stopPropagation();
@@ -547,6 +681,7 @@ document.getElementById("watch-list").addEventListener("click", (事件) => {
 document.querySelectorAll("#watch-sort button").forEach((按鈕) => {
   按鈕.onclick = () => {
     自選目前排序 = 按鈕.dataset.sort;
+    try { localStorage.setItem(自選排序存檔名, 自選目前排序); } catch {}
     自選畫();
   };
 });

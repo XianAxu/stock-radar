@@ -288,10 +288,13 @@
       <div class="presets" id="watch-sort">
         <span class="presets-label">排序</span>
         <div class="watch-sort-buttons">
-          <button class="ghost-btn" data-sort="加入順序">加入順序</button>
+          <button class="ghost-btn" data-sort="我的順序">我的順序</button>
+          <button class="ghost-btn" data-sort="族群">依族群</button>
           <button class="ghost-btn" data-sort="今日漲幅">今日漲幅</button>
           <button class="ghost-btn" data-sort="法人合計">法人合計</button>
         </div>
+        <!-- 依目前排序顯示一句說明＋「存成我的順序」（watchlist.js 的 自選畫排序提示） -->
+        <div class="watch-sort-hint" id="watch-sort-hint"></div>
       </div>
       <ol class="watch-list" id="watch-list"></ol>
     </div>
