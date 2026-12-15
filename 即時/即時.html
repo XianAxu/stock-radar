@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>即時報價｜AI 股市雷達</title>
+<!-- 樣式、小工具都跟網站共用（即時報價.py 從專案最上層提供這些檔案） -->
+<link rel="stylesheet" href="/style.css">
+<style>
+  /* 這一頁自己的樣式：名字都用 rt- 開頭，避免跟 style.css 撞名 */
+  .rt-wrap { max-width: 1100px; margin: 0 auto; padding: 18px 16px 40px; }
+  .rt-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .rt-head h1 { margin: 0; font-size: 22px; }
+  .rt-head h1 small { color: var(--muted); font-size: 13px; font-weight: 400; margin-left: 8px; }
+  .rt-status { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; flex-wrap: wrap; }
+  .rt-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; margin-right: 6px; }
+  .rt-dot.live { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .rt-btn { background: none; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font: inherit; font-size: 13px; padding: 4px 12px; cursor: pointer; }
+  .rt-btn:hover { color: var(--accent); border-color: var(--accent); }
+  .rt-error { border: 1px solid var(--line); border-left: 3px solid var(--yellow); background: var(--panel); border-radius: 10px; padding: 8px 12px; margin-bottom: 12px; font-size: 13px; }
+
+  /* 大盤：兩張卡片 */
+  .rt-index { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .rt-card { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .rt-card.up { border-left-color: var(--buy); }
+  .rt-card.down { border-left-color: var(--sell); }
+  .rt-card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .rt-card-name { color: var(--text); font-weight: 600; }
+  .rt-card-time { color: var(--muted); font-size: 12px; }
+  .rt-card-price { font-size: 28px; font-weight: 700; color: var(--text); margin: 4px 0 0; }
+  .rt-card-change { font-size: 15px; font-weight: 600; }
+  .rt-card-ohl { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .rt-card-ohl b { color: var(--text); font-weight: 500; }
+  .rt-card svg { width: 100%; height: 56px; display: block; margin-top: 8px; }
+
+  /* 持股合計 */
+  .rt-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 6px 0 10px; }
+  .rt-sum div { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+  .rt-sum span { display: block; color: var(--muted); font-size: 12px; }
+  .rt-sum b { font-size: 18px; color: var(--text); }
+  .rt-sum b.up { color: var(--buy); } .rt-sum b.down { color: var(--sell); }
+
+  /* 清單：一列一檔 */
+  .rt-section { margin-top: 20px; }
+  .rt-section h2 { font-size: 16px; margin: 0 0 8px; color: var(--text); }
+  .rt-section h2 small { color: var(--muted); font-size: 12px; font-weight: 400; margin-left: 6px; }
+  .rt-list { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .rt-row { display: grid; grid-template-columns: minmax(120px, 1.4fr) 110px 1fr 1fr 1.2fr; align-items: center; gap: 10px; padding: 9px 14px; border-top: 1px solid var(--line); transition: background 0.6s; }
+  .rt-row:first-child { border-top: none; }
+  .rt-row.rt-head-row { color: var(--muted); font-size: 12px; padding-top: 7px; padding-bottom: 7px; }
+  .rt-row.watch { grid-template-columns: minmax(120px, 1.4fr) 110px 1fr 1fr 1.2fr; }
+  .rt-name b { color: var(--text); }
+  .rt-name small { color: var(--muted); margin-left: 6px; font-size: 12px; }
+  .rt-name .rt-sub { display: block; color: var(--muted); font-size: 12px; margin-top: 1px; }
+  .rt-num { text-align: right; color: var(--text); }
+  .rt-num small { display: block; color: var(--muted); font-size: 12px; }
+  .rt-num .up { color: var(--buy); } .rt-num .down { color: var(--sell); }
+  .rt-price { font-weight: 700; font-size: 16px; }
+  .rt-row svg { width: 100%; height: 28px; display: block; }
+  .rt-row.flash-up { background: rgba(var(--buy-rgb), 0.12); }
+  .rt-row.flash-down { background: rgba(var(--sell-rgb), 0.12); }
+  .rt-spark-up { fill: none; stroke: var(--buy); stroke-width: 1.5; }
+  .rt-spark-down { fill: none; stroke: var(--sell); stroke-width: 1.5; }
+  .rt-spark-flat { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+  .rt-base { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.6; }
+  .rt-empty { color: var(--muted); font-size: 12px; text-align: center; }
+  .rt-card .rt-nospark { text-align: left; margin-top: 8px; }
+  .rt-note { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.7; }
+
+  .rt-num small.rt-label { display: none; }   /* 欄位名稱：電腦上看表頭，手機上沒表頭才顯示 */
+  @media (max-width: 700px) {
+    .rt-wrap { padding: 12px 10px 30px; }
+    .rt-index { grid-template-columns: 1fr; gap: 8px; }
+    .rt-card-price { font-size: 24px; }
+    .rt-sum { gap: 6px; }
+    .rt-sum b { font-size: 15px; }
+    /* 手機：一列分兩行，第一行名稱＋現價，第二行其他數字 */
+    .rt-row, .rt-row.watch { grid-template-columns: 1fr 1fr 1fr; gap: 4px 8px; padding: 9px 12px; }
+    .rt-row .rt-name { grid-column: 1 / 3; }
+    .rt-row .rt-spark { display: none; }
+    .rt-row.rt-head-row { display: none; }
+    .rt-num small.rt-label { display: block; margin-bottom: 1px; }
+    /* 第二行的數字靠左，下面接名稱 */
+    .rt-row > .rt-num:nth-child(n+3) { text-align: left; align-self: start; }
+  }
+</style>
+</head>
+<body>
+<div class="rt-wrap">
+  <div class="rt-head">
+    <h1>即時報價<small>只在自己電腦上看</small></h1>
+    <div class="rt-status"><span id="rt-status"><span class="rt-dot"></span>載入中…</span><button class="rt-btn" id="rt-pause">暫停更新</button></div>
+  </div>
+  <div id="rt-error"></div>
+  <div class="rt-index" id="rt-index"></div>
+  <section class="rt-section">
+    <h2>我的持股<small>損益照網站的算法：扣賣出手續費（6 折）＋證交稅</small></h2>
+    <div class="rt-sum" id="rt-sum"></div>
+    <div class="rt-list" id="rt-hold"></div>
+  </section>
+  <section class="rt-section">
+    <h2>ETF</h2>
+    <div class="rt-list" id="rt-etf"></div>
+  </section>
+  <section class="rt-section">
+    <h2>觀察中</h2>
+    <div class="rt-list" id="rt-watch"></div>
+  </section>
+  <p class="rt-note">
+    資料來源：證交所「基本市況報導網站」（盤中大約 5 秒更新一次），這頁每 10 秒問一次；不是正式開放的介面，偶爾會拿不到或被暫時擋住，等一下會自己再試。
+    盤中的走勢線是這支程式開著之後才開始記錄的。這一頁只給自己看，即時報價不能轉發到公開網站。數字只是參考，<b>不是買賣建議</b>。
+    持股、觀察股改 <code>即時/設定.json</code>，存檔後重新整理就好。
+  </p>
+</div>
+<script src="/工具.js"></script>
+<script>
+// 工具.js 的 交易賣出費用 要用到 是ETF（網站上在 stock.js），這一頁自己給一個：00 開頭就是 ETF
+const 是ETF = (代號) => 代號.startsWith("00");
+let 即時暫停 = false;
+let 即時上次 = {};          // 上次的現價：變了就閃一下
+let 即時計時 = null;
+
+// 價格：多餘的 0 不顯示（2000.00 → 2,000、85.50 → 85.5）
+const 即時價字 = (v) => (v == null ? "—" : 逗(Math.round(v * 100) / 100));
+const 即時兩位 = (v) => (v == null ? "—" : 兩位小數(v));
+
+// 漲跌：差多少、幾 %
+function 即時漲跌(q) {
+  if (!q || q.現 == null || !q.昨) return { 差: null, 幅: null };
+  const 差 = q.現 - q.昨;
+  return { 差, 幅: (差 / q.昨) * 100 };
+}
+
+// 盤中走勢小線：昨收是虛線基準；線的顏色看現在比昨收高還是低
+function 即時小線(點們, 昨, 高 = 30) {
+  // 還不到兩個點（剛打開、或收盤後才打開）：不畫線，只寫一行小字
+  if (!點們 || 點們.length < 2) return `<div class="rt-empty rt-nospark">盤中開著才會記錄</div>`;
+  const 值們 = 點們.map((p) => p[1]).concat(昨 ? [昨] : []);
+  const 最高 = Math.max(...值們), 最低 = Math.min(...值們), 範圍 = 最高 - 最低 || 1;
+  const Y = (v) => (高 - 2 - ((v - 最低) / 範圍) * (高 - 4)).toFixed(1);
+  const 線 = 點們.map((p, i) => `${((i / (點們.length - 1)) * 100).toFixed(1)},${Y(p[1])}`).join(" ");
+  const 末 = 點們.at(-1)[1];
+  const 類 = !昨 ? "flat" : 末 > 昨 ? "up" : 末 < 昨 ? "down" : "flat";
+  return `<svg viewBox="0 0 100 ${高}" preserveAspectRatio="none" aria-hidden="true">
+    ${昨 ? `<line class="rt-base" x1="0" x2="100" y1="${Y(昨)}" y2="${Y(昨)}" vector-effect="non-scaling-stroke"/>` : ""}
+    <polyline class="rt-spark-${類}" points="${線}" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+function 即時大盤卡(代號, 資) {
+  const q = 資.報價[代號];
+  if (!q) return `<div class="rt-card"><div class="rt-card-name">${代號 === "t00" ? "加權指數" : "櫃買指數"}</div><div class="rt-card-ohl">沒有資料</div></div>`;
+  const { 差, 幅 } = 即時漲跌(q);
+  return `<div class="rt-card ${色(差 ?? 0)}">
+    <div class="rt-card-top"><span class="rt-card-name">${q.名稱}</span><span class="rt-card-time">${q.時間 || ""}</span></div>
+    <div class="rt-card-price">${即時兩位(q.現)}</div>
+    <div class="rt-card-change ${色(差 ?? 0)}">${差 == null ? "" : `${差 > 0 ? "▲" : 差 < 0 ? "▼" : ""} ${兩位小數(Math.abs(差))} 點（${號(幅)}%）`}</div>
+    <div class="rt-card-ohl">開 <b>${即時兩位(q.開)}</b>・高 <b>${即時兩位(q.高)}</b>・低 <b>${即時兩位(q.低)}</b>・昨收 <b>${即時兩位(q.昨)}</b></div>
+    ${即時小線(資.走勢[代號], q.昨, 56)}
+  </div>`;
+}
+
+// 一列：名稱、現價＋漲跌、其他欄位、走勢小線
+function 即時一列(代號, 資, 欄們, 副標 = "") {
+  const q = 資.報價[代號];
+  const { 差, 幅 } = 即時漲跌(q);
+  const 名 = q?.名稱 || 代號;
+  return `<div class="rt-row" data-rt="${代號}">
+    <div class="rt-name"><b>${跳脫(名)}</b><small>${代號}${q?.市場 === "otc" ? "・櫃" : ""}</small>${副標 ? `<span class="rt-sub">${副標}</span>` : ""}</div>
+    <div class="rt-num"><span class="rt-price ${色(差 ?? 0)}">${即時價字(q?.現)}</span><small class="${色(差 ?? 0)}">${差 == null ? "—" : `${號(差, 差 % 1 ? 2 : 0)}（${號(幅)}%）`}</small></div>
+    ${欄們.map((x) => `<div class="rt-num"><small class="rt-label">${x.名}</small>${x.值}</div>`).join("")}
+    <div class="rt-spark">${即時小線(資.走勢[代號], q?.昨)}</div>
+  </div>`;
+}
+
+function 即時畫(資) {
+  document.getElementById("rt-error").innerHTML = 資.錯誤 ? `<div class="rt-error">${跳脫(資.錯誤)}</div>` : "";
+  if (!資.報價) return;
+  const 時間 = 資.報價.t00?.時間 || 資.問的時間;
+  document.getElementById("rt-status").innerHTML = `<span class="rt-dot ${資.開盤中 && !即時暫停 ? "live" : ""}"></span>${即時暫停 ? "已暫停" : 資.開盤中 ? "盤中・每 10 秒更新" : "非交易時間・顯示最後的數字"}・證交所時間 ${時間}`;
+  document.getElementById("rt-index").innerHTML = 即時大盤卡("t00", 資) + 即時大盤卡("o00", 資);
+
+  // 持股：今日損益＝股數 ×（現價－昨收）；未實現損益＝全賣實拿（扣手續費、證交稅）－成本
+  const 持股們 = 資.設定.持股 || [];
+  let 總市值 = 0, 總損益 = 0, 總成本 = 0, 總今日 = 0;
+  const 持股列 = 持股們.map((h) => {
+    const q = 資.報價[h.代號];
+    const 現 = q?.現;
+    if (現 == null) return 即時一列(h.代號, 資, [{ 名: "今日損益", 值: "—" }, { 名: "未實現損益", 值: "—" }], `${股數字(h.股數)}・成本 ${h.成本}`);
+    const 市值 = Math.round(現 * h.股數);
+    const 成本 = h.成本 * h.股數;
+    const 損益 = Math.round(市值 - 交易賣出費用(h.代號, h.股數, 現) - 成本);
+    const 今日 = q.昨 ? Math.round((現 - q.昨) * h.股數) : 0;
+    總市值 += 市值; 總損益 += 損益; 總成本 += 成本; 總今日 += 今日;
+    return 即時一列(h.代號, 資, [
+      { 名: "今日損益", 值: `<b class="${色(今日)}">${號逗(今日)}</b>` },
+      { 名: "未實現損益", 值: `<b class="${色(損益)}">${號逗(損益)}</b><small class="${色(損益)}">${號((損益 / 成本) * 100)}%</small>` },
+    ], `${股數字(h.股數)}・成本 ${h.成本}・市值 ${逗(市值)}`);
+  });
+  document.getElementById("rt-sum").innerHTML = `
+    <div><span>總市值</span><b>${逗(總市值)}</b></div>
+    <div><span>今日損益</span><b class="${色(總今日)}">${號逗(總今日)}</b></div>
+    <div><span>未實現損益</span><b class="${色(總損益)}">${號逗(總損益)}${總成本 ? `<small>（${號((總損益 / 總成本) * 100)}%）</small>` : ""}</b></div>`;
+  document.getElementById("rt-hold").innerHTML = 持股們.length
+    ? `<div class="rt-row rt-head-row"><div>名稱</div><div class="rt-num">現價</div><div class="rt-num">今日損益</div><div class="rt-num">未實現損益</div><div class="rt-num">今天走勢</div></div>${持股列.join("")}`
+    : `<div class="rt-row"><div class="rt-empty">還沒有持股：在 即時/設定.json 的「持股」加上去</div></div>`;
+
+  // ETF、觀察：現價、成交量、今天高低
+  const 持有 = new Set(持股們.map((h) => h.代號));
+  const 看價 = (代號們, 目標) => {
+    const 列們 = 代號們.filter((c) => !持有.has(c)).map((c) => {
+      const q = 資.報價[c];
+      return 即時一列(c, 資, [
+        { 名: "成交量", 值: q?.量 == null ? "—" : `${逗(q.量)}<small>張</small>` },
+        { 名: "今天高／低", 值: q ? `${即時價字(q.高)}<small>${即時價字(q.低)}</small>` : "—" },
+      ]);
+    });
+    document.getElementById(目標).innerHTML = 列們.length
+      ? `<div class="rt-row rt-head-row"><div>名稱</div><div class="rt-num">現價</div><div class="rt-num">成交量</div><div class="rt-num">高／低</div><div class="rt-num">今天走勢</div></div>${列們.join("")}`
+      : `<div class="rt-row"><div class="rt-empty">沒有（持股裡已經有的不重複列）</div></div>`;
+  };
+  看價(資.設定.ETF || [], "rt-etf");
+  看價(資.設定.觀察 || [], "rt-watch");
+
+  // 價格變了就閃一下（紅＝往上跳、綠＝往下跳）
+  document.querySelectorAll("[data-rt]").forEach((列) => {
+    const c = 列.dataset.rt, 現 = 資.報價[c]?.現, 舊 = 即時上次[c];
+    if (現 != null && 舊 != null && 現 !== 舊) {
+      列.classList.add(現 > 舊 ? "flash-up" : "flash-down");
+      setTimeout(() => 列.classList.remove("flash-up", "flash-down"), 900);
+    }
+  });
+  for (const [c, q] of Object.entries(資.報價)) 即時上次[c] = q.現;
+}
+
+async function 即時更新() {
+  clearTimeout(即時計時);
+  let 開盤中 = true;
+  if (!即時暫停) {
+    try {
+      const 資 = await (await fetch("/api/報價", { cache: "no-store" })).json();
+      開盤中 = 資.開盤中;
+      即時畫(資);
+    } catch (錯) {
+      document.getElementById("rt-error").innerHTML = `<div class="rt-error">連不到 即時報價.py：視窗是不是關掉了？重新執行 python 即時/即時報價.py</div>`;
+    }
+  }
+  // 盤中 10 秒問一次；收盤後 60 秒（數字不會變，只是看要不要換日）
+  即時計時 = setTimeout(即時更新, 開盤中 ? 10000 : 60000);
+}
+
+document.getElementById("rt-pause").addEventListener("click", (事件) => {
+  即時暫停 = !即時暫停;
+  事件.target.textContent = 即時暫停 ? "繼續更新" : "暫停更新";
+  即時更新();
+});
+// 切到別的分頁時瀏覽器會放慢計時器；切回來馬上更新一次
+document.addEventListener("visibilitychange", () => { if (!document.hidden) 即時更新(); });
+即時更新();
+</script>
+</body>
+</html>
