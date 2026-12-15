@@ -8,6 +8,7 @@
 import csv
 import json
 import os
+import ssl
 import sys
 import time
 import urllib.parse
@@ -34,11 +35,17 @@ def 現在():
 民國 = f"{今天.year - 1911}/{今天:%m/%d}"
 
 
+# Python 3.13 以後預設用「嚴格模式」檢查憑證，證交所、櫃買的憑證少了 Subject Key Identifier 會被擋
+# （2026-12-15 排程用 3.14 跑，證交所、櫃買整天都問不到）。這裡關掉嚴格模式：還是會檢查憑證可不可信，跟 3.12 一樣
+憑證設定 = ssl.create_default_context()
+憑證設定.verify_flags &= ~ssl.VERIFY_X509_STRICT
+
+
 def 要(網址, 表單=None):
     """回傳文字；表單有值就用 POST（期交所）"""
     資料 = urllib.parse.urlencode(表單).encode() if 表單 else None
     請求 = urllib.request.Request(網址, data=資料, headers={"User-Agent": "Mozilla/5.0"})
-    原始 = urllib.request.urlopen(請求, timeout=60).read()
+    原始 = urllib.request.urlopen(請求, timeout=60, context=憑證設定).read()
     try:
         return 原始.decode("utf-8")
     except UnicodeDecodeError:
