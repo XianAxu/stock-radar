@@ -13,7 +13,7 @@
   - 雲端環境的「Network secrets」（建議）：連到 generativelanguage.googleapis.com 時自動加上 x-goog-api-key，
     程式和 AI 都看不到金鑰；這時不用設環境變數，程式會直接送出要求
   - 環境變數 GEMINI_API_KEY（本機測試也用這個）
-可選：GEMINI_MODEL（預設 gemini-2.5-flash；這個名字不能用時，會自動改用清單裡最新的 flash 模型）
+可選：GEMINI_MODEL（預設 gemini-3.5-flash-lite；這個名字不能用時，會自動改用清單裡最新的 flash 模型）
 
 用法：
   python 影片解析.py              找今天的直播、解析
@@ -124,7 +124,8 @@ def 最新flash模型(金鑰):
 
 
 def 請Gemini解析(影片, 金鑰):
-    模型 = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+    # 預設 Gemini 3.5 Flash Lite（使用者選的：便宜、免費額度多）；這個名字不能用（404）時，自動改用清單裡最新的正式版 flash
+    模型 = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
     資料 = {
         "contents": [{"parts": [
             # 直接給 YouTube 網址（公開影片才行）；一般直播大多是講話，每 5 秒看一張畫面就夠，省額度
