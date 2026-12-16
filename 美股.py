@@ -25,8 +25,16 @@ def 抓一個指數(代號):
     # 每個時間點是「秒數」，加上紐約跟世界標準時間的時差（夏令時間 -4 小時、冬令 -5 小時），換成紐約的日期
     紐約時區 = timezone(timedelta(seconds=結果["meta"]["gmtoffset"]))
     報價 = 結果["indicators"]["quote"][0]
-    收盤們 = 報價["close"]
+    收盤們 = list(報價["close"])
     紐約現在 = datetime.now(紐約時區)
+    # Yahoo 的日線常常「最後一天的收盤」是空的（開高低、量都有），要隔一兩天才補上；
+    # 這時用 meta 裡的 regularMarketPrice（最新成交價）補，但只補「最後一筆」，
+    # 而且那筆的日期要跟 regularMarketTime 同一天（才確定是同一天的價格），盤中的那筆下面還是會跳過
+    meta = 結果["meta"]
+    if 收盤們 and 收盤們[-1] is None and meta.get("regularMarketPrice") and meta.get("regularMarketTime"):
+        最後一天 = datetime.fromtimestamp(結果["timestamp"][-1], 紐約時區).date()
+        if datetime.fromtimestamp(meta["regularMarketTime"], 紐約時區).date() == 最後一天:
+            收盤們[-1] = meta["regularMarketPrice"]
     每天 = {}
     for k, (秒, 收) in enumerate(zip(結果["timestamp"], 收盤們)):
         if 收 is None:
