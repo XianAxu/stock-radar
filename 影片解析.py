@@ -13,7 +13,8 @@
   - 雲端環境的「Network secrets」（建議）：連到 generativelanguage.googleapis.com 時自動加上 x-goog-api-key，
     程式和 AI 都看不到金鑰；這時不用設環境變數，程式會直接送出要求
   - 環境變數 GEMINI_API_KEY（本機測試也用這個）
-可選：GEMINI_MODEL（預設 gemini-3.5-flash-lite；這個名字不能用時，會自動改用清單裡最新的 flash 模型）
+模型照「模型順序」一個一個試（3.5 Flash Lite → 4 Hydrogen → 3.8 Flash → 3.1 Flash Lite），太忙或沒有這個模型就換下一個
+可選：GEMINI_MODELS（逗號分隔）換掉順序
 
 用法：
   python 影片解析.py              找今天的直播、解析
@@ -63,7 +64,14 @@ def 找影片(日期):
 
 def 直播結束了(影片):
     """看影片頁有沒有「直播結束時間」；一般影片（不是直播）也算結束"""
-    網頁 = 抓網頁(f"https://www.youtube.com/watch?v={影片}")
+    try:
+        網頁 = 抓網頁(f"https://www.youtube.com/watch?v={影片}")
+    except Exception as 錯誤:
+        # 雲端主機有時被 YouTube 導到 Google 驗證頁（連不上）：看不到影片頁就用時間判斷，
+        # 直播通常 09:05 左右結束，09:10 以後當作結束了（真的還在播，Gemini 也會回錯誤）
+        現在 = datetime.now(台灣時區)
+        print(f"看不到影片頁（{錯誤}），改用時間判斷")
+        return (現在.hour, 現在.minute) >= (9, 10)
     if '"isLiveContent":true' not in 網頁:
         return True
     return '"endTimestamp"' in 網頁
@@ -112,20 +120,34 @@ def Gemini要求(路徑, 資料=None, 金鑰=""):
         return json.loads(回應.read().decode("utf-8"))
 
 
-def 最新flash模型(金鑰):
-    """預設模型不能用時：從模型清單挑名字有 flash、能 generateContent 的，取排序最後（通常是最新）的那個"""
-    清單 = Gemini要求("models?pageSize=200", 金鑰=金鑰).get("models", [])
-    可用 = [m["name"].split("/", 1)[1] for m in 清單
-            if "flash" in m["name"] and "generateContent" in m.get("supportedGenerationMethods", [])
-            and not re.search(r"lite|image|tts|live|audio|preview|exp", m["name"])]
-    if not 可用:
-        raise RuntimeError("模型清單裡找不到可用的 flash 模型")
-    return sorted(可用)[-1]
+# 使用者排的順序：第一個太忙（429／5xx）或名稱不存在（404）就換下一個
+# 名稱是照 Google 的命名習慣猜的；清單裡找不到完全一樣的，會挑「開頭一樣」的（例如多了 -preview）
+模型順序 = ["gemini-3.5-flash-lite", "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.1-flash-lite"]
+
+
+def 對應模型名(想要們, 金鑰):
+    """問 Google 現在有哪些模型，把順序裡的名稱換成實際的名稱；問不到就照原本的名稱用"""
+    try:
+        清單 = Gemini要求("models?pageSize=200", 金鑰=金鑰).get("models", [])
+    except Exception as 錯誤:
+        print(f"拿不到模型清單（{錯誤}），照原本的名稱試")
+        return 想要們
+    有的 = [m["name"].split("/", 1)[1] for m in 清單
+            if "generateContent" in m.get("supportedGenerationMethods", [])]
+    結果 = []
+    for 想要 in 想要們:
+        if 想要 in 有的:
+            結果.append(想要)
+            continue
+        # 開頭一樣、而且不要把「flash」配到「flash-lite」
+        像的 = sorted(名 for 名 in 有的 if 名.startswith(想要 + "-") and ("lite" in 想要 or "lite" not in 名))
+        結果.append(像的[-1] if 像的 else 想要)
+    return 結果
 
 
 def 請Gemini解析(影片, 金鑰):
-    # 預設 Gemini 3.5 Flash Lite（使用者選的：便宜、免費額度多）；這個名字不能用（404）時，自動改用清單裡最新的正式版 flash
-    模型 = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    # 環境變數 GEMINI_MODELS（逗號分隔）可以換掉順序，不用改程式
+    想要們 = [m.strip() for m in os.environ.get("GEMINI_MODELS", ",".join(模型順序)).split(",") if m.strip()]
     資料 = {
         "contents": [{"parts": [
             # 直接給 YouTube 網址（公開影片才行）；一般直播大多是講話，每 5 秒看一張畫面就夠，省額度
@@ -134,31 +156,34 @@ def 請Gemini解析(影片, 金鑰):
         ]}],
         "generationConfig": {"temperature": 0.2, "mediaResolution": "MEDIA_RESOLUTION_LOW"},
     }
-    換過模型 = False
-    for 第幾次 in range(1, 4):
-        try:
-            結果 = Gemini要求(f"models/{模型}:generateContent", 資料, 金鑰)
-            候選 = 結果.get("candidates") or []
-            文字 = "".join(p.get("text", "") for p in (候選[0].get("content", {}).get("parts", []) if 候選 else []))
-            if not 文字.strip():
-                raise RuntimeError(f"Gemini 沒有回傳文字：{json.dumps(結果, ensure_ascii=False)[:500]}")
-            return 文字, 模型
-        except urllib.error.HTTPError as 錯誤:
-            內容 = 錯誤.read().decode("utf-8", "ignore")[:500]
-            if 錯誤.code in (401, 403) or (錯誤.code == 400 and "API key" in 內容):
-                raise RuntimeError(f"Gemini 拒絕（{錯誤.code}）：金鑰沒設好。請設定雲端環境的 Network secrets 或環境變數 GEMINI_API_KEY。{內容}")
-            if 錯誤.code == 404 and not 換過模型:
-                模型 = 最新flash模型(金鑰)
-                換過模型 = True
-                print(f"預設模型不能用，改用 {模型}")
-                continue
-            # 429＝免費額度一分鐘內用太多、5xx＝Google 那邊忙：等一下再試
-            if 錯誤.code in (429, 500, 502, 503, 504) and 第幾次 < 3:
-                print(f"Gemini 回 {錯誤.code}，{30 * 第幾次} 秒後再試")
-                time.sleep(30 * 第幾次)
-                continue
-            raise RuntimeError(f"Gemini 回 {錯誤.code}：{內容}")
-    raise RuntimeError("Gemini 試了 3 次都失敗")
+    失敗們 = []
+    for 模型 in 對應模型名(想要們, 金鑰):
+        for 第幾次 in (1, 2):   # 每個模型最多試 2 次，太忙就換下一個
+            try:
+                結果 = Gemini要求(f"models/{模型}:generateContent", 資料, 金鑰)
+                候選 = 結果.get("candidates") or []
+                文字 = "".join(p.get("text", "") for p in (候選[0].get("content", {}).get("parts", []) if 候選 else []))
+                if not 文字.strip():
+                    raise RuntimeError(f"沒有回傳文字：{json.dumps(結果, ensure_ascii=False)[:300]}")
+                return 文字, 模型
+            except urllib.error.HTTPError as 錯誤:
+                內容 = 錯誤.read().decode("utf-8", "ignore")[:300]
+                if 錯誤.code in (401, 403) or (錯誤.code == 400 and "API key" in 內容):
+                    raise RuntimeError(f"Gemini 拒絕（{錯誤.code}）：金鑰沒設好。請設定雲端環境的 Network secrets 或環境變數 GEMINI_API_KEY。{內容}")
+                # 429＝免費額度用太多、5xx＝Google 那邊忙：等一下再試一次，還是不行就換下一個模型
+                if 錯誤.code in (429, 500, 502, 503, 504) and 第幾次 == 1:
+                    print(f"{模型} 回 {錯誤.code}，30 秒後再試")
+                    time.sleep(30)
+                    continue
+                # 404＝沒有這個模型；其他錯誤也換下一個
+                print(f"{模型} 不能用（{錯誤.code}），換下一個")
+                失敗們.append(f"{模型}：{錯誤.code}")
+                break
+            except RuntimeError as 錯誤:
+                print(f"{模型} {錯誤}，換下一個")
+                失敗們.append(f"{模型}：沒有回傳文字")
+                break
+    raise RuntimeError("每個模型都失敗：" + "；".join(失敗們))
 
 
 def main():
