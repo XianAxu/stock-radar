@@ -50,6 +50,8 @@
   --yellow: #fbbf24;      /* 自選星號、健康「晚一點」、5 日線 */
   --orange: #fb923c;      /* 健康「落後」 */
   --violet: #a78bfa;      /* 20 日線 */
+  --blue: #60a5fa;        /* 10 日線 */
+  --fuchsia: #e879f9;     /* 年線 */
   --yellow-rgb: 251, 191, 36;
   --orange-rgb: 251, 146, 60;
 
@@ -1391,16 +1393,20 @@ b.accent { color: var(--accent); }
 .chart-summary { margin-top: 6px; font-size: 12px; color: var(--muted); }
 .chart-summary small { opacity: 0.8; }
 
-/* 均線：顏色刻意不用紅綠，5 日線黃、20 日線紫、60 日線橘（6 個月、1 年才有），跟藍綠色的收盤價線分得開 */
+/* 均線：顏色刻意不用紅綠，5 日線黃、10 日線藍、20 日線紫、60 日線橘、年線桃紅，跟藍綠色的收盤價線分得開 */
 .chart-ma { fill: none; stroke-width: 1.2; stroke-linejoin: round; opacity: 0.9; }
 .chart-ma.ma5 { stroke: var(--yellow); }
 .chart-ma.ma20 { stroke: var(--violet); }
+.chart-ma.ma10 { stroke: var(--blue); }
 .chart-ma.ma60 { stroke: var(--orange); }
+.chart-ma.ma240 { stroke: var(--fuchsia); stroke-width: 1.5; }
 /* 滑過時上面那行的圖例：一小段色線＋名稱＋數字 */
 .chart-legend i { display: inline-block; width: 12px; height: 2px; border-radius: 1px; vertical-align: middle; margin-right: 4px; }
 .chart-legend i.ma5 { background: var(--yellow); }
 .chart-legend i.ma20 { background: var(--violet); }
+.chart-legend i.ma10 { background: var(--blue); }
 .chart-legend i.ma60 { background: var(--orange); }
+.chart-legend i.ma240 { background: var(--fuchsia); }
 /* 所屬族群的走勢：灰色虛線，當作背景參考，不搶收盤價線的風采 */
 .chart-sector { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 3; opacity: 0.85; }
 .chart-legend i.sector { background: repeating-linear-gradient(90deg, var(--muted) 0 4px, transparent 4px 7px); }
