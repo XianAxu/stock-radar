@@ -29,7 +29,7 @@ from datetime import datetime, timedelta, timezone
 
 鎖 = threading.Lock()
 快取 = {"時間": 0, "資料": None}
-走勢 = {}            # {代號: [[時間 "09:01:05", 價], ...]}：這支程式開著的時候累積的盤中走勢
+走勢 = {}            # {代號: [[時間 "09:01:05", 價, 累積張數], ...]}（指數沒有張數＝None）：這支程式開著的時候累積的盤中走勢
 走勢日期 = None
 開門器 = None        # 帶著 cookie 的 urllib opener
 
@@ -114,7 +114,7 @@ def 報價():
                 continue
             點們 = 走勢.setdefault(c, [])
             if not 點們 or 點們[-1][0] != v["時間"]:
-                點們.append([v["時間"], v["現"]])
+                點們.append([v["時間"], v["現"], v.get("量")])
         現在 = datetime.now(台灣時區)
         結果 = {
             "問的時間": f"{現在:%H:%M:%S}",

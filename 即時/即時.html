@@ -45,10 +45,10 @@
   .rt-section h2 { font-size: 16px; margin: 0 0 8px; color: var(--text); }
   .rt-section h2 small { color: var(--muted); font-size: 12px; font-weight: 400; margin-left: 6px; }
   .rt-list { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-  .rt-row { display: grid; grid-template-columns: minmax(120px, 1.4fr) 110px 1fr 1fr 1.2fr; align-items: center; gap: 10px; padding: 9px 14px; border-top: 1px solid var(--line); transition: background 0.6s; }
+  .rt-row { display: grid; grid-template-columns: minmax(120px, 1.4fr) 150px 1fr 1fr 1.2fr; align-items: center; gap: 10px; padding: 9px 14px; border-top: 1px solid var(--line); transition: background 0.6s; }
   .rt-row:first-child { border-top: none; }
   .rt-row.rt-head-row { color: var(--muted); font-size: 12px; padding-top: 7px; padding-bottom: 7px; }
-  .rt-row.watch { grid-template-columns: minmax(120px, 1.4fr) 110px 1fr 1fr 1.2fr; }
+  .rt-row.watch { grid-template-columns: minmax(120px, 1.4fr) 150px 1fr 1fr 1.2fr; }
   .rt-name b { color: var(--text); }
   .rt-name small { color: var(--muted); margin-left: 6px; font-size: 12px; }
   .rt-name .rt-sub { display: block; color: var(--muted); font-size: 12px; margin-top: 1px; }
@@ -56,7 +56,7 @@
   .rt-num small { display: block; color: var(--muted); font-size: 12px; }
   .rt-num .up { color: var(--buy); } .rt-num .down { color: var(--sell); }
   .rt-price { font-weight: 700; font-size: 16px; }
-  .rt-row svg { width: 100%; height: 28px; display: block; }
+  .rt-row .rt-spark svg { width: 100%; height: 34px; display: block; }
   .rt-row.flash-up { background: rgba(var(--buy-rgb), 0.12); }
   .rt-row.flash-down { background: rgba(var(--sell-rgb), 0.12); }
   .rt-spark-up { fill: none; stroke: var(--buy); stroke-width: 1.5; }
@@ -64,6 +64,18 @@
   .rt-spark-flat { fill: none; stroke: var(--muted); stroke-width: 1.5; }
   .rt-base { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.6; }
   .rt-empty { color: var(--muted); font-size: 12px; text-align: center; }
+  /* 今天的 K 棒：開盤到現價是實體，細線是最高、最低；虛線是昨收 */
+  .rt-pricebox { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+  .rt-k { width: 12px; height: 34px; flex: none; display: block; }
+  .rt-card .rt-k { width: 16px; height: 46px; }
+  .rt-card-main { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+  .rt-card-main .rt-card-price { margin: 0; }
+  .rt-k-up { fill: var(--buy); stroke: var(--buy); }
+  .rt-k-down { fill: var(--sell); stroke: var(--sell); }
+  .rt-k-flat { fill: var(--muted); stroke: var(--muted); }
+  .rt-k-wick { stroke-width: 1.5; }
+  .rt-k-base { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 2; }
+  .rt-vol { fill: var(--muted); opacity: 0.55; }
   .rt-card .rt-nospark { text-align: left; margin-top: 8px; }
   .rt-note { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.7; }
 
@@ -108,7 +120,7 @@
   </section>
   <p class="rt-note">
     資料來源：證交所「基本市況報導網站」（盤中大約 5 秒更新一次），這頁每 10 秒問一次；不是正式開放的介面，偶爾會拿不到或被暫時擋住，等一下會自己再試。
-    盤中的走勢線是這支程式開著之後才開始記錄的。這一頁只給自己看，即時報價不能轉發到公開網站。數字只是參考，<b>不是買賣建議</b>。
+    現價旁邊的小 K 棒是今天的開高低（紅＝比開盤高、綠＝比開盤低，虛線＝昨收；滑過看數字）。盤中的走勢線和下面的灰色量柱是這支程式開著之後才開始記錄的。這一頁只給自己看，即時報價不能轉發到公開網站。數字只是參考，<b>不是買賣建議</b>。
     持股、觀察股改 <code>即時/設定.json</code>，存檔後重新整理就好。
   </p>
 </div>
@@ -135,15 +147,41 @@ function 即時漲跌(q) {
 function 即時小線(點們, 昨, 高 = 30) {
   // 還不到兩個點（剛打開、或收盤後才打開）：不畫線，只寫一行小字
   if (!點們 || 點們.length < 2) return `<div class="rt-empty rt-nospark">盤中開著才會記錄</div>`;
+  // 有成交張數（個股、ETF）：下面 30% 畫每段時間成交了幾張（累積張數相減）
+  const 有量 = 點們.filter((p) => p[2] != null).length >= 2;
+  const 量高 = 有量 ? 高 * 0.3 : 0, 線高 = 高 - 量高;
   const 值們 = 點們.map((p) => p[1]).concat(昨 ? [昨] : []);
   const 最高 = Math.max(...值們), 最低 = Math.min(...值們), 範圍 = 最高 - 最低 || 1;
-  const Y = (v) => (高 - 2 - ((v - 最低) / 範圍) * (高 - 4)).toFixed(1);
-  const 線 = 點們.map((p, i) => `${((i / (點們.length - 1)) * 100).toFixed(1)},${Y(p[1])}`).join(" ");
+  const Y = (v) => (線高 - 2 - ((v - 最低) / 範圍) * (線高 - 4)).toFixed(1);
+  const X = (i) => ((i / (點們.length - 1)) * 100).toFixed(1);
+  const 線 = 點們.map((p, i) => `${X(i)},${Y(p[1])}`).join(" ");
+  let 量條 = "";
+  if (有量) {
+    const 段們 = 點們.map((p, i) => (i && p[2] != null && 點們[i - 1][2] != null ? Math.max(0, p[2] - 點們[i - 1][2]) : 0));
+    const 最多 = Math.max(...段們) || 1, 寬 = Math.max(0.6, 100 / 點們.length - 0.4);
+    量條 = 段們.map((v, i) => (v ? `<rect class="rt-vol" x="${(X(i) - 寬 / 2).toFixed(1)}" y="${(高 - (v / 最多) * 量高).toFixed(1)}" width="${寬.toFixed(1)}" height="${((v / 最多) * 量高).toFixed(1)}"/>` : "")).join("");
+  }
   const 末 = 點們.at(-1)[1];
   const 類 = !昨 ? "flat" : 末 > 昨 ? "up" : 末 < 昨 ? "down" : "flat";
   return `<svg viewBox="0 0 100 ${高}" preserveAspectRatio="none" aria-hidden="true">
     ${昨 ? `<line class="rt-base" x1="0" x2="100" y1="${Y(昨)}" y2="${Y(昨)}" vector-effect="non-scaling-stroke"/>` : ""}
-    <polyline class="rt-spark-${類}" points="${線}" vector-effect="non-scaling-stroke"/></svg>`;
+    <polyline class="rt-spark-${類}" points="${線}" vector-effect="non-scaling-stroke"/>${量條}</svg>`;
+}
+
+// 今天的 K 棒：紅＝現價比開盤高、綠＝比開盤低（跟網站一樣紅漲綠跌）
+// 高度照「昨收上下至少 1%」來畫，所以一點點波動不會被放大成一整根
+function 即時K棒(q, 寬 = 12, 高 = 34) {
+  if (!q || q.開 == null || q.現 == null || q.高 == null || q.低 == null) return "";
+  const 基 = q.昨 || q.開;
+  let 上 = Math.max(q.高, 基 * 1.01), 下 = Math.min(q.低, 基 * 0.99);
+  const Y = (v) => (2 + ((上 - v) / (上 - 下)) * (高 - 4)).toFixed(1);
+  const 類 = q.現 > q.開 ? "up" : q.現 < q.開 ? "down" : "flat";
+  const 頂 = Y(Math.max(q.開, q.現)), 底 = Y(Math.min(q.開, q.現));
+  const 中 = 寬 / 2;
+  return `<svg class="rt-k" viewBox="0 0 ${寬} ${高}" aria-label="今天 K 棒"><title>開 ${即時兩位(q.開)}・高 ${即時兩位(q.高)}・低 ${即時兩位(q.低)}・現 ${即時兩位(q.現)}${q.昨 ? `・昨收 ${即時兩位(q.昨)}` : ""}</title>
+    ${q.昨 ? `<line class="rt-k-base" x1="0" x2="${寬}" y1="${Y(q.昨)}" y2="${Y(q.昨)}"/>` : ""}
+    <line class="rt-k-${類} rt-k-wick" x1="${中}" x2="${中}" y1="${Y(q.高)}" y2="${Y(q.低)}"/>
+    <rect class="rt-k-${類}" x="1.5" width="${寬 - 3}" y="${頂}" height="${Math.max(1.2, 底 - 頂).toFixed(1)}"/></svg>`;
 }
 
 function 即時大盤卡(代號, 資) {
@@ -152,8 +190,10 @@ function 即時大盤卡(代號, 資) {
   const { 差, 幅 } = 即時漲跌(q);
   return `<div class="rt-card ${色(差 ?? 0)}">
     <div class="rt-card-top"><span class="rt-card-name">${q.名稱}</span><span class="rt-card-time">${q.時間 || ""}</span></div>
-    <div class="rt-card-price">${即時兩位(q.現)}</div>
-    <div class="rt-card-change ${色(差 ?? 0)}">${差 == null ? "" : `${差 > 0 ? "▲" : 差 < 0 ? "▼" : ""} ${兩位小數(Math.abs(差))} 點（${號(幅)}%）`}</div>
+    <div class="rt-card-main">${即時K棒(q, 16, 46)}<div>
+      <div class="rt-card-price">${即時兩位(q.現)}</div>
+      <div class="rt-card-change ${色(差 ?? 0)}">${差 == null ? "" : `${差 > 0 ? "▲" : 差 < 0 ? "▼" : ""} ${兩位小數(Math.abs(差))} 點（${號(幅)}%）`}</div>
+    </div></div>
     <div class="rt-card-ohl">開 <b>${即時兩位(q.開)}</b>・高 <b>${即時兩位(q.高)}</b>・低 <b>${即時兩位(q.低)}</b>・昨收 <b>${即時兩位(q.昨)}</b></div>
     ${即時小線(資.走勢[代號], q.昨, 56)}
   </div>`;
@@ -166,7 +206,7 @@ function 即時一列(代號, 資, 欄們, 副標 = "") {
   const 名 = q?.名稱 || 代號;
   return `<div class="rt-row" data-rt="${代號}">
     <div class="rt-name"><b>${跳脫(名)}</b><small>${代號}${q?.市場 === "otc" ? "・櫃" : ""}</small>${副標 ? `<span class="rt-sub">${副標}</span>` : ""}</div>
-    <div class="rt-num"><span class="rt-price ${色(差 ?? 0)}">${即時價字(q?.現)}</span><small class="${色(差 ?? 0)}">${差 == null ? "—" : `${號(差, 差 % 1 ? 2 : 0)}（${號(幅)}%）`}</small></div>
+    <div class="rt-num rt-pricebox">${即時K棒(q)}<div><span class="rt-price ${色(差 ?? 0)}">${即時價字(q?.現)}</span><small class="${色(差 ?? 0)}">${差 == null ? "—" : `${號(差, 差 % 1 ? 2 : 0)}（${號(幅)}%）`}</small></div></div>
     ${欄們.map((x) => `<div class="rt-num"><small class="rt-label">${x.名}</small>${x.值}</div>`).join("")}
     <div class="rt-spark">${即時小線(資.走勢[代號], q?.昨)}</div>
   </div>`;
@@ -194,14 +234,14 @@ function 即時畫(資) {
     return 即時一列(h.代號, 資, [
       { 名: "今日損益", 值: `<b class="${色(今日)}">${號逗(今日)}</b>` },
       { 名: "未實現損益", 值: `<b class="${色(損益)}">${號逗(損益)}</b><small class="${色(損益)}">${號((損益 / 成本) * 100)}%</small>` },
-    ], `${股數字(h.股數)}・成本 ${h.成本}・市值 ${逗(市值)}`);
+    ], `${股數字(h.股數)}・成本 ${h.成本}・市值 ${逗(市值)}${q.量 != null ? `・量 ${逗(q.量)} 張` : ""}`);
   });
   document.getElementById("rt-sum").innerHTML = `
     <div><span>總市值</span><b>${逗(總市值)}</b></div>
     <div><span>今日損益</span><b class="${色(總今日)}">${號逗(總今日)}</b></div>
     <div><span>未實現損益</span><b class="${色(總損益)}">${號逗(總損益)}${總成本 ? `<small>（${號((總損益 / 總成本) * 100)}%）</small>` : ""}</b></div>`;
   document.getElementById("rt-hold").innerHTML = 持股們.length
-    ? `<div class="rt-row rt-head-row"><div>名稱</div><div class="rt-num">現價</div><div class="rt-num">今日損益</div><div class="rt-num">未實現損益</div><div class="rt-num">今天走勢</div></div>${持股列.join("")}`
+    ? `<div class="rt-row rt-head-row"><div>名稱</div><div class="rt-num">現價</div><div class="rt-num">今日損益</div><div class="rt-num">未實現損益</div><div class="rt-num">今天走勢・量</div></div>${持股列.join("")}`
     : `<div class="rt-row"><div class="rt-empty">還沒有持股：在 即時/設定.json 的「持股」加上去</div></div>`;
 
   // ETF、觀察：現價、成交量、今天高低
@@ -215,7 +255,7 @@ function 即時畫(資) {
       ]);
     });
     document.getElementById(目標).innerHTML = 列們.length
-      ? `<div class="rt-row rt-head-row"><div>名稱</div><div class="rt-num">現價</div><div class="rt-num">成交量</div><div class="rt-num">高／低</div><div class="rt-num">今天走勢</div></div>${列們.join("")}`
+      ? `<div class="rt-row rt-head-row"><div>名稱</div><div class="rt-num">現價</div><div class="rt-num">成交量</div><div class="rt-num">高／低</div><div class="rt-num">今天走勢・量</div></div>${列們.join("")}`
       : `<div class="rt-row"><div class="rt-empty">沒有（持股裡已經有的不重複列）</div></div>`;
   };
   看價(資.設定.ETF || [], "rt-etf");
