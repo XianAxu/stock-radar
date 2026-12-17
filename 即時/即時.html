@@ -45,10 +45,10 @@
   .rt-section h2 { font-size: 16px; margin: 0 0 8px; color: var(--text); }
   .rt-section h2 small { color: var(--muted); font-size: 12px; font-weight: 400; margin-left: 6px; }
   .rt-list { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-  .rt-row { display: grid; grid-template-columns: minmax(120px, 1.4fr) 150px 1fr 1fr 1.2fr; align-items: center; gap: 10px; padding: 9px 14px; border-top: 1px solid var(--line); transition: background 0.6s; }
+  .rt-row { display: grid; grid-template-columns: minmax(200px, 2.2fr) 150px 1fr 1fr 1.2fr; align-items: center; gap: 10px; padding: 9px 14px; border-top: 1px solid var(--line); transition: background 0.6s; }
   .rt-row:first-child { border-top: none; }
   .rt-row.rt-head-row { color: var(--muted); font-size: 12px; padding-top: 7px; padding-bottom: 7px; }
-  .rt-row.watch { grid-template-columns: minmax(120px, 1.4fr) 150px 1fr 1fr 1.2fr; }
+  .rt-row.watch { grid-template-columns: minmax(200px, 2.2fr) 150px 1fr 1fr 1.2fr; }
   .rt-name b { color: var(--text); }
   .rt-name small { color: var(--muted); margin-left: 6px; font-size: 12px; }
   .rt-name .rt-sub { display: block; color: var(--muted); font-size: 12px; margin-top: 1px; }
@@ -76,6 +76,13 @@
   .rt-k-wick { stroke-width: 1.5; }
   .rt-k-base { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 2; }
   .rt-vol { fill: var(--muted); opacity: 0.55; }
+  /* 即時均線：現價在均線上面幾 %（紅）、下面幾 %（綠）；盤中剛跌破／站上的加框 */
+  .rt-ma { display: flex; flex-wrap: wrap; gap: 2px 8px; margin-top: 3px; font-size: 12px; color: var(--muted); }
+  .rt-ma span { white-space: nowrap; }
+  .rt-ma b { font-weight: 500; }
+  .rt-ma .up { color: var(--buy); } .rt-ma .down { color: var(--sell); }
+  .rt-ma .rt-cross { border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; }
+  .rt-card .rt-ma { margin-top: 6px; }
   .rt-card .rt-nospark { text-align: left; margin-top: 8px; }
   .rt-note { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.7; }
 
@@ -120,11 +127,16 @@
   </section>
   <p class="rt-note">
     資料來源：證交所「基本市況報導網站」（盤中大約 5 秒更新一次），這頁每 10 秒問一次；不是正式開放的介面，偶爾會拿不到或被暫時擋住，等一下會自己再試。
+    名稱下面的「5日、10日、月、季」是現價在那條均線上面（紅）還是下面（綠）幾 %：均線用前幾天收盤＋現在的價格算，等於「如果現在收盤」的均線；盤中剛站上或跌破會加框（滑過看均線價位）。
     現價旁邊的小 K 棒是今天的開高低（紅＝比開盤高、綠＝比開盤低，虛線＝昨收；滑過看數字）。盤中的走勢線和下面的灰色量柱是這支程式開著之後才開始記錄的。這一頁只給自己看，即時報價不能轉發到公開網站。數字只是參考，<b>不是買賣建議</b>。
     持股、觀察股改 <code>即時/設定.json</code>，存檔後重新整理就好。
   </p>
 </div>
 <script src="/工具.js"></script>
+<!-- 算即時均線用的歷史收盤：網站的資料檔（你電腦上的版本，git pull 後才是最新） -->
+<script src="/data-chart.js"></script>
+<script src="/data-etf-chart.js"></script>
+<script src="/data-index.js"></script>
 <script>
 // 工具.js 的 交易賣出費用 要用到 是ETF（網站上在 stock.js），這一頁自己給一個：00 開頭就是 ETF
 const 是ETF = (代號) => 代號.startsWith("00");
@@ -184,6 +196,72 @@ function 即時K棒(q, 寬 = 12, 高 = 34) {
     <rect class="rt-k-${類}" x="1.5" width="${寬 - 3}" y="${頂}" height="${Math.max(1.2, 底 - 頂).toFixed(1)}"/></svg>`;
 }
 
+// ===== 即時均線 =====
+// 歷史收盤（今天以前）＋盤中現價，算「如果現在收盤」的 5 日、10 日、月（20 日）、季（60 日）線
+const 即時均線們 = [[5, "5日"], [10, "10日"], [20, "月"], [60, "季"]];
+
+// 某一檔的歷史：{日期們, 收們}
+function 即時歷史(代號) {
+  if (代號 === "t00" || 代號 === "o00") {
+    if (typeof 大盤資料 === "undefined") return null;
+    return { 日期們: 大盤資料.日期們, 收們: 大盤資料[代號 === "t00" ? "加權" : "櫃買"] };
+  }
+  const 來源 = 是ETF(代號) ? (typeof ETF走勢資料 === "undefined" ? null : ETF走勢資料) : (typeof 走勢資料 === "undefined" ? null : 走勢資料);
+  const 數列 = 來源?.全部?.[代號];
+  return 數列 ? { 日期們: 來源.日期們, 收們: 數列[0] } : null;
+}
+
+// 證交所給的日期 "20261217" → "2026-12-17"
+const 即時日期 = (d) => (d && d.length === 8 ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}` : null);
+
+// 回傳 [{名, 天, 值, 差%, 穿}]；穿：1＝今天站上、-1＝今天跌破、0＝沒變
+function 即時算均線(代號, q) {
+  const 歷 = 即時歷史(代號);
+  if (!歷 || !q || q.現 == null) return [];
+  const 今天 = 即時日期(q.日期);
+  const 舊們 = [];
+  歷.日期們.forEach((日, i) => { if ((!今天 || 日 < 今天) && 歷.收們[i] != null) 舊們.push(歷.收們[i]); });
+  const 平均 = (數們) => 數們.reduce((a, b) => a + b, 0) / 數們.length;
+  const 結果 = [];
+  for (const [天, 名] of 即時均線們) {
+    if (舊們.length < 天 - 1) continue;                     // 資料不夠（剛上市）就不算
+    const 值 = 平均([...舊們.slice(-(天 - 1)), q.現]);       // 前 天-1 天收盤＋現價
+    // 昨天收盤時的均線要 天 天的資料（季線可能剛好少一天，那就不標站上／跌破）
+    const 昨值 = 舊們.length >= 天 ? 平均(舊們.slice(-天)) : null;
+    const 昨收 = 舊們.at(-1);
+    const 穿 = 昨值 == null ? 0 : 昨收 < 昨值 && q.現 >= 值 ? 1 : 昨收 >= 昨值 && q.現 < 值 ? -1 : 0;
+    結果.push({ 名, 天, 值, 差: ((q.現 - 值) / 值) * 100, 穿 });
+  }
+  return 結果;
+}
+
+function 即時均線列(代號, q) {
+  const 們 = 即時算均線(代號, q);
+  if (!們.length) return "";
+  return `<div class="rt-ma">${們.map((m) => {
+    const 類 = m.差 > 0 ? "up" : m.差 < 0 ? "down" : "";
+    const 字 = m.穿 === 1 ? `站上${m.名}線` : m.穿 === -1 ? `跌破${m.名}線` : `${m.名} <b>${號(m.差, 1)}%</b>`;
+    return `<span class="${類}${m.穿 ? " rt-cross" : ""}" title="${m.名}線（含現價）${即時兩位(m.值)}，現價在上面還是下面 ${號(m.差)}%">${字}</span>`;
+  }).join("")}</div>`;
+}
+
+// 歷史資料太舊（漏了前一個交易日）：提醒 git pull
+function 即時歷史太舊(資) {
+  const q = 資.報價["2330"] || Object.values(資.報價).find((x) => x.日期);
+  const 今天 = 即時日期(q?.日期);
+  if (!今天 || typeof 走勢資料 === "undefined") return typeof 走勢資料 === "undefined" ? "讀不到 data-chart.js，均線沒辦法算" : "";
+  const 最後 = 走勢資料.日期們.filter((d) => d < 今天).at(-1);
+  if (!最後) return "";
+  // 中間隔了幾個週一到週五（國定假日也會算進來，所以連假後可能誤報）
+  let 隔 = 0;
+  for (let d = new Date(最後 + "T12:00:00"); ; ) {
+    d.setDate(d.getDate() + 1);
+    if (d.toISOString().slice(0, 10) >= 今天) break;
+    if (d.getDay() % 6) 隔++;
+  }
+  return 隔 > 0 ? `均線用的歷史收盤只到 ${最後}，好像少了 ${隔} 天：在專案資料夾執行 git pull 再重新整理（剛放完連假可以不用管）` : "";
+}
+
 function 即時大盤卡(代號, 資) {
   const q = 資.報價[代號];
   if (!q) return `<div class="rt-card"><div class="rt-card-name">${代號 === "t00" ? "加權指數" : "櫃買指數"}</div><div class="rt-card-ohl">沒有資料</div></div>`;
@@ -195,6 +273,7 @@ function 即時大盤卡(代號, 資) {
       <div class="rt-card-change ${色(差 ?? 0)}">${差 == null ? "" : `${差 > 0 ? "▲" : 差 < 0 ? "▼" : ""} ${兩位小數(Math.abs(差))} 點（${號(幅)}%）`}</div>
     </div></div>
     <div class="rt-card-ohl">開 <b>${即時兩位(q.開)}</b>・高 <b>${即時兩位(q.高)}</b>・低 <b>${即時兩位(q.低)}</b>・昨收 <b>${即時兩位(q.昨)}</b></div>
+    ${即時均線列(代號, q)}
     ${即時小線(資.走勢[代號], q.昨, 56)}
   </div>`;
 }
@@ -205,7 +284,7 @@ function 即時一列(代號, 資, 欄們, 副標 = "") {
   const { 差, 幅 } = 即時漲跌(q);
   const 名 = q?.名稱 || 代號;
   return `<div class="rt-row" data-rt="${代號}">
-    <div class="rt-name"><b>${跳脫(名)}</b><small>${代號}${q?.市場 === "otc" ? "・櫃" : ""}</small>${副標 ? `<span class="rt-sub">${副標}</span>` : ""}</div>
+    <div class="rt-name"><b>${跳脫(名)}</b><small>${代號}${q?.市場 === "otc" ? "・櫃" : ""}</small>${副標 ? `<span class="rt-sub">${副標}</span>` : ""}${即時均線列(代號, q)}</div>
     <div class="rt-num rt-pricebox">${即時K棒(q)}<div><span class="rt-price ${色(差 ?? 0)}">${即時價字(q?.現)}</span><small class="${色(差 ?? 0)}">${差 == null ? "—" : `${號(差, 差 % 1 ? 2 : 0)}（${號(幅)}%）`}</small></div></div>
     ${欄們.map((x) => `<div class="rt-num"><small class="rt-label">${x.名}</small>${x.值}</div>`).join("")}
     <div class="rt-spark">${即時小線(資.走勢[代號], q?.昨)}</div>
@@ -213,7 +292,8 @@ function 即時一列(代號, 資, 欄們, 副標 = "") {
 }
 
 function 即時畫(資) {
-  document.getElementById("rt-error").innerHTML = 資.錯誤 ? `<div class="rt-error">${跳脫(資.錯誤)}</div>` : "";
+  const 舊提醒 = 資.報價 ? 即時歷史太舊(資) : "";
+  document.getElementById("rt-error").innerHTML = [資.錯誤, 舊提醒].filter(Boolean).map((x) => `<div class="rt-error">${跳脫(x)}</div>`).join("");
   if (!資.報價) return;
   const 時間 = 資.報價.t00?.時間 || 資.問的時間;
   document.getElementById("rt-status").innerHTML = `<span class="rt-dot ${資.開盤中 && !即時暫停 ? "live" : ""}"></span>${即時暫停 ? "已暫停" : 資.開盤中 ? "盤中・每 10 秒更新" : "非交易時間・顯示最後的數字"}・證交所時間 ${時間}`;
