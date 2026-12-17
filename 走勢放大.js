@@ -28,6 +28,8 @@ let 放大目前 = null;        // {代號, 日期們, 收們, 開們, 高們, �
 let 放大畫線模式 = null;    // null（看圖）、"趨勢"、"水平"、"方框"
 let 放大第一點 = null;      // 畫趨勢線、方框時，第一下點的 [日期, 價]
 let 放大座標 = null;        // 最近一次畫圖的換算方式（滑鼠位置 → 第幾天、價格）
+let 放大縮放 = null;        // 自己縮放、拖曳後看的那段：{末（全部資料的第幾天）, 天數}；null＝照 3 個月／6 個月／1 年按鈕
+const 放大最少天 = 10;
 
 // ===== 2. 技術指標（都用全部資料算；那天沒收盤就是 null） =====
 // 指數移動平均：越近的日子比重越大（MACD 用）
@@ -108,6 +110,7 @@ function 放大RSI(收們, 天 = 14) {
 // ===== 3. 打開視窗、準備資料 =====
 async function 放大打開(代號, 指數) {
   放大目前 = null;
+  放大縮放 = null;
   放大畫線模式 = null;
   放大第一點 = null;
   放大內容.innerHTML = `
@@ -131,6 +134,12 @@ async function 放大打開(代號, 指數) {
       <button class="ghost-btn" data-zoom-undo>↶ 復原</button>
       <button class="ghost-btn" data-zoom-clear>清除畫線</button>
       <span class="zoom-hint"></span>
+    </div>
+    <div class="zoom-bar zoom-scale">
+      <button class="ghost-btn" data-zoom-scale="in" aria-label="放大圖">＋ 放大</button>
+      <button class="ghost-btn" data-zoom-scale="out" aria-label="縮小圖">－ 縮小</button>
+      <button class="ghost-btn" data-zoom-scale="reset">重設</button>
+      <span class="zoom-scale-hint"></span>
     </div>
     <div class="chart-info zoom-info"></div>
     <div class="zoom-box"><p class="note">載入走勢資料中…</p></div>
@@ -533,10 +542,22 @@ function 放大畫() {
   const 盒 = 放大內容.querySelector(".zoom-box");
   if (!資 || !盒) return;
   const K線 = 走勢目前圖型 === "K線" && 資.開們.some((v) => v != null);
-  const 天數 = Math.min(走勢範圍們[走勢目前範圍], 資.日期們.length);
-  const 起 = 資.日期們.length - 天數;
-  const 切 = (值們) => 值們.slice(起);
+  // 看哪一段：有自己縮放就用縮放的，不然照範圍按鈕看最後 N 天
+  const 全長 = 資.日期們.length;
+  let 天數, 起;
+  if (放大縮放) {
+    天數 = Math.min(全長, Math.max(Math.min(放大最少天, 全長), 放大縮放.天數));
+    const 末 = Math.min(全長 - 1, Math.max(天數 - 1, 放大縮放.末));
+    起 = 末 - 天數 + 1;
+    放大縮放 = { 末, 天數 };
+  } else {
+    天數 = Math.min(走勢範圍們[走勢目前範圍], 全長);
+    起 = 全長 - 天數;
+  }
+  const 切 = (值們) => 值們.slice(起, 起 + 天數);
   const 指 = 資.指標;
+  const 縮放提示 = 放大內容.querySelector(".zoom-scale-hint");
+  if (縮放提示) 縮放提示.textContent = `${放大縮放 ? `目前看 ${天數} 天・` : ""}${matchMedia("(pointer: coarse)").matches ? "兩指捏開放大、捏合縮小、一起移動" : "滾輪縮放、按住拖曳左右移動"}`;
 
   const 寬 = Math.max(300, Math.round(盒.clientWidth));
   const 右 = 58;
@@ -903,6 +924,16 @@ function 放大接滑鼠(svg, 顯示, 線名) {
     try { localStorage.setItem("走勢圖型", 走勢目前圖型); } catch {}
   } else if ((b = 按("data-zoom-range"))) {
     走勢目前範圍 = b.dataset.zoomRange;
+    放大縮放 = null;
+  } else if ((b = 按("data-zoom-scale"))) {
+    if (!放大座標) return;
+    const 方向 = b.dataset.zoomScale;
+    if (方向 === "reset") 放大縮放 = null;
+    else {   // 按鈕：以最右邊（最新那天）為準放大縮小
+      const { 起, 天數 } = 放大看的範圍();
+      放大改範圍(天數 * (方向 === "in" ? 0.7 : 1 / 0.7), 起 + 天數, 1);
+      return;
+    }
   } else if ((b = 按("data-zoom-over"))) {
     放大設定[b.dataset.zoomOver] = !放大設定[b.dataset.zoomOver];
     放大存設定();
@@ -936,6 +967,94 @@ function 放大接滑鼠(svg, 顯示, 線名) {
   放大更新按鈕();
   放大畫();
 });
+
+// ===== 7. 縮放、拖曳看圖 =====
+// 錨點：放大縮小時「固定不動的那個位置」（滑鼠所在的那天）
+//   位置 = 全部資料的第幾天（可以有小數），比例 = 它在圖上的左右位置（0＝最左、1＝最右）
+// 現在要看的那段：剛縮放、還沒重畫時用 放大縮放（連續滾輪才不會用到舊的）
+function 放大看的範圍() {
+  return 放大縮放 ? { 起: 放大縮放.末 - 放大縮放.天數 + 1, 天數: 放大縮放.天數 } : { 起: 放大座標.起, 天數: 放大座標.天數 };
+}
+function 放大改範圍(新天數, 位置, 比例) {
+  const 全長 = 放大目前?.日期們.length;
+  if (!全長) return;
+  新天數 = Math.round(Math.min(全長, Math.max(Math.min(放大最少天, 全長), 新天數)));
+  const 起 = Math.round(Math.min(全長 - 新天數, Math.max(0, 位置 - 比例 * 新天數)));
+  const 新 = { 末: 起 + 新天數 - 1, 天數: 新天數 };
+  const 舊 = 放大看的範圍();
+  if (新.天數 === 舊.天數 && 起 === 舊.起) return;   // 沒變就不用重畫
+  放大縮放 = 新;
+  放大排畫();
+}
+// 拖曳時事件很多，一個畫面只重畫一次
+let 放大排了 = false;
+function 放大排畫() {
+  if (放大排了) return;
+  放大排了 = true;
+  requestAnimationFrame(() => { 放大排了 = false; 放大畫(); });
+}
+// 螢幕上的 x → 圖上的比例、全部資料的第幾天
+function 放大螢幕位置(svg, clientX) {
+  const 框 = svg.getBoundingClientRect(), 座 = 放大座標, 看 = 放大看的範圍();
+  const 比例 = Math.min(1, Math.max(0, ((clientX - 框.left) / 框.width) * 座.寬 / 座.圖寬));
+  return { 比例, 位置: 看.起 + 比例 * 看.天數, 每天px: (框.width / 座.寬) * (座.圖寬 / 看.天數) };
+}
+
+// 滾輪（筆電觸控板兩指撥也是）：往上放大、往下縮小，滑鼠指的那天不動
+放大視窗.addEventListener("wheel", (事件) => {
+  const svg = 事件.target.closest?.(".zoom-chart");
+  if (!svg || !放大座標) return;
+  事件.preventDefault();
+  const { 比例, 位置 } = 放大螢幕位置(svg, 事件.clientX);
+  放大改範圍(放大看的範圍().天數 * (事件.deltaY < 0 ? 0.85 : 1 / 0.85), 位置, 比例);
+}, { passive: false });
+
+// 按住拖曳（滑鼠）：左右移動；兩指（手機）：捏開放大、捏合縮小、一起移動
+const 放大指們 = new Map();   // 按在圖上的手指：pointerId → x
+let 放大拖 = null;           // 拖曳開始時的狀態
+放大視窗.addEventListener("pointerdown", (事件) => {
+  const svg = 事件.target.closest?.(".zoom-chart");
+  if (!svg || !放大座標 || 放大畫線模式) return;
+  if (事件.pointerType === "mouse") {
+    if (事件.button !== 0) return;
+    放大拖 = { 種類: "滑鼠", x: 事件.clientX, ...放大看的範圍(), 每天px: 放大螢幕位置(svg, 事件.clientX).每天px };
+    return;
+  }
+  放大指們.set(事件.pointerId, 事件.clientX);
+  if (放大指們.size === 2) {
+    const [a, b] = [...放大指們.values()];
+    const 中 = 放大螢幕位置(svg, (a + b) / 2);
+    放大拖 = { 種類: "兩指", 距: Math.max(20, Math.abs(a - b)), 天數: 放大看的範圍().天數, 位置: 中.位置 };
+  }
+});
+放大視窗.addEventListener("pointermove", (事件) => {
+  if (!放大拖 || !放大座標) return;
+  const svg = 放大內容.querySelector(".zoom-chart");
+  if (!svg) return;
+  if (放大拖.種類 === "滑鼠") {
+    if (!(事件.buttons & 1)) { 放大拖 = null; return; }
+    const 移 = Math.round((放大拖.x - 事件.clientX) / 放大拖.每天px);
+    if (移) svg.classList.add("dragging");
+    放大改範圍(放大拖.天數, 放大拖.起 + 移, 0);
+    return;
+  }
+  if (!放大指們.has(事件.pointerId)) return;
+  放大指們.set(事件.pointerId, 事件.clientX);
+  if (放大指們.size !== 2) return;
+  const [a, b] = [...放大指們.values()];
+  const 中 = 放大螢幕位置(svg, (a + b) / 2);
+  // 兩指距離變大＝放大（天數變少）；一開始兩指中間那天，跟著兩指中間走
+  放大改範圍(放大拖.天數 * (放大拖.距 / Math.max(20, Math.abs(a - b))), 放大拖.位置, 中.比例);
+});
+const 放大放開 = (事件) => {
+  放大指們.delete(事件.pointerId);
+  if (放大拖?.種類 === "滑鼠" || 放大指們.size < 2) {
+    放大拖 = null;
+    放大內容.querySelector(".zoom-chart")?.classList.remove("dragging");
+  }
+};
+addEventListener("pointerup", 放大放開);
+addEventListener("pointercancel", 放大放開);
 
 // 關掉放大視窗：小圖可能換了圖型、範圍，照新的設定重畫
 //   不靠 dialog 的 close 事件（有的瀏覽器不一定會發），關的時候直接呼叫

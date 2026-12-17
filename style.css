@@ -2031,6 +2031,10 @@ html { scrollbar-color: var(--line) transparent; }
 .zoom-chart { display: block; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .zoom-chart.drawing { touch-action: none; }   /* 畫線時手指在圖上點、拖都不要捲動網頁 */
 .zoom-chart.drawing .zoom-touch { cursor: crosshair; }
+.zoom-chart:not(.drawing) .zoom-touch { cursor: grab; }
+.zoom-chart.dragging .zoom-touch { cursor: grabbing; }
+.zoom-scale-hint { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.zoom-bar .ghost-btn { flex: none; white-space: nowrap; }
 .zoom-label { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .zoom-lower-name { fill: var(--text); }
 /* 布林通道：淡藍綠的上下緣＋中間淡淡的底色（跟漲跌無關，不用紅綠） */
