@@ -136,7 +136,8 @@ def Gemini要求(路徑, 資料=None, 金鑰=""):
         # 沒有金鑰就不加這個標頭：用雲端環境的 Network secrets 時，金鑰由環境自動加上
         headers={"Content-Type": "application/json", **({"x-goog-api-key": 金鑰} if 金鑰 else {})},
     )
-    with urllib.request.urlopen(要求, timeout=600) as 回應:
+    # 一般 1 分鐘內就好；卡住超過 5 分鐘就放棄，換下一個模型（不然一個模型就可能卡 10 分鐘）
+    with urllib.request.urlopen(要求, timeout=300) as 回應:
         return json.loads(回應.read().decode("utf-8"))
 
 
@@ -246,6 +247,7 @@ def main():
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(line_buffering=True)   # 每印一行就馬上輸出，排程看得到進度（換模型、重試）
     try:
         sys.exit(main())
     except Exception as 錯誤:   # 網路、Gemini 的錯誤：印出原因，讓排程回報
