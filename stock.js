@@ -367,6 +367,12 @@ function 區塊重大訊息(代號) {
 }
 
 // ===== 5. 打開個股總覽 =====
+// 個股、ETF 共用 #stock-dialog：已經開著就先關（重新 showModal 才會疊到最上面）
+function 總覽先關掉() {
+  const 視窗 = document.getElementById("stock-dialog");
+  if (視窗.open) 視窗.close();
+}
+
 function 打開總覽(代號) {
   if (是ETF(代號)) return ETF打開總覽(代號);   // ETF 的總覽長得不一樣（etf.js）
   const 名稱 = 個股名稱[代號];
@@ -374,8 +380,9 @@ function 打開總覽(代號) {
   const 量 = 量能資料.全部[代號];
   const 族群 = 個股族群[代號];
 
-  // 先關掉其他已打開的視窗（例如從族群視窗點進來）
-  document.querySelectorAll("dialog[open]").forEach((d) => d.close());
+  // 只關掉總覽自己（從一檔換看另一檔）；從族群、策略這些視窗點進來的，
+  // 底下那個視窗留著，總覽疊在上面，按 ✕ 關掉總覽就回到原本的視窗
+  總覽先關掉();
 
   const 標籤 = 訊號們(代號)
     .map(([文字, 類]) => `<span class="tag ${類}">${文字}</span>`)

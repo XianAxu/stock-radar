@@ -167,6 +167,7 @@ function 打開族群(名稱) {
     </div>`;
 
   const 視窗 = document.getElementById("sector-dialog");
+  if (視窗.open) 視窗.close();   // 已經開著（例如總覽的族群按鈕）：先關再開，才會在最上面
   視窗.showModal();
   視窗.querySelector(".dialog-close").onclick = () => 視窗.close();
 }

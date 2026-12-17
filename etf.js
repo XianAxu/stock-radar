@@ -169,7 +169,7 @@ const ETF大類說明 = {
 function ETF打開總覽(代號) {
   const e = ETF一檔(代號);
   if (!e) return;
-  document.querySelectorAll("dialog[open]").forEach((d) => d.close());
+  總覽先關掉();   // stock.js：只關總覽自己，族群這些視窗留在底下
 
   const 標籤 = ETF標籤們(代號, e).map(([文字, 類]) => `<span class="tag ${類}">${文字}</span>`).join("");
   const 說明 = ETF類型說明[e.類型] || ETF大類說明[e.大類];
