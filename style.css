@@ -134,7 +134,8 @@ h1 { margin: 0; font-size: 24px; letter-spacing: 1px; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* --- 全站搜尋：輸入框＋下面跳出的建議清單 --- */
-.global-search { position: relative; flex: 1; max-width: 320px; margin-left: auto; }
+/* z-index 要比黏在頂端的分頁列（.sections 是 20）高，建議清單才不會被分頁列蓋住 */
+.global-search { position: relative; z-index: 30; flex: 1; max-width: 320px; margin-left: auto; }
 .global-search .search { width: 100%; }
 .suggest {
   position: absolute;
