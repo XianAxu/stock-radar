@@ -583,13 +583,13 @@ function 放大畫() {
       return `<line class="${類}" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${價Y(最高).toFixed(1)}" y2="${價Y(最低).toFixed(1)}"/>`
         + `<rect class="${類}" x="${(x - 燭寬 / 2).toFixed(1)}" y="${上緣.toFixed(1)}" width="${燭寬.toFixed(1)}" height="${Math.max(1, 下緣 - 上緣).toFixed(1)}"/>`;
     }).join("")
-    : `<path class="chart-line" d="${路徑(收們, 價Y)}"/>`;
+    : `<path class="chart-line" data-line="收盤" d="${路徑(收們, 價Y)}"/>`;
 
   const 布林圖 = !布林 ? "" : `
     <path class="zoom-boll-fill" d="${路徑(布林.上, 價Y)} ${布林.下.map((v, i) => [v, i]).filter(([v]) => v != null).reverse().map(([v, i], k) => `${k ? "L" : "L"}${X(i).toFixed(1)},${價Y(v).toFixed(1)}`).join(" ")} Z"/>
-    <path class="zoom-boll" d="${路徑(布林.上, 價Y)}"/><path class="zoom-boll" d="${路徑(布林.下, 價Y)}"/>
-    <path class="zoom-boll mid" d="${路徑(布林.中, 價Y)}"/>`;
-  const 均線圖 = 均線們.map((m) => `<path class="chart-ma ${m.類}" d="${路徑(m.值們, 價Y)}"/>`).join("");
+    <path class="zoom-boll" data-line="布林上軌" d="${路徑(布林.上, 價Y)}"/><path class="zoom-boll" data-line="布林下軌" d="${路徑(布林.下, 價Y)}"/>
+    <path class="zoom-boll mid" data-line="布林中線" d="${路徑(布林.中, 價Y)}"/>`;
+  const 均線圖 = 均線們.map((m) => `<path class="chart-ma ${m.類}" data-line="${m.名}" d="${路徑(m.值們, 價Y)}"/>`).join("");
 
   // K 線型態的記號：偏多 ▲ 畫在最低點下面、偏空 ▼ 畫在最高點上面、十字線是黃點（同一天好幾個型態就加總方向）
   const 型態圖 = !放大設定.型態 ? "" : 切(指.型態們).map((列, i) => {
@@ -694,7 +694,14 @@ function 放大畫() {
   顯示(最長);
   資訊.style.minHeight = `${資訊.offsetHeight}px`;
   顯示(天數 - 1);
-  放大接滑鼠(盒.querySelector("svg"), 顯示);
+  // 滑到線上時標出名字（chart.js 的 走勢線名）：價格區的線＋下面那一格的線
+  const 價格線們 = [
+    ...(K線 ? [] : [{ 名: "收盤", 值們: 收們 }]),
+    ...均線們.map((m) => ({ 名: m.名, 值們: m.值們 })),
+    ...(布林 ? [{ 名: "布林上軌", 值們: 布林.上 }, { 名: "布林中線", 值們: 布林.中 }, { 名: "布林下軌", 值們: 布林.下 }] : []),
+  ].map((線) => ({ Y: 價Y, 字: 價字, ...線 }));
+  const svg = 盒.querySelector("svg");
+  放大接滑鼠(svg, 顯示, 走勢線名(svg, [...價格線們, ...(下.線們 || [])], X, 圖寬));
 }
 
 // 下面那一格：回傳 {名稱, 圖（SVG）, 當天(全部的第幾天)（上面那行的文字）}
@@ -715,14 +722,16 @@ function 放大下方圖(資, 起, 天數, X, 上, 下, 間隔, 圖寬) {
       const { K們, D們 } = 資.指標.KD;
       return {
         名稱: "KD（9 日）",
-        圖: `${參考線(Y, [80, 50, 20])}<path class="zoom-ind1" d="${路徑(切(K們), Y)}"/><path class="zoom-ind2" d="${路徑(切(D們), Y)}"/>`,
+        圖: `${參考線(Y, [80, 50, 20])}<path class="zoom-ind1" data-line="K 值" d="${路徑(切(K們), Y)}"/><path class="zoom-ind2" data-line="D 值" d="${路徑(切(D們), Y)}"/>`,
+        線們: [{ 名: "K 值", 值們: 切(K們), Y, 字: 兩位 }, { 名: "D 值", 值們: 切(D們), Y, 字: 兩位 }],
         當天: (g) => `<span class="chart-legend"><i class="ind1"></i>K <b>${兩位(K們[g])}</b></span><span class="chart-legend"><i class="ind2"></i>D <b>${兩位(D們[g])}</b></span>`,
       };
     }
     const R = 資.指標.RSI;
     return {
       名稱: "RSI（14 日）",
-      圖: `${參考線(Y, [70, 50, 30])}<path class="zoom-ind1" d="${路徑(切(R), Y)}"/>`,
+      圖: `${參考線(Y, [70, 50, 30])}<path class="zoom-ind1" data-line="RSI" d="${路徑(切(R), Y)}"/>`,
+      線們: [{ 名: "RSI", 值們: 切(R), Y, 字: 兩位 }],
       當天: (g) => `<span class="chart-legend"><i class="ind1"></i>RSI <b>${兩位(R[g])}</b></span>`,
     };
   }
@@ -734,7 +743,8 @@ function 放大下方圖(資, 起, 天數, X, 上, 下, 間隔, 圖寬) {
     const 柱們 = 切(柱).map((v, i) => (v == null ? "" : `<rect class="${v >= 0 ? "bar-up" : "bar-down"}" x="${(X(i) - 條寬 / 2).toFixed(1)}" y="${Math.min(Y(0), Y(v)).toFixed(1)}" width="${條寬.toFixed(1)}" height="${Math.max(0.5, Math.abs(Y(v) - Y(0))).toFixed(1)}"/>`)).join("");
     return {
       名稱: "MACD（12, 26, 9）",
-      圖: `<line class="chart-zero" x1="0" x2="${圖寬}" y1="${Y(0)}" y2="${Y(0)}"/>${柱們}<path class="zoom-ind1" d="${路徑(切(DIF), Y)}"/><path class="zoom-ind2" d="${路徑(切(訊號), Y)}"/>`,
+      圖: `<line class="chart-zero" x1="0" x2="${圖寬}" y1="${Y(0)}" y2="${Y(0)}"/>${柱們}<path class="zoom-ind1" data-line="DIF" d="${路徑(切(DIF), Y)}"/><path class="zoom-ind2" data-line="訊號線" d="${路徑(切(訊號), Y)}"/>`,
+      線們: [{ 名: "DIF", 值們: 切(DIF), Y, 字: 兩位 }, { 名: "訊號線", 值們: 切(訊號), Y, 字: 兩位 }],
       當天: (g) => `<span class="chart-legend"><i class="ind1"></i>DIF <b>${兩位(DIF[g])}</b></span><span class="chart-legend"><i class="ind2"></i>訊號 <b>${兩位(訊號[g])}</b></span><span>柱 <b class="${色(柱[g] ?? 0)}">${兩位(柱[g])}</b></span>`,
     };
   }
@@ -745,7 +755,8 @@ function 放大下方圖(資, 起, 天數, X, 上, 下, 間隔, 圖寬) {
     const 格 = Math.max(1, Math.floor(大 / 2));
     return {
       名稱: "乖離率（%，20 日・60 日）",
-      圖: `${參考線(Y, [格, -格], (v) => 號(v, 0))}<line class="chart-zero" x1="0" x2="${圖寬}" y1="${Y(0)}" y2="${Y(0)}"/><path class="zoom-ind1" d="${路徑(切(a), Y)}"/><path class="zoom-ind2" d="${路徑(切(b), Y)}"/>`,
+      圖: `${參考線(Y, [格, -格], (v) => 號(v, 0))}<line class="chart-zero" x1="0" x2="${圖寬}" y1="${Y(0)}" y2="${Y(0)}"/><path class="zoom-ind1" data-line="20日乖離" d="${路徑(切(a), Y)}"/><path class="zoom-ind2" data-line="60日乖離" d="${路徑(切(b), Y)}"/>`,
+      線們: [{ 名: "20日乖離", 值們: 切(a), Y, 字: (v) => 號(v) + "%" }, { 名: "60日乖離", 值們: 切(b), Y, 字: (v) => 號(v) + "%" }],
       當天: (g) => `<span class="chart-legend"><i class="ind1"></i>20日 <b class="${色(a[g] ?? 0)}">${a[g] == null ? "—" : 號(a[g]) + "%"}</b></span><span class="chart-legend"><i class="ind2"></i>60日 <b class="${色(b[g] ?? 0)}">${b[g] == null ? "—" : 號(b[g]) + "%"}</b></span>`,
     };
   }
@@ -754,7 +765,8 @@ function 放大下方圖(資, 起, 天數, X, 上, 下, 間隔, 圖寬) {
     const Y = 線Y(0, Math.max(50, ...有值(正DI, 負DI, ADX)));
     return {
       名稱: "DMI（14 日）",
-      圖: `${參考線(Y, [20, 40])}<path class="zoom-dmi-up" d="${路徑(切(正DI), Y)}"/><path class="zoom-dmi-down" d="${路徑(切(負DI), Y)}"/><path class="zoom-adx" d="${路徑(切(ADX), Y)}"/>`,
+      圖: `${參考線(Y, [20, 40])}<path class="zoom-dmi-up" data-line="+DI" d="${路徑(切(正DI), Y)}"/><path class="zoom-dmi-down" data-line="−DI" d="${路徑(切(負DI), Y)}"/><path class="zoom-adx" data-line="ADX" d="${路徑(切(ADX), Y)}"/>`,
+      線們: [{ 名: "+DI", 值們: 切(正DI), Y, 字: 兩位 }, { 名: "−DI", 值們: 切(負DI), Y, 字: 兩位 }, { 名: "ADX", 值們: 切(ADX), Y, 字: 兩位 }],
       當天: (g) => `<span class="chart-legend"><i class="dmi-up"></i>+DI <b>${兩位(正DI[g])}</b></span><span class="chart-legend"><i class="dmi-down"></i>−DI <b>${兩位(負DI[g])}</b></span><span class="chart-legend"><i class="adx"></i>ADX <b>${兩位(ADX[g])}</b></span>`,
     };
   }
@@ -767,7 +779,8 @@ function 放大下方圖(資, 起, 天數, X, 上, 下, 間隔, 圖寬) {
     const 萬 = (v) => (Math.abs(v) >= 10000 ? `${逗(Math.round(v / 10000))}萬` : 逗(Math.round(v)));
     return {
       名稱: "OBV 能量潮（張）",
-      圖: `${參考線(Y, [高, 低], 萬)}<path class="zoom-ind1" d="${路徑(切(O), Y)}"/><path class="zoom-ind2" d="${路徑(切(均), Y)}"/>`,
+      圖: `${參考線(Y, [高, 低], 萬)}<path class="zoom-ind1" data-line="OBV" d="${路徑(切(O), Y)}"/><path class="zoom-ind2" data-line="OBV 20日平均" d="${路徑(切(均), Y)}"/>`,
+      線們: [{ 名: "OBV", 值們: 切(O), Y, 字: 萬 }, { 名: "OBV 20日平均", 值們: 切(均), Y, 字: 萬 }],
       當天: (g) => `<span class="chart-legend"><i class="ind1"></i>OBV <b>${O[g] == null ? "—" : 萬(O[g])}</b></span><span class="chart-legend"><i class="ind2"></i>20日平均 <b>${均[g] == null ? "—" : 萬(均[g])}</b></span>`,
     };
   }
@@ -777,7 +790,8 @@ function 放大下方圖(資, 起, 天數, X, 上, 下, 間隔, 圖寬) {
     const Y = 線Y(0, 大 * 1.1);
     return {
       名稱: "ATR（14 日，元）",
-      圖: `${參考線(Y, [大], (v) => v.toFixed(v >= 10 ? 0 : 2))}<path class="zoom-ind1" d="${路徑(切(A), Y)}"/>`,
+      圖: `${參考線(Y, [大], (v) => v.toFixed(v >= 10 ? 0 : 2))}<path class="zoom-ind1" data-line="ATR" d="${路徑(切(A), Y)}"/>`,
+      線們: [{ 名: "ATR", 值們: 切(A), Y, 字: (v) => 兩位(v) + " 元" }],
       當天: (g) => `<span class="chart-legend"><i class="ind1"></i>ATR <b>${兩位(A[g])} 元</b>${A[g] != null && 資.收們[g] ? `（${((A[g] / 資.收們[g]) * 100).toFixed(1)}%）` : ""}</span>`,
     };
   }
@@ -805,7 +819,7 @@ function 放大下方圖(資, 起, 天數, X, 上, 下, 間隔, 圖寬) {
 }
 
 // ===== 5. 滑鼠／手指：十字線、畫線 =====
-function 放大接滑鼠(svg, 顯示) {
+function 放大接滑鼠(svg, 顯示, 線名) {
   const 座 = 放大座標;
   const 觸 = svg.querySelector(".zoom-touch");
   const 十X = svg.querySelector(".zoom-cross-x"), 十Y = svg.querySelector(".zoom-cross-y");
@@ -822,6 +836,7 @@ function 放大接滑鼠(svg, 顯示) {
   const 移 = (事件) => {
     const { i, y, 在價區 } = 位置(事件);
     顯示(i);
+    if (!放大畫線模式) 線名(i, y, 事件.pointerType === "touch");   // 畫線的時候不要擋住
     藏([十X], false);
     十X.setAttribute("x1", 座.X(i)); 十X.setAttribute("x2", 座.X(i));
     藏([十Y, 價底, 價字], !在價區);
@@ -847,7 +862,7 @@ function 放大接滑鼠(svg, 顯示) {
       藏([預覽框], false);
     }
   };
-  const 離開 = () => { 顯示(座.天數 - 1); 藏([十X, 十Y, 價底, 價字, 預覽, 預覽框], true); };
+  const 離開 = () => { 顯示(座.天數 - 1); 線名(null); 藏([十X, 十Y, 價底, 價字, 預覽, 預覽框], true); };
   觸.addEventListener("pointermove", 移);
   觸.addEventListener("pointerdown", 移);
   觸.addEventListener("pointerleave", 離開);

@@ -1408,6 +1408,12 @@ b.accent { color: var(--accent); }
 .chart-legend i.ma60 { background: var(--orange); }
 .chart-legend i.ma240 { background: var(--fuchsia); }
 /* 所屬族群的走勢：灰色虛線，當作背景參考，不搶收盤價線的風采 */
+/* 滑到線上：那條線加粗，旁邊寫線名（chart.js 的 走勢線名）；字的大小在程式裡依縮放設定 */
+.chart-hot { stroke-width: 3 !important; opacity: 1 !important; }
+.chart-linetip { pointer-events: none; }
+.chart-linetip rect { fill: var(--panel); stroke: var(--line); }
+.chart-linetip text { fill: var(--text); font-weight: 600; }
+.chart-linetip circle { fill: var(--text); stroke: var(--bg); }
 .chart-sector { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 3; opacity: 0.85; }
 .chart-legend i.sector { background: repeating-linear-gradient(90deg, var(--muted) 0 4px, transparent 4px 7px); }
 

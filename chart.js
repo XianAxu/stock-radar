@@ -178,9 +178,10 @@ function 走勢算均線(收盤們, 天) {
 //   滑鼠離開時呼叫 寫文字(null)，十字線和圓點藏起來
 // SVG 裡要有 .chart-cross（十字線）、.chart-dot（圓點）、.chart-touch（接收滑鼠的透明方塊）
 // 設定：寬 = SVG 座標的寬度、天數、間隔 = 每天佔多寬、X / Y = 第幾天、數值 → 座標、值們 = 圓點要放在哪條線上
-function 走勢滑過(svg, { 寬, 天數, 間隔, X, Y, 值們, 寫文字 }) {
+function 走勢滑過(svg, { 寬, 天數, 間隔, X, Y, 值們, 寫文字, 線們 }) {
   const 十字線 = svg.querySelector(".chart-cross");
   const 圓點 = svg.querySelector(".chart-dot");
+  const 線名 = 線們 ? 走勢線名(svg, 線們, X, 寬) : null;   // 滑到線上時寫出是哪條線
 
   function 標出(i) {
     寫文字(i);
@@ -197,13 +198,73 @@ function 走勢滑過(svg, { 寬, 天數, 間隔, X, Y, 值們, 寫文字 }) {
     const x = ((事件.clientX - 框.left) / 框.width) * 寬;
     return Math.min(天數 - 1, Math.max(0, Math.floor(x / 間隔)));
   }
+  function 移(事件) {
+    const i = 第幾天(事件);
+    標出(i);
+    if (線名) {
+      const 框 = svg.getBoundingClientRect();
+      線名(i, ((事件.clientY - 框.top) / 框.height) * svg.viewBox.baseVal.height, 事件.pointerType === "touch");
+    }
+  }
+  function 離開() { 標出(null); 線名?.(null); }
 
   const 觸控區 = svg.querySelector(".chart-touch");
-  觸控區.addEventListener("pointermove", (事件) => 標出(第幾天(事件)));
-  觸控區.addEventListener("pointerdown", (事件) => 標出(第幾天(事件)));
-  觸控區.addEventListener("pointerleave", () => 標出(null));
-  觸控區.addEventListener("pointercancel", () => 標出(null));
+  觸控區.addEventListener("pointermove", 移);
+  觸控區.addEventListener("pointerdown", 移);
+  觸控區.addEventListener("pointerleave", 離開);
+  觸控區.addEventListener("pointercancel", 離開);
   標出(null);   // 一開始：沒有滑過的樣子
+}
+
+// 滑到線上時，在旁邊寫出「是哪條線、數字多少」，那條線加粗（顏色不好分辨也看得出來）
+//   線們：[{名, 值們（跟圖上第幾天對齊）, Y（數值 → 座標）, 字（數值 → 文字，選填）}]
+//   線的 <path> 要加 data-line="名"，才找得到要加粗哪一條
+//   回傳 標(第幾天, 滑鼠的 y 座標, 是不是手指)；第幾天給 null 就藏起來
+//   SVG 有的會縮放（個股小圖），所以字的大小、離線多近才算「滑到」，都用螢幕像素換算
+function 走勢線名(svg, 線們, X, 圖寬) {
+  const 組 = document.createElementNS("http://www.w3.org/2000/svg", "g");
+  組.setAttribute("class", "chart-linetip");
+  組.setAttribute("visibility", "hidden");
+  組.innerHTML = `<circle/><rect rx="4"/><text/>`;
+  svg.querySelector(".chart-touch").before(組);   // 放在接滑鼠的透明方塊下面，才不會擋住滑鼠
+  const [點, 底, 字] = 組.children;
+  let 亮 = null;
+  const 預設字 = (v) => 逗(Math.round(v * 100) / 100);
+
+  return function 標(i, y, 手指) {
+    const 框 = svg.getBoundingClientRect();
+    const 比 = svg.viewBox.baseVal.height / (框.height || 1);   // 1 螢幕像素＝幾個 SVG 單位
+    const 門檻 = (手指 ? 22 : 12) * 比;
+    let 最近 = null;
+    if (i != null && y != null) {
+      for (const 線 of 線們) {
+        const v = 線.值們[i];
+        if (v == null) continue;
+        const 距 = Math.abs(線.Y(v) - y);
+        if (距 <= 門檻 && (!最近 || 距 < 最近.距)) 最近 = { 線, v, 距 };
+      }
+    }
+    if (亮) { 亮.forEach((e) => e.classList.remove("chart-hot")); 亮 = null; }
+    if (!最近) { 組.setAttribute("visibility", "hidden"); return; }
+    const { 線, v } = 最近;
+    亮 = svg.querySelectorAll(`[data-line="${線.名}"]`);
+    亮.forEach((e) => e.classList.add("chart-hot"));
+    const x = X(i), 線y = 線.Y(v);
+    const 文字 = 線.字 === null ? 線.名 : `${線.名} ${(線.字 || 預設字)(v)}`;
+    字.textContent = 文字;
+    字.setAttribute("font-size", 13 * 比);
+    const 寬 = 字.getComputedTextLength() + 14 * 比, 高 = 22 * 比;
+    // 標籤放在點的右上方；太靠右就放左邊、太靠上就放下面
+    let 左 = x + 10 * 比;
+    if (左 + 寬 > 圖寬) 左 = x - 10 * 比 - 寬;
+    let 上 = 線y - 10 * 比 - 高;
+    if (上 < 0) 上 = 線y + 10 * 比;
+    底.setAttribute("x", 左); 底.setAttribute("y", 上); 底.setAttribute("width", 寬); 底.setAttribute("height", 高);
+    字.setAttribute("x", 左 + 7 * 比); 字.setAttribute("y", 上 + 高 / 2 + 4.5 * 比);
+    點.setAttribute("cx", x); 點.setAttribute("cy", 線y); 點.setAttribute("r", 4 * 比);
+    點.setAttribute("stroke-width", 1.5 * 比);
+    組.setAttribute("visibility", "visible");
+  };
 }
 
 // 把一串數字變成 SVG 的折線路徑；遇到 null 就斷開，下一段用 M 重新起筆
@@ -324,10 +385,10 @@ function 走勢畫出(區, 代號, 全部日期們, 全部數列, 範圍, 全部
 
   const 線 = 走勢路徑(收盤們, X, 價Y);
   const 均線路徑 = 均線們
-    .map((m) => `<path class="chart-ma ${m.類}" d="${走勢路徑(m.值們, X, 價Y)}"/>`)
+    .map((m) => `<path class="chart-ma ${m.類}" data-line="${m.名}" d="${走勢路徑(m.值們, X, 價Y)}"/>`)
     .join("");
   // K 線模式不畫族群虛線（K 棒已經很密，再疊一條會看不清楚）；上面那行、摘要照樣寫族群漲跌
-  const 族群路徑 = 族群線 ? `<path class="chart-sector" d="${走勢路徑(族群線.值們, X, 價Y)}"/>` : "";
+  const 族群路徑 = 族群線 ? `<path class="chart-sector" data-line="${族群線.名稱}族群走勢" d="${走勢路徑(族群線.值們, X, 價Y)}"/>` : "";
   // 折線下方淡淡的面積：把線的頭尾往下拉到底部，圍成一塊
   const 第一 = 收盤們.findIndex((v) => v != null);
   const 最後 = 收盤們.length - 1 - [...收盤們].reverse().findIndex((v) => v != null);
@@ -391,7 +452,7 @@ function 走勢畫出(區, 代號, 全部日期們, 全部數列, 範圍, 全部
       ${K ? K線們 : `<path class="chart-area" d="${面積}"/>`}
       ${K ? "" : 族群路徑}
       ${均線路徑}
-      ${K ? "" : `<path class="chart-line" d="${線}"/>`}
+      ${K ? "" : `<path class="chart-line" data-line="收盤" d="${線}"/>`}
       <line class="chart-zero" x1="0" x2="${圖寬}" y1="${中線}" y2="${中線}"/>
       <text class="chart-label" x="${圖寬 + 6}" y="${尺.條上 + 8}">${下方名}</text>
       ${長條們}
@@ -457,6 +518,12 @@ function 走勢畫出(區, 代號, 全部日期們, 全部數列, 範圍, 全部
   走勢滑過(區.querySelector("svg"), {
     寬: 尺.寬, 天數, 間隔, X, Y: 價Y, 值們: 收盤們,
     寫文字: (i) => 顯示(i ?? 最後),
+    // 滑到線上時標出名字：K 線模式沒有收盤線、族群線
+    線們: [
+      ...(K ? [] : [{ 名: "收盤", 值們: 收盤們 }]),
+      ...均線們.map((m) => ({ 名: m.名, 值們: m.值們 })),
+      ...(族群線 && !K ? [{ 名: `${族群線.名稱}族群走勢`, 值們: 族群線.值們, 字: null }] : []),
+    ].map((線) => ({ Y: 價Y, ...線 })),
   });
 }
 
