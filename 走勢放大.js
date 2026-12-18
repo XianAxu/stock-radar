@@ -592,18 +592,9 @@ function 放大畫() {
 
   const 路徑 = (值們, Y) => 走勢路徑(值們, X, Y);
 
-  // 價格：K 線或折線
-  const 燭寬 = Math.max(1, 間隔 * 0.62);
+  // 價格：K 線（chart.js 的 走勢K棒們；放大圖實體最矮 1）或折線
   const 主圖 = K線
-    ? 收們.map((收, i) => {
-      if (收 == null) return "";
-      const x = X(i), 開 = 開們[i], 最高 = 高們[i], 最低 = 低們[i];
-      if (開 == null) return `<line class="k-flat" x1="${(x - 燭寬 / 2).toFixed(1)}" x2="${(x + 燭寬 / 2).toFixed(1)}" y1="${價Y(收).toFixed(1)}" y2="${價Y(收).toFixed(1)}"/>`;
-      const 類 = 收 > 開 ? "k-up" : 收 < 開 ? "k-down" : "k-flat";
-      const 上緣 = 價Y(Math.max(開, 收)), 下緣 = 價Y(Math.min(開, 收));
-      return `<line class="${類}" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${價Y(最高).toFixed(1)}" y2="${價Y(最低).toFixed(1)}"/>`
-        + `<rect class="${類}" x="${(x - 燭寬 / 2).toFixed(1)}" y="${上緣.toFixed(1)}" width="${燭寬.toFixed(1)}" height="${Math.max(1, 下緣 - 上緣).toFixed(1)}"/>`;
-    }).join("")
+    ? 走勢K棒們(收們, 開們, 高們, 低們, X, 價Y, Math.max(1, 間隔 * 0.62), 1)
     : `<path class="chart-line" data-line="收盤" d="${路徑(收們, 價Y)}"/>`;
 
   const 布林圖 = !布林 ? "" : `
@@ -691,9 +682,10 @@ function 放大畫() {
 
   // 上面那行：滑到哪天就顯示那天；沒滑的時候顯示最後一天
   const 資訊 = 放大內容.querySelector(".zoom-info");
+  const 前收們 = 走勢前值們(資.收們);   // 每天的前一個收盤，先算好（chart.js）
   const 內容 = (i) => {
     const g = 起 + i, 收 = 資.收們[g];
-    const 前 = 資.收們.slice(0, g).reverse().find((v) => v != null);
+    const 前 = 前收們[g];
     const 漲 = 收 != null && 前 ? ((收 - 前) / 前) * 100 : null;
     const 值 = (v, 位 = 2) => (v == null ? "—" : 逗(Math.round(v * 10 ** 位) / 10 ** 位));
     const 段們 = [
@@ -708,12 +700,7 @@ function 放大畫() {
     return 段們.filter(Boolean).join("");
   };
   const 顯示 = (i) => { 資訊.innerHTML = 內容(i); };
-  資訊.style.minHeight = "";
-  const 字數 = (i) => 內容(i).replace(/<[^>]*>/g, "").length;
-  let 最長 = 0;
-  for (let i = 0; i < 天數; i++) if (字數(i) > 字數(最長)) 最長 = i;
-  顯示(最長);
-  資訊.style.minHeight = `${資訊.offsetHeight}px`;
+  走勢固定高度(資訊, 內容, 天數);   // 用文字最長那天固定高度，滑過時圖才不會上下跳（chart.js）
   顯示(天數 - 1);
   // 滑到線上時標出名字（chart.js 的 走勢線名）：價格區的線＋下面那一格的線
   const 價格線們 = [
@@ -822,12 +809,13 @@ function 放大下方圖(資, 起, 天數, X, 上, 下, 間隔, 圖寬) {
   const 值們 = 切(原);
   const 大 = Math.max(1, ...值們.map((v) => Math.abs(v ?? 0)));
   const 中線 = 是量 ? 下 : (上 + 下) / 2;
+  const 前收們 = 是量 ? 走勢前值們(資.收們) : null;   // 每天的前一個收盤，先算好（chart.js）
   const 長條們 = 值們.map((v, i) => {
     if (!v) return "";
     const g = 起 + i;
     const 長 = (Math.abs(v) / 大) * (中線 - 上);
     // 量的顏色：K 線看收盤比開盤，沒有開盤就看比前一天
-    const 前 = 資.收們.slice(0, g).reverse().find((x) => x != null);
+    const 前 = 是量 ? 前收們[g] : null;
     const 漲 = 是量 ? (資.開們[g] != null ? 資.收們[g] - 資.開們[g] : 資.收們[g] - (前 ?? 資.收們[g])) : v;
     const 類 = 漲 > 0 ? "bar-up" : 漲 < 0 ? "bar-down" : "bar-flat";
     return `<rect class="${類}" x="${(X(i) - 條寬 / 2).toFixed(1)}" y="${(v > 0 ? 中線 - 長 : 中線).toFixed(1)}" width="${條寬.toFixed(1)}" height="${Math.max(0.5, 長).toFixed(1)}"/>`;

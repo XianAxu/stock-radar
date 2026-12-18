@@ -247,11 +247,8 @@ function 定額畫圖(容器, 結果) {
   };
   const 資訊 = 容器.querySelector(".chart-info");
   const 顯示 = (i) => { 資訊.innerHTML = 內容(i); };
-  // 文字長短不一時圖會上下跳：先用字最多的那天量高度，固定住（跟 chart.js 一樣）
-  const 字數 = (i) => 內容(i).replace(/<[^>]*>/g, "").replace(/\s+/g, "").length;
-  const 最長天 = 日期們.reduce((最長, _, i) => (字數(i) > 字數(最長) ? i : 最長), 0);
-  顯示(最長天);
-  資訊.style.minHeight = `${資訊.offsetHeight}px`;
+  // 文字長短不一時圖會上下跳：用字最多的那天量高度，固定住（chart.js 的 走勢固定高度）
+  走勢固定高度(資訊, 內容, 日期們.length);
   走勢滑過(容器.querySelector("svg"), {
     寬, 天數, 間隔, X, Y, 值們: 資產們,
     寫文字: (i) => 顯示(i ?? 天數 - 1),

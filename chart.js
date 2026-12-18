@@ -277,6 +277,124 @@ function 走勢路徑(值們, X, Y) {
   });
   return 路徑;
 }
+
+// 每一天「前一個有數字的日子」的值（第一天、或前面都沒資料是 null）
+//   一次往前走完，不用每天都回頭找（1 年 250 天，回頭找要好幾萬次）
+function 走勢前值們(值們) {
+  let 前 = null;
+  return 值們.map((v) => { const 這個前 = 前; if (v != null) 前 = v; return 這個前; });
+}
+
+// K 棒：每天一根。收盤比開盤高＝紅（漲）、低＝綠（跌）、一樣＝灰；細線（影線）從最高畫到最低
+//   那天沒有開高低：只在收盤價畫一條短橫線。個股小圖（chart.js）和放大圖（走勢放大.js）共用
+//   最矮：實體最少畫多高（開盤＝收盤時才看得到一條線）
+function 走勢K棒們(收們, 開們, 高們, 低們, X, 價Y, 燭寬, 最矮 = 0.8) {
+  const 半 = 燭寬 / 2;
+  return 收們.map((收, i) => {
+    if (收 == null) return "";
+    const x = X(i), 開 = 開們[i];
+    if (開 == null) return `<line class="k-flat" x1="${(x - 半).toFixed(1)}" x2="${(x + 半).toFixed(1)}" y1="${價Y(收).toFixed(1)}" y2="${價Y(收).toFixed(1)}"/>`;
+    const 類 = 收 > 開 ? "k-up" : 收 < 開 ? "k-down" : "k-flat";
+    const 上緣 = 價Y(Math.max(開, 收)), 下緣 = 價Y(Math.min(開, 收));
+    return `<line class="${類}" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${價Y(高們[i]).toFixed(1)}" y2="${價Y(低們[i]).toFixed(1)}"/>`
+      + `<rect class="${類}" x="${(x - 半).toFixed(1)}" y="${上緣.toFixed(1)}" width="${燭寬.toFixed(1)}" height="${Math.max(最矮, 下緣 - 上緣).toFixed(1)}"/>`;
+  }).join("");
+}
+
+// 圖上面那行數字（滑過看那天）不要讓圖上下跳：文字長短不一，有時一行、有時兩行，下面的圖就會跟著跳
+//   先找出文字最多的那一天，顯示出來量它多高，把這一行的最小高度固定成那麼高
+//   內容(第幾天) 回傳那天的 HTML；量完後畫面停在最長那天，呼叫的人自己再顯示要的那天
+function 走勢固定高度(資訊, 內容, 天數) {
+  const 字數 = (i) => 內容(i).replace(/<[^>]*>/g, "").replace(/\s+/g, "").length;
+  let 最長 = 0;
+  for (let i = 1; i < 天數; i++) if (字數(i) > 字數(最長)) 最長 = i;
+  資訊.style.minHeight = "";
+  資訊.innerHTML = 內容(最長);
+  資訊.style.minHeight = `${資訊.offsetHeight}px`;
+}
+
+// ===== 指數的折線圖：首頁大盤卡片（taiex.js）、美股大圖（美股.js）共用 =====
+
+// 指數第 i 天的文字：收盤、比前一個有數字的日子漲跌幾點、幾 %（某天沒資料就再往前找）
+//   回傳 {日期, 收, 差, 幅, 漲跌（▲ 123.45 點（+1.23%） 的 HTML）}
+function 走勢指數當天(日期們, 值們, i) {
+  let j = i - 1;
+  while (j >= 0 && 值們[j] == null) j--;
+  const 收 = 值們[i], 前 = j >= 0 ? 值們[j] : null;
+  const 差 = 收 != null && 前 != null ? 收 - 前 : null;
+  const 幅 = 差 != null ? (差 / 前) * 100 : null;
+  const 漲跌 = 差 == null ? ""
+    : `<b class="${色(差)}">${差 > 0 ? "▲" : 差 < 0 ? "▼" : ""} ${兩位小數(Math.abs(差))} 點（${號(幅)}%）</b>`;
+  return { 日期: 短日期(日期們[i]), 收: 收 != null ? 兩位小數(收) : "—", 差, 幅, 漲跌 };
+}
+
+// 畫最近 天數 天的折線＋淡淡的面積、最高最低格線、日期，回傳 {html, 綁(svg, 資訊)}
+//   html 放進畫面後呼叫 綁()：接上滑過看數字（走勢滑過），資訊＝圖上面那行字的元素
+//   類：CSS 的前綴（taiex → .taiex-chart、.taiex-area、#taiex-fill）
+//   刻度數：底下標幾個日期；中間格線：最高、最低之間再加 2 條淡淡的虛線
+function 走勢指數圖({ 名稱, 全部日期們, 全部值們, 天數, 尺, 類, 刻度數 = 3, 中間格線 = false }) {
+  const 位移 = 全部值們.length - 天數;
+  const 日期們 = 全部日期們.slice(-天數), 值們 = 全部值們.slice(-天數);
+  const 有值 = 值們.filter((v) => v != null);
+  const 區間幅 = 有值.length > 1 ? (有值.at(-1) / 有值[0] - 1) * 100 : null;   // 最後一天比第一天
+
+  // 折線：最高在上、最低在下
+  const 圖寬 = 尺.寬 - 尺.右邊留白;
+  const 間隔 = 圖寬 / 天數;
+  const X = (i) => 間隔 * (i + 0.5);
+  const 最高 = Math.max(...有值), 最低 = Math.min(...有值);
+  const 範圍 = 最高 - 最低 || 1;
+  const Y = (v) => 尺.下 - ((v - 最低) / 範圍) * (尺.下 - 尺.上);
+  const 線 = 走勢路徑(值們, X, Y);
+  const 首 = 值們.findIndex((v) => v != null);
+  const 面積 = `${線} L${X(天數 - 1).toFixed(1)},${尺.下} L${X(首).toFixed(1)},${尺.下} Z`;
+
+  // 日期：平均挑幾個（頭、尾、中間），第一個靠左、最後一個靠右、中間置中；超過 70 天會跨年，寫「年/月」
+  const 個數 = Math.min(刻度數, 天數);
+  const 位置們 = [...new Set(Array.from({ length: 個數 }, (_, k) => Math.round((k * (天數 - 1)) / Math.max(1, 個數 - 1))))];
+  const 日期標 = 位置們.map((i, k) => {
+    const 靠 = k === 0 ? "start" : k === 位置們.length - 1 ? "end" : "middle";
+    return `<text class="chart-date" x="${X(i).toFixed(1)}" y="${尺.高 - 2}" text-anchor="${靠}">${天數 > 70 ? 日期們[i].slice(0, 7).replace("-", "/") : 月日(日期們[i])}</text>`;
+  }).join("");
+
+  // 格線：最高、最低（右邊寫數字）；要的話中間再 2 條（1/3、2/3 的位置）
+  const 格線 = (v, 類別 = "") => `<line class="chart-grid${類別}" x1="0" x2="${圖寬}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/>
+    <text class="chart-label" x="${圖寬 + 6}" y="${(Y(v) + 4).toFixed(1)}">${逗(Math.round(v))}</text>`;
+  const 格線們 = [格線(最高), 格線(最低), ...(中間格線 ? [最低 + 範圍 / 3, 最低 + (範圍 * 2) / 3].map((v) => 格線(v, ` ${類}-grid-mid`)) : [])].join("");
+
+  const html = `
+    <svg class="chart ${類}-chart" viewBox="0 0 ${尺.寬} ${尺.高}" role="img" aria-label="${名稱}近 ${天數} 個交易日走勢">
+      <defs>
+        <linearGradient id="${類}-fill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style="stop-color: var(--accent)" stop-opacity="0.22"/>
+          <stop offset="1" style="stop-color: var(--accent)" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      ${格線們}
+      <path class="${類}-area" d="${面積}"/>
+      <path class="chart-line" d="${線}"/>
+      ${日期標}
+      <line class="chart-cross" y1="${尺.上}" y2="${尺.下}" visibility="hidden"/>
+      <circle class="chart-dot" r="4" visibility="hidden"/>
+      <rect class="chart-touch" x="0" y="0" width="${圖寬}" height="${尺.高}"/>
+    </svg>`;
+
+  // 滑過（手機用手指拖）時，上面那行顯示那一天；離開時顯示區間漲跌、最高、最低
+  const 綁 = (svg, 資訊) => 走勢滑過(svg, {
+    寬: 尺.寬, 天數, 間隔, X, Y, 值們,
+    寫文字: (i) => {
+      if (i == null) {
+        資訊.innerHTML = 區間幅 == null ? "" :
+          `<span>近 ${天數} 個交易日 <b class="${色(區間幅)}">${號(區間幅)}%</b></span><span>最高 <b>${兩位小數(最高)}</b></span><span>最低 <b>${兩位小數(最低)}</b></span>`;
+        return;
+      }
+      const 當天 = 走勢指數當天(全部日期們, 全部值們, i + 位移);
+      資訊.innerHTML = `<span class="chart-day">${當天.日期}</span><span><b>${當天.收}</b></span><span>${當天.漲跌}</span>`;
+    },
+  });
+  return { html, 綁 };
+}
+
 let 走勢目前下方 = "成交量";   // 下面長條圖目前顯示哪一種：預設成交量（一年都有資料）；記住使用者的選擇，換股票也一樣
 
 // 個股總覽裡先放一個空位，等資料載入後再畫進去
@@ -394,25 +512,12 @@ function 走勢畫出(區, 代號, 全部日期們, 全部數列, 範圍, 全部
   const 最後 = 收盤們.length - 1 - [...收盤們].reverse().findIndex((v) => v != null);
   const 面積 = `${線} L${X(最後).toFixed(1)},${尺.價下} L${X(第一).toFixed(1)},${尺.價下} Z`;
 
-  // K 線：每天一根。收盤比開盤高＝紅（漲）、低＝綠（跌）、一樣＝灰；細線（影線）從最高畫到最低
-  //   那天沒有開高低：只在收盤價畫一條短橫線
-  const 燭寬 = Math.max(1, 間隔 * 0.62);
-  const K線們 = !K ? "" : 收盤們.map((收, i) => {
-    if (收 == null) return "";
-    const x = X(i);
-    const 開 = K.開們[i], 高 = K.高們[i], 低 = K.低們[i];
-    if (開 == null) return `<line class="k-flat" x1="${(x - 燭寬 / 2).toFixed(1)}" x2="${(x + 燭寬 / 2).toFixed(1)}" y1="${價Y(收).toFixed(1)}" y2="${價Y(收).toFixed(1)}"/>`;
-    const 類 = 收 > 開 ? "k-up" : 收 < 開 ? "k-down" : "k-flat";
-    const 上緣 = 價Y(Math.max(開, 收)), 下緣 = 價Y(Math.min(開, 收));
-    return `<line class="${類}" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${價Y(高).toFixed(1)}" y2="${價Y(低).toFixed(1)}"/>`
-      + `<rect class="${類}" x="${(x - 燭寬 / 2).toFixed(1)}" y="${上緣.toFixed(1)}" width="${燭寬.toFixed(1)}" height="${Math.max(0.8, 下緣 - 上緣).toFixed(1)}"/>`;
-  }).join("");
+  // K 線：每天一根（走勢K棒們）
+  const K線們 = K ? 走勢K棒們(收盤們, K.開們, K.高們, K.低們, X, 價Y, Math.max(1, 間隔 * 0.62)) : "";
 
   // 每一天比前一個有資料的日子漲跌幾 %（成交量長條的顏色、滑過時的文字都會用到）
-  const 當天漲們 = 收盤們.map((收, i) => {
-    const 前 = 收盤們.slice(0, i).reverse().find((v) => v != null);
-    return 收 != null && 前 ? ((收 - 前) / 前) * 100 : null;
-  });
+  const 前收們 = 走勢前值們(收盤們);
+  const 當天漲們 = 收盤們.map((收, i) => (收 != null && 前收們[i] ? ((收 - 前收們[i]) / 前收們[i]) * 100 : null));
 
   // 長條
   //   正負（法人、融資）：以中線為 0，增加往上（紅）、減少往下（綠）
@@ -501,13 +606,8 @@ function 走勢畫出(區, 代號, 全部日期們, 全部數列, 範圍, 全部
   }
   const 顯示 = (i) => { 資訊.innerHTML = 內容(i); };
 
-  // 防止圖跳動：滑過不同天時文字長短不一，有時一行、有時換成兩行，下面的圖就會跟著上下跳
-  //   先找出文字最長的那一天，量它要幾行高，把這一行的高度固定成那麼高
-  const 字數 = (i) => 內容(i).replace(/<[^>]*>/g, "").replace(/\s+/g, "").length;
-  const 最長天 = 收盤們.reduce((最長, _, i) => (字數(i) > 字數(最長) ? i : 最長), 0);
-  資訊.style.minHeight = "";
-  顯示(最長天);
-  資訊.style.minHeight = `${資訊.offsetHeight}px`;
+  // 防止圖跳動：用文字最長那天固定這一行的高度（走勢固定高度）
+  走勢固定高度(資訊, 內容, 收盤們.length);
 
   // 族群那一天的漲跌 %（比前一天的族群指數）
   function 族群當天(i) {
