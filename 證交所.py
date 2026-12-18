@@ -109,40 +109,59 @@ def 櫃買表(資料):
 
 
 # ===== 收盤行情 =====
-# 行情暫存：同一天的行情，走勢圖、量能排行、族群輪動、ETF 以前各自上網下載一次（一次更新要問 4 遍，
+# 行情暫存：同一天的行情、法人，走勢圖、量能排行、族群輪動、ETF、法人連續 以前各自上網下載一次（一次更新要問好幾遍，
 #   櫃買又常斷線要等重試，量能排行曾經一步就花 10 分鐘）。現在第一次下載的原始內容存在 暫存/行情/，
-#   之後誰要同一天的行情就直接讀檔。GitHub 上用 actions/cache 把這個資料夾留到下一次，前幾天的也不用重抓。
+#   之後誰要同一天的行情、法人就直接讀檔。GitHub 上用 actions/cache 把這個資料夾留到下一次，前幾天的也不用重抓。
 #   只存「有資料」的回應（假日、還沒公布的不存，下次照樣上網問）；超過 14 天的自動刪掉（量能排行、族群輪動只要最近 6 個交易日）；暫存/ 不上傳（.gitignore）
+#   檔名：上市20261204.json、上櫃20261204.json（行情）、上市法人20261204.json、上櫃法人20261204.json
 行情暫存資料夾 = os.path.join("暫存", "行情")
 
 
-def 行情要資料(網址, 檔名, 有資料):
-    """跟 要資料 一樣，但先看 暫存/行情/檔名 有沒有；沒有才上網，有資料（有資料(回應) 是 True）就存起來"""
+def 行情要資料(網址, 檔名, 有資料, day):
+    """跟 要資料 一樣，但先看 暫存/行情/檔名 有沒有；沒有才上網，有資料（有資料(回應) 是 True）就存起來
+    櫃買傍晚的數字有時還會再改（2026-12-18 力致 17:30 是 275 張、18:20 變 382 張），
+    所以「當天就存的」暫存只在當天用；過了那天再用到時重抓一次（之後的就是最後的數字，一直用）"""
     路徑 = os.path.join(行情暫存資料夾, 檔名)
     if os.path.exists(路徑):
-        with open(路徑, encoding="utf-8") as 檔案:
-            return json.load(檔案)
+        存的那天 = datetime.fromtimestamp(os.path.getmtime(路徑), 台灣時區).date()
+        if 存的那天 > day or datetime.now(台灣時區).date() == day:
+            with open(路徑, encoding="utf-8") as 檔案:
+                return json.load(檔案)
     資料 = 要資料(網址)
     if 有資料(資料):
         os.makedirs(行情暫存資料夾, exist_ok=True)
-        with open(路徑, "w", encoding="utf-8", newline="\n") as 檔案:
+        # 先寫到暫時檔、寫完再改名：好幾支程式同時跑（update.yml 分路線一起跑）時，別人才不會讀到寫一半的檔案
+        暫時 = f"{路徑}.{os.getpid()}.tmp"
+        with open(暫時, "w", encoding="utf-8", newline="\n") as 檔案:
             json.dump(資料, 檔案, ensure_ascii=False, separators=(",", ":"))
+        os.replace(暫時, 路徑)
         太舊 = f"{datetime.now(台灣時區).date() - timedelta(days=14):%Y%m%d}"
         for 名 in os.listdir(行情暫存資料夾):
-            if 名[2:10] < 太舊:   # 檔名像 上市20261204.json，[2:10] 是日期
-                os.remove(os.path.join(行情暫存資料夾, 名))
+            日期 = re.search(r"\d{8}", 名)
+            if 日期 and 日期.group() < 太舊:
+                try:
+                    os.remove(os.path.join(行情暫存資料夾, 名))
+                except FileNotFoundError:   # 別的程式剛好也在刪
+                    pass
     return 資料
 
 
 def 行情有暫存(day):
-    """上市、上櫃兩份都已經暫存了：抓最近幾天 就不用為了「別太頻繁」休息"""
-    return all(os.path.exists(os.path.join(行情暫存資料夾, f"{市場}{day:%Y%m%d}.json")) for 市場 in ("上市", "上櫃"))
+    """上市、上櫃兩份都有可以用的暫存（規則跟 行情要資料 一樣）：抓最近幾天 就不用為了「別太頻繁」休息"""
+    今天 = datetime.now(台灣時區).date()
+    for 市場 in ("上市", "上櫃"):
+        路徑 = os.path.join(行情暫存資料夾, f"{市場}{day:%Y%m%d}.json")
+        if not os.path.exists(路徑):
+            return False
+        if datetime.fromtimestamp(os.path.getmtime(路徑), 台灣時區).date() <= day and 今天 != day:
+            return False
+    return True
 
 
 def 抓上市行情(day, 要=是個股):
     """抓某一天所有上市個股的收盤行情；那天沒開盤就回傳 None"""
     資料 = 行情要資料(f"https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date={day:%Y%m%d}&type=ALLBUT0999&response=json",
-                  f"上市{day:%Y%m%d}.json", lambda 資料: 資料.get("stat") == "OK")
+                  f"上市{day:%Y%m%d}.json", lambda 資料: 資料.get("stat") == "OK", day)
     if 資料.get("stat") != "OK":
         return None
 
@@ -177,7 +196,7 @@ def 抓上市行情(day, 要=是個股):
 def 抓上櫃行情(day, 要=是個股):
     """抓某一天所有上櫃個股的收盤行情，格式跟 抓上市行情 一樣"""
     表 = 櫃買表(行情要資料(f"https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date={櫃買日期(day)}&type=EW&response=json",
-                       f"上櫃{day:%Y%m%d}.json", lambda 資料: 櫃買表(資料) is not None))
+                       f"上櫃{day:%Y%m%d}.json", lambda 資料: 櫃買表(資料) is not None, day))
     if not 表:
         return None
     欄 = {名稱: i for i, 名稱 in enumerate(表["fields"])}
@@ -257,7 +276,8 @@ def 抓行情(day, 要=是個股):
 def 抓上市法人(day, 要=是個股):
     """抓某一天上市個股的三大法人買賣超（單位：張）；那天沒資料就回傳 None
     回傳 {代號: [外資, 投信, 自營商, 合計]}"""
-    資料 = 要資料(f"https://www.twse.com.tw/rwd/zh/fund/T86?date={day:%Y%m%d}&selectType=ALLBUT0999&response=json")
+    資料 = 行情要資料(f"https://www.twse.com.tw/rwd/zh/fund/T86?date={day:%Y%m%d}&selectType=ALLBUT0999&response=json",
+                  f"上市法人{day:%Y%m%d}.json", lambda 資料: 資料.get("stat") == "OK", day)
     if 資料.get("stat") != "OK":
         return None
     欄 = {名稱: i for i, 名稱 in enumerate(資料["fields"])}
@@ -278,7 +298,8 @@ def 抓上櫃法人(day, 要=是個股):
     這張表的欄位名稱全部重複（一直是「買進股數、賣出股數、買賣超股數」），只能靠位置：
       外資(不含外資自營商) 2-4、外資自營商 5-7、外資合計 8-10、投信 11-13、
       自營商自行買賣 14-16、自營商避險 17-19、自營商合計 20-22、三大法人合計 23"""
-    表 = 櫃買表(要資料(f"https://www.tpex.org.tw/www/zh-tw/insti/dailyTrade?type=Daily&sect=EW&date={櫃買日期(day)}&response=json"))
+    表 = 櫃買表(行情要資料(f"https://www.tpex.org.tw/www/zh-tw/insti/dailyTrade?type=Daily&sect=EW&date={櫃買日期(day)}&response=json",
+                       f"上櫃法人{day:%Y%m%d}.json", lambda 資料: 櫃買表(資料) is not None, day))
     if not 表:
         return None
     # 先確認欄位數量和最後一欄沒變，櫃買哪天改了格式才不會默默算錯
@@ -744,8 +765,9 @@ def 抓最近幾天(天數):
     """從今天往前找，收集最近幾個交易日的行情；最新的一天排最前面"""
     每日行情 = []
     day = datetime.now(台灣時區).date()
+    休市們 = 休市日們()
     for _ in range(天數 * 3):
-        if day.weekday() < 5:   # 週六日不用問，一定沒開盤
+        if day.weekday() < 5 and f"{day:%Y-%m-%d}" not in 休市們:   # 週六日、休市日不用問，一定沒開盤
             有暫存 = 行情有暫存(day)
             行情 = 抓行情(day)
             if 行情:
@@ -898,6 +920,15 @@ def 紀錄日期們(種類):
     return sorted(datetime.strptime(f[:8], "%Y%m%d").date() for f in os.listdir(資料夾) if f.endswith(".json"))
 
 
+def 休市日們():
+    """data-holidays.js（休市日.py 每週更新）裡的休市日：{"2026-12-25", ...}；沒有這個檔就是空的（照舊每天都問）
+    颱風假不在裡面，那幾天還是會問"""
+    try:
+        return set(讀網頁資料("data-holidays.js")["日期們"])
+    except (OSError, ValueError, KeyError):
+        return set()
+
+
 def 補齊紀錄(種類, 天數, 抓, 保留天數, 名稱):
     """從今天往前找最近 N 個交易日：已經存過的直接用，沒有的才用 抓(day) 向證交所要，抓到就存起來
     第一次執行（history 是空的）會自動往回補抓；最後把超過「保留天數」的舊紀錄刪掉，避免檔案越來越多
@@ -905,10 +936,13 @@ def 補齊紀錄(種類, 天數, 抓, 保留天數, 名稱):
     os.makedirs(os.path.join("history", 種類), exist_ok=True)
     交易日 = []
     day = datetime.now(台灣時區).date()
+    休市們 = 休市日們()
     for _ in range(天數 * 2 + 20):   # 最多往回找這麼多天，遇到長假也夠
         if len(交易日) == 天數:
             break
-        if day.weekday() < 5:   # 週六日一定沒開盤，不用問
+        # 週六日、證交所公布的休市日一定沒開盤，不用問
+        #   （以前每次都會把一年內 20 個左右的平日假日再問一遍、每次休息 3 秒，ETF.py 光這樣就多花 1～2 分鐘）
+        if day.weekday() < 5 and f"{day:%Y-%m-%d}" not in 休市們:
             if os.path.exists(紀錄路徑(種類, day)):
                 交易日.append(day)
             else:
