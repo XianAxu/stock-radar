@@ -109,9 +109,40 @@ def 櫃買表(資料):
 
 
 # ===== 收盤行情 =====
+# 行情暫存：同一天的行情，走勢圖、量能排行、族群輪動、ETF 以前各自上網下載一次（一次更新要問 4 遍，
+#   櫃買又常斷線要等重試，量能排行曾經一步就花 10 分鐘）。現在第一次下載的原始內容存在 暫存/行情/，
+#   之後誰要同一天的行情就直接讀檔。GitHub 上用 actions/cache 把這個資料夾留到下一次，前幾天的也不用重抓。
+#   只存「有資料」的回應（假日、還沒公布的不存，下次照樣上網問）；超過 14 天的自動刪掉（量能排行、族群輪動只要最近 6 個交易日）；暫存/ 不上傳（.gitignore）
+行情暫存資料夾 = os.path.join("暫存", "行情")
+
+
+def 行情要資料(網址, 檔名, 有資料):
+    """跟 要資料 一樣，但先看 暫存/行情/檔名 有沒有；沒有才上網，有資料（有資料(回應) 是 True）就存起來"""
+    路徑 = os.path.join(行情暫存資料夾, 檔名)
+    if os.path.exists(路徑):
+        with open(路徑, encoding="utf-8") as 檔案:
+            return json.load(檔案)
+    資料 = 要資料(網址)
+    if 有資料(資料):
+        os.makedirs(行情暫存資料夾, exist_ok=True)
+        with open(路徑, "w", encoding="utf-8", newline="\n") as 檔案:
+            json.dump(資料, 檔案, ensure_ascii=False, separators=(",", ":"))
+        太舊 = f"{datetime.now(台灣時區).date() - timedelta(days=14):%Y%m%d}"
+        for 名 in os.listdir(行情暫存資料夾):
+            if 名[2:10] < 太舊:   # 檔名像 上市20261204.json，[2:10] 是日期
+                os.remove(os.path.join(行情暫存資料夾, 名))
+    return 資料
+
+
+def 行情有暫存(day):
+    """上市、上櫃兩份都已經暫存了：抓最近幾天 就不用為了「別太頻繁」休息"""
+    return all(os.path.exists(os.path.join(行情暫存資料夾, f"{市場}{day:%Y%m%d}.json")) for 市場 in ("上市", "上櫃"))
+
+
 def 抓上市行情(day, 要=是個股):
     """抓某一天所有上市個股的收盤行情；那天沒開盤就回傳 None"""
-    資料 = 要資料(f"https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date={day:%Y%m%d}&type=ALLBUT0999&response=json")
+    資料 = 行情要資料(f"https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date={day:%Y%m%d}&type=ALLBUT0999&response=json",
+                  f"上市{day:%Y%m%d}.json", lambda 資料: 資料.get("stat") == "OK")
     if 資料.get("stat") != "OK":
         return None
 
@@ -145,7 +176,8 @@ def 抓上市行情(day, 要=是個股):
 
 def 抓上櫃行情(day, 要=是個股):
     """抓某一天所有上櫃個股的收盤行情，格式跟 抓上市行情 一樣"""
-    表 = 櫃買表(要資料(f"https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date={櫃買日期(day)}&type=EW&response=json"))
+    表 = 櫃買表(行情要資料(f"https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date={櫃買日期(day)}&type=EW&response=json",
+                       f"上櫃{day:%Y%m%d}.json", lambda 資料: 櫃買表(資料) is not None))
     if not 表:
         return None
     欄 = {名稱: i for i, 名稱 in enumerate(表["fields"])}
@@ -714,12 +746,14 @@ def 抓最近幾天(天數):
     day = datetime.now(台灣時區).date()
     for _ in range(天數 * 3):
         if day.weekday() < 5:   # 週六日不用問，一定沒開盤
+            有暫存 = 行情有暫存(day)
             行情 = 抓行情(day)
             if 行情:
                 每日行情.append((day, 行情))
                 if len(每日行情) == 天數:
                     break
-            time.sleep(2)   # 每次問完休息 2 秒，不要太頻繁打擾證交所
+            if not 有暫存:
+                time.sleep(2)   # 有上網問才休息 2 秒，不要太頻繁打擾證交所
         day -= timedelta(days=1)
     return 每日行情
 

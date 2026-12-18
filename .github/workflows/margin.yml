@@ -31,6 +31,15 @@ jobs:
         with:
           python-version: "3.12"
 
+      # 證交所.py 把下載過的每日行情存在 暫存/行情/：留到下一次執行，前幾天的行情就不用再上網抓
+      #   key 每次都不同（每次結束都存一份新的），restore-keys 拿最近存的那份；沒有也沒關係，照樣上網抓
+      - name: 拿回上次下載過的行情（暫存）
+        uses: actions/cache@v4
+        with:
+          path: 暫存/行情
+          key: 行情暫存-${{ github.run_id }}
+          restore-keys: 行情暫存-
+
       - name: 存融資融券紀錄、產生 data-margin.js
         run: python 融資融券.py
 
