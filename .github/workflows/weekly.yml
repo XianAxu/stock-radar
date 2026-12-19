@@ -7,6 +7,16 @@ on:
     # 每週六 UTC 02:00 = 台灣時間 10:00
     - cron: "0 2 * * 6"
   workflow_dispatch:   # 也可以在 GitHub 網頁上按按鈕手動執行
+  # GitHub 的排程常常晚好幾個小時（2026-12-12 晚了 14 小時），所以跟 update.yml 一樣：
+  #   Claude 雲端排程「觸發每週更新」每週六 10:00 改寫 觸發/每週.txt 並 push，就會馬上跑；上面的 schedule 留著當備用
+  push:
+    branches: [main]
+    paths: ["觸發/每週.txt"]
+
+# 跟 update.yml、margin.yml、us.yml 共用：同一時間只跑一個資料更新，不會同時 push 而衝突
+concurrency:
+  group: 資料更新
+  cancel-in-progress: false
 
 permissions:
   contents: write
