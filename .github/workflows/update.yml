@@ -70,7 +70,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data.js data-volume.js data-sector.js data-streak.js data-chart.js data-ma.js data-week.js data-index.js data-us.js data-value.js data-revenue.js data-dividend.js data-dividend-past.js data-risk.js data-finance.js data-news.js data-futures.js data-events.js data-finance-trend.js data-etf.js data-etf-chart.js data-kline.js data-strategy.js history/策略 history/法人 history/行情 history/月營收 history/財報 history/重大訊息 history/財報趨勢 history/ETF行情 history/ETF法人 history/大盤
+          git add -A data.js data-volume.js data-sector.js data-streak.js data-chart.js data-ma.js data-week.js data-index.js data-us.js data-value.js data-revenue.js data-dividend.js data-dividend-past.js data-risk.js data-finance.js data-news.js data-futures.js data-events.js data-finance-trend.js data-etf.js data-etf-chart.js data-kline.js data-strategy.js history/策略 history/法人 history/行情 history/月營收 history/財報 history/重大訊息 history/財報趨勢 history/ETF行情 history/ETF法人 history/大盤 history/除權息紀錄
           if git diff --cached --quiet; then
             echo "資料沒有變化，不用更新"
           else
