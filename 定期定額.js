@@ -354,12 +354,13 @@ function 定額卡片(計畫, 第幾, 結果) {
     </div>`;
   const 頭 = (右邊) => `
     <div class="watch-top">
+      ${拖動把手()}
       <div><span class="name clickable" data-code="${計畫.代號}">${名稱}</span><span class="code">${計畫.代號}</span><div class="detail">${定額說明(計畫)}</div></div>
       ${右邊}${工具}
     </div>`;
-  if (!結果) return `<li class="watch-card dca-card">${頭("")}<div class="detail">找不到這檔的股價資料（可能下市或改代號）。</div></li>`;
+  if (!結果) return `<li class="watch-card dca-card" data-order="${第幾}">${頭("")}<div class="detail">找不到這檔的股價資料（可能下市或改代號）。</div></li>`;
   if (!結果.扣款次數) {
-    return `<li class="watch-card dca-card">${頭("")}<div class="detail">還沒有扣款${結果.下次 ? `，第一次扣款日是 ${短日期(結果.下次)}` : ""}。</div></li>`;
+    return `<li class="watch-card dca-card" data-order="${第幾}">${頭("")}<div class="detail">還沒有扣款${結果.下次 ? `，第一次扣款日是 ${短日期(結果.下次)}` : ""}。</div></li>`;
   }
   const 提醒們 = [
     結果.下次 ? `下次扣款 ${短日期(結果.下次)}` : "",
@@ -368,7 +369,7 @@ function 定額卡片(計畫, 第幾, 結果) {
   ].filter(Boolean);
   const 次數 = `${結果.扣款次數} 次扣款${結果.配息次數 ? `・${結果.配息次數} 次配息` : ""}`;
   return `
-    <li class="watch-card dca-card dca-clickable watch-${色(結果.損益) || "flat"}" data-dca-open="${第幾}" tabindex="0">
+    <li class="watch-card dca-card dca-clickable watch-${色(結果.損益) || "flat"}" data-dca-open="${第幾}" data-order="${第幾}" tabindex="0">
       ${頭(`<div class="hold-pl"><b class="${色(結果.損益)}">${定額號元(結果.損益)}</b><span class="${色(結果.報酬率)}">${號(結果.報酬率)}%</span></div>`)}
       <div class="hold-grid dca-grid">
         <div><small>投入</small><b>${定額元(結果.投入)}</b></div>
@@ -423,7 +424,23 @@ async function 定額畫() {
   定額畫卡片們();
 }
 // 只重畫卡片、不重算（開始／取消修改用）
-const 定額畫卡片們 = () => { 定額清單區.innerHTML = 定額計畫們.map((計畫, i) => 定額卡片(計畫, i, 定額結果們[i])).join(""); };
+const 定額可以拖 = () => 定額計畫們.length >= 2 && 定額編輯中 == null && !定額全部改中;   // 正在修改時不能拖（第幾個會跑掉）
+const 定額畫卡片們 = () => {
+  定額清單區.innerHTML = 定額計畫們.map((計畫, i) => 定額卡片(計畫, i, 定額結果們[i])).join("");
+  定額清單區.classList.toggle("can-drag", 定額可以拖());   // 有 can-drag 才顯示拖動把手
+};
+// 拖動排序（工具.js）：data-order 是原本第幾個，放開時照新順序重排計畫（算好的結果也一起排，不用重算）
+拖動排序(定額清單區, {
+  可以拖: 定額可以拖,
+  放開: (第幾們) => {
+    const 順序 = 第幾們.map(Number);
+    if (順序.length !== 定額計畫們.length) return;
+    定額計畫們 = 順序.map((i) => 定額計畫們[i]);
+    定額結果們 = 順序.map((i) => 定額結果們[i]);
+    定額儲存();
+    定額畫卡片們();   // 重畫：每張卡片的第幾個要更新
+  },
+});
 
 // ===== 4. 表單 =====
 function 定額更新提示() {
@@ -511,6 +528,7 @@ let 定額全部改中 = false;
 
 function 定額畫全部改() {
   const 計畫們 = 定額計畫們;
+  定額清單區.classList.toggle("can-drag", 定額可以拖());   // 開著「全部一起改」時藏起拖動把手
   定額全部改區.hidden = 計畫們.length < 2;   // 只有 1 個計畫，用卡片上的 ✎ 就好
   if (計畫們.length < 2) { 定額全部改中 = false; return; }
   if (!定額全部改中) {

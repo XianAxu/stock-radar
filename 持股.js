@@ -29,7 +29,9 @@ function 持股讀取() {
 }
 let 持股清單 = 持股讀取();
 let 持股編輯中 = null;          // 正在改哪一檔（代號）；null＝新增模式
-let 持股目前排序 = "損益";
+// 排序存在 localStorage 的「持股排序」；預設「我的順序」＝持股清單存的順序（可以拖動調整）
+const 持股排序存檔名 = "持股排序";
+let 持股目前排序 = (() => { try { return localStorage.getItem(持股排序存檔名) || "我的順序"; } catch { return "我的順序"; } })();
 
 function 持股儲存() {
   try { localStorage.setItem(持股存檔名, JSON.stringify(持股清單)); } catch {}
@@ -145,7 +147,53 @@ function 持股停損行(x) {
       ? `<span class="tag up strong">已到目標 ${持股價(x.目標)}</span>`
       : `目標 ${持股價(x.目標)}<small>（還差 ${差.toFixed(1)}%）</small>`);
   }
-  return `<div class="hold-stops">${項.join("<span class=\"market-slash\">・</span>")}</div>`;
+  return `<div class="hold-stops">${項.join("<span class=\"market-slash\">・</span>")}<button type="button" class="hold-stops-edit" data-hold-stops="${x.代號}" title="修改目標價、停損">✎ 改</button></div>`;
+}
+
+// ----- 卡片上直接設目標價、停損（不用打開上面的大表單） -----
+//   沒設過：卡片上一顆「＋ 設定目標價、停損」；設過：目標／停損那行後面的「✎ 改」
+//   點了卡片原地變成小表單，下面列參考價位（點一下填進去）；只是位置、不是建議
+let 持股設價中 = null;   // 正在設哪一檔（代號）
+
+// 目標價的參考位置：近 60 日最高收盤、52 週高點、成本 +10%／+20%（走勢資料沒載好就只有成本那兩個）
+function 持股目標參考們(x) {
+  const 走 = typeof 走勢資料 !== "undefined" ? 走勢資料.全部[x.代號] : null;
+  const 收們 = 走 ? 走[0].filter((v) => v != null) : [];
+  const 年 = 走?.[5] || [];
+  return [
+    收們.length >= 20 ? ["近 60 日最高", Math.max(...收們)] : null,
+    年[0] ? ["52 週高點", 年[0]] : null,
+    ["成本 +10%", x.成本 * 1.1],
+    ["成本 +20%", x.成本 * 1.2],
+  ].filter(Boolean);
+}
+
+function 持股設價區(x) {
+  if (持股設價中 !== x.代號) {
+    return x.停損 || x.目標 ? 持股停損行(x)
+      : `<button type="button" class="hold-stops-add" data-hold-stops="${x.代號}">＋ 設定目標價、停損</button>`;
+  }
+  // 走勢資料還沒載入：先載入，好了再畫一次（參考價位才有近 60 日、52 週）
+  if (typeof 走勢資料 === "undefined" && typeof 走勢載入 === "function") 走勢載入().then(() => { if (持股設價中 === x.代號) 持股畫(); }).catch(() => {});
+  const 鈕們 = (價位們, 欄) => 價位們.map(([名, v]) => {
+    const 價 = +v.toFixed(2);
+    const 差 = (價 / x.現價 - 1) * 100;
+    return `<button type="button" class="hold-level" data-stops-fill="${欄}" data-value="${價}">${名} <b>${持股價(價)}</b><small>${號(差, 1)}%</small></button>`;
+  }).join("");
+  const 停損參考 = 持股參考價位們(x.代號) || [];
+  return `
+    <form class="hold-stops-form" data-hold-stops-form="${x.代號}" autocomplete="off">
+      <label><span>目標價（漲到就提醒）</span><input name="目標" type="number" inputmode="decimal" min="0" step="any" value="${x.目標 ?? ""}" placeholder="不設就留空"></label>
+      <label><span>停損價（跌到就提醒）</span><input name="停損" type="number" inputmode="decimal" min="0" step="any" value="${x.停損 ?? ""}" placeholder="不設就留空"></label>
+      <div class="hold-stops-refs"><span class="hold-levels-title">目標參考：</span>${鈕們(持股目標參考們(x), "目標")}</div>
+      ${停損參考.length ? `<div class="hold-stops-refs"><span class="hold-levels-title">停損參考：</span>${鈕們(停損參考, "停損")}</div>` : ""}
+      <small class="hold-levels-note">現價 ${持股價(x.現價)}。這些只是常被拿來參考的位置，不是建議；目標、停損設多少由你決定。</small>
+      <p class="hold-hint bad hold-stops-msg"></p>
+      <div class="hold-buttons">
+        <button class="hold-submit" type="submit">儲存</button>
+        <button class="ghost-btn" type="button" data-hold-stops-cancel>取消</button>
+      </div>
+    </form>`;
 }
 
 // 一檔一張卡片：左邊色帶跟著「損益」變色（不是今天漲跌）
@@ -159,15 +207,16 @@ function 持股卡片(x, 總市值) {
     </div>`;
   if (x.現價 == null) {
     return `
-      <li class="watch-card hold-card">
-        <div class="watch-top"><div><span class="name">${名稱}</span><span class="code">${x.代號}</span></div>${按鈕們}</div>
+      <li class="watch-card hold-card" data-order="${x.代號}">
+        <div class="watch-top">${拖動把手()}<div><span class="name">${名稱}</span><span class="code">${x.代號}</span></div>${按鈕們}</div>
         <div class="detail">今天沒有這檔的收盤價（可能下市或改代號）。持有 ${股數字(x.股數)}，成本 ${持股價(x.成本)}</div>
       </li>`;
   }
   const 比重 = 總市值 > 0 ? (x.市值 / 總市值) * 100 : 0;
   return `
-    <li class="watch-card hold-card clickable watch-${色(x.損益) || "flat"}" data-code="${x.代號}">
+    <li class="watch-card hold-card clickable watch-${色(x.損益) || "flat"}" data-code="${x.代號}" data-order="${x.代號}">
       <div class="watch-top">
+        ${拖動把手()}
         <div>
           <span class="name">${名稱}</span><span class="code">${x.代號}</span>
           <div class="detail">${股數字(x.股數)}・比重 ${比重.toFixed(1)}%</div>
@@ -178,7 +227,7 @@ function 持股卡片(x, 總市值) {
         </div>
         ${按鈕們}
       </div>
-      ${持股停損行(x)}
+      ${持股設價區(x)}
       <div class="hold-grid">
         <div><small>成本</small><b>${持股價(x.成本)}</b></div>
         <div><small>現價</small><b>${持股價(x.現價)}</b></div>
@@ -189,6 +238,7 @@ function 持股卡片(x, 總市值) {
 }
 
 const 持股排序們 = {
+  我的順序: null,   // 不排，照 持股清單 的順序
   損益: (x) => x.損益,
   報酬率: (x) => x.報酬率,
   市值: (x) => x.市值,
@@ -207,7 +257,9 @@ function 持股畫() {
   const 分頁按鈕 = document.querySelector('#sections [data-section="hold"]');
   if (分頁按鈕) 分頁按鈕.textContent = 持股清單.length ? `我的持股 (${持股清單.length})` : "我的持股";
 
+  if (!(持股目前排序 in 持股排序們)) 持股目前排序 = "我的順序";
   document.getElementById("hold-sort").hidden = 持股清單.length < 2;
+  document.getElementById("hold-sort-hint").innerHTML = 持股目前排序 === "我的順序" ? "按住卡片左邊的 <b>⋮⋮</b> 拖動排順序" : "";
   document.querySelectorAll("#hold-sort button").forEach((按鈕) => {
     按鈕.classList.toggle("active", 按鈕.dataset.sort === 持股目前排序);
   });
@@ -224,8 +276,10 @@ function 持股畫() {
   }
   const 總市值 = 算好的.reduce((s, x) => s + (x.市值 || 0), 0);
   const 取值 = 持股排序們[持股目前排序];
-  // 沒有行情的排最後
-  const 順序 = [...算好的].sort((a, b) => {
+  // 「我的順序」才能拖動：清單加上 can-drag，CSS 才顯示把手
+  清單.classList.toggle("can-drag", !取值 && 持股清單.length >= 2);
+  // 沒有行情的排最後（我的順序不排）
+  const 順序 = !取值 ? 算好的 : [...算好的].sort((a, b) => {
     if (a.現價 == null) return 1;
     if (b.現價 == null) return -1;
     return 取值(b) - 取值(a);
@@ -469,7 +523,62 @@ document.getElementById("hold-list").addEventListener("click", (事件) => {
 });
 
 document.querySelectorAll("#hold-sort button").forEach((按鈕) => {
-  按鈕.onclick = () => { 持股目前排序 = 按鈕.dataset.sort; 持股畫(); };
+  按鈕.onclick = () => {
+    持股目前排序 = 按鈕.dataset.sort;
+    try { localStorage.setItem(持股排序存檔名, 持股目前排序); } catch {}
+    持股畫();
+  };
+});
+
+// 卡片上的設目標價、停損：按鈕、小表單裡點任何地方都不要打開個股總覽
+const 持股清單區 = document.getElementById("hold-list");
+持股清單區.addEventListener("click", (事件) => {
+  const 在設價 = 事件.target.closest("[data-hold-stops], .hold-stops-form");
+  if (!在設價) return;
+  事件.stopPropagation();
+  const 開 = 事件.target.closest("[data-hold-stops]");
+  if (開) {
+    持股設價中 = 開.dataset.holdStops;
+    持股畫();
+    持股清單區.querySelector('.hold-stops-form input[name="目標"]')?.focus({ preventScroll: true });
+    return;
+  }
+  const 填 = 事件.target.closest("[data-stops-fill]");
+  if (填) { 在設價.elements[填.dataset.stopsFill].value = 填.dataset.value; return; }
+  if (事件.target.closest("[data-hold-stops-cancel]")) { 持股設價中 = null; 持股畫(); }
+});
+持股清單區.addEventListener("keydown", (事件) => {
+  if (事件.key === "Escape" && 事件.target.closest(".hold-stops-form")) { 持股設價中 = null; 持股畫(); }
+});
+持股清單區.addEventListener("submit", (事件) => {
+  const 表單 = 事件.target.closest("[data-hold-stops-form]");
+  if (!表單) return;
+  事件.preventDefault();
+  const x = 持股清單.find((y) => y.代號 === 表單.dataset.holdStopsForm);
+  if (!x) return;
+  const 讀 = (名) => (表單.elements[名].value.trim() === "" ? null : Number(表單.elements[名].value));
+  const 目標 = 讀("目標"), 停損 = 讀("停損");
+  const 錯 = 目標 != null && !(目標 > 0) ? "目標價要大於 0（不設就留空）"
+    : 停損 != null && !(停損 > 0) ? "停損價要大於 0（不設就留空）"
+    : 目標 != null && 停損 != null && 停損 >= 目標 ? "停損價應該比目標價低" : "";
+  if (錯) { 表單.querySelector(".hold-stops-msg").textContent = 錯; return; }
+  if (目標 != null) x.目標 = 目標; else delete x.目標;
+  if (停損 != null) x.停損 = 停損; else delete x.停損;
+  持股儲存();
+  持股設價中 = null;
+  持股畫();   // 總覽首頁的停損／目標提醒也會跟著更新
+});
+
+// 拖動排序（工具.js）：放開時照畫面上的順序存回 持股清單
+拖動排序(document.getElementById("hold-list"), {
+  可以拖: () => 持股目前排序 === "我的順序",
+  放開: (代號們) => {
+    const 新順序 = 代號們.map((c) => 持股清單.find((x) => x.代號 === c)).filter(Boolean);
+    if (新順序.length !== 持股清單.length) return;   // 保險：對不起來就不存，避免弄丟持股
+    持股清單 = 新順序;
+    持股儲存();
+    持股畫();   // 健檢、總覽首頁也照新順序
+  },
 });
 
 // 在別的瀏覽器分頁改了持股，這裡也跟著更新

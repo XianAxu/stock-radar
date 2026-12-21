@@ -36,7 +36,8 @@ const 已實現日期字 = (日期) => 日期.replaceAll("-", "/");
 
 // ===== 2. 畫面：累計、今年、清單 =====
 const 已實現區 = document.getElementById("hold-realized");
-let 已實現展開 = false;   // 紀錄超過 10 筆時，是不是全部顯示
+// 紀錄依「月份」折疊：一個月一個 <details>，平常只打開最新的那個月；打開、收起過的記在這裡（重畫時保持）
+let 已實現打開的月 = null;   // Set("2026-12", ...)；null＝還沒動過，預設只開最新一個月
 
 function 已實現畫() {
   // 第幾＝在 已實現紀錄們 裡原本是第幾筆（排序後順序會變，刪除時要找回原本那筆）
@@ -79,9 +80,37 @@ function 已實現畫() {
       ${卡("累計已實現", `<b class="${色(累計)}">${持股號元(累計)}</b>`, `<span class="market-item">${算好的.length} 筆</span><span class="market-item">賺 ${賺}・賠 ${賠}</span>`, 累計)}
       ${卡(`${今年} 年`, `<b class="${色(加總(今年的))}">${持股號元(加總(今年的))}</b>`, `<span class="market-item">${今年的.length} 筆</span>`, 加總(今年的))}
     </div>
-    <ol class="realized-list${已實現展開 ? "" : " folded"}">${算好的.map(列).join("")}</ol>
-    ${算好的.length > 10 ? `<button class="fold-btn" type="button" data-realized-fold>${已實現展開 ? "收起 ▴" : `展開全部 ${算好的.length} 筆 ▾`}</button>` : ""}
+    ${已實現月份們(算好的, 列, 加總)}
     <p class="ov-hint">每筆損益＝賣出金額－手續費、證交稅－買進成本（股數 × 成本均價；券商的成本均價已含買進手續費）。費用預設照 6 折手續費估算，記的時候可以改成對帳單上的數字（清空就重新估算）；記錯了按 ✎ 修改。只是自己的紀錄，不是報稅依據；資料只存在這個瀏覽器。</p>`;
+}
+
+// 把紀錄分成每個月一組（算好的 已經是新到舊），每組一個可以折疊的 <details>
+//   標題列寫：月份、幾筆、那個月合計賺賠；點標題打開看每一筆
+function 已實現月份們(算好的, 列, 加總) {
+  const 月們 = new Map();
+  for (const x of 算好的) {
+    const 月 = x.日期.slice(0, 7);
+    if (!月們.has(月)) 月們.set(月, []);
+    月們.get(月).push(x);
+  }
+  已實現打開的月 ??= new Set([算好的[0].日期.slice(0, 7)]);
+  const 全開 = [...月們.keys()].every((月) => 已實現打開的月.has(月));
+  const 開關鈕 = 月們.size > 1
+    ? `<button class="ghost-btn realized-toggle-all" type="button" data-realized-all="${全開 ? "收" : "開"}">${全開 ? "全部收起 ▴" : "全部展開 ▾"}</button>` : "";
+  return `
+    <div class="realized-months-head"><span>賣出紀錄（依月份，點一下打開）</span>${開關鈕}</div>
+    ${[...月們].map(([月, 這月]) => {
+      const 合計 = 加總(這月);
+      return `
+      <details class="realized-month" data-month="${月}"${已實現打開的月.has(月) ? " open" : ""}>
+        <summary>
+          <span class="realized-month-name">${月.replace("-", "/")}</span>
+          <span class="realized-month-n">${這月.length} 筆</span>
+          <b class="${色(合計)}">${持股號元(合計)}</b>
+        </summary>
+        <ol class="realized-list">${這月.map(列).join("")}</ol>
+      </details>`;
+    }).join("")}`;
 }
 
 // ===== 3. 記一筆賣出（或修改一筆紀錄）的視窗 =====
@@ -259,11 +288,30 @@ document.getElementById("hold-list").addEventListener("click", (事件) => {
   已實現打開({ 種類: "賣", 代號: 賣.dataset.holdSell });
 });
 
+// 打開、收起某個月：記下來（之後新增、修改紀錄重畫時保持原樣），右上角「全部展開／收起」跟著換字
+//   toggle 事件不會往上傳，所以用捕獲（第三個參數 true）在外框收
+已實現區.addEventListener("toggle", (事件) => {
+  const 月 = 事件.target.dataset?.month;
+  if (!月 || !已實現打開的月) return;
+  if (事件.target.open) 已實現打開的月.add(月); else 已實現打開的月.delete(月);
+  const 鈕 = 已實現區.querySelector("[data-realized-all]");
+  if (!鈕) return;
+  const 全開 = [...已實現區.querySelectorAll("[data-month]")].every((x) => x.open);
+  鈕.dataset.realizedAll = 全開 ? "收" : "開";
+  鈕.textContent = 全開 ? "全部收起 ▴" : "全部展開 ▾";
+}, true);
+
 已實現區.addEventListener("click", (事件) => {
   if (事件.target.closest("[data-realized-add]")) { 已實現打開({ 種類: "補記" }); return; }
   const 改 = 事件.target.closest("[data-realized-edit]");
   if (改) { 已實現打開({ 種類: "修改", 第幾: Number(改.dataset.realizedEdit) }); return; }
-  if (事件.target.closest("[data-realized-fold]")) { 已實現展開 = !已實現展開; 已實現畫(); return; }
+  const 全部 = 事件.target.closest("[data-realized-all]");
+  if (全部) {
+    const 月們 = [...已實現區.querySelectorAll("[data-month]")].map((x) => x.dataset.month);
+    已實現打開的月 = new Set(全部.dataset.realizedAll === "開" ? 月們 : []);
+    已實現畫();
+    return;
+  }
   const 刪 = 事件.target.closest("[data-realized-remove]");
   if (!刪) return;
   const r = 已實現紀錄們[Number(刪.dataset.realizedRemove)];

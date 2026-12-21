@@ -67,3 +67,66 @@ const 月日 = (日期) => 日期.slice(5).replace("-", "/");
 // "2026-12-04" → "12/04（五）"
 // 用 UTC 來讀星期，不管電腦設在哪個時區，同一個日期字串算出來的星期都一樣
 const 短日期 = (日期) => `${月日(日期)}（${"日一二三四五六"[new Date(日期 + "T00:00:00Z").getUTCDay()]}）`;
+
+// ===== 拖動排序（自選股、我的持股、定期定額共用） =====
+// 用 pointer 事件，滑鼠和手機手指都能用；只有按住「把手」才會拖，其他地方照常點開總覽、捲動畫面
+// 用法：
+//   1. 每張卡片 <li> 加 data-order="這張的代號或第幾個"，卡片裡放 ${拖動把手()}
+//   2. 清單加 class "can-drag" 才會顯示把手（CSS），不能拖的時候拿掉
+//   3. 拖動排序(清單元素, { 可以拖: () => 是否, 放開: (順序們) => 存起來 })
+//      放開時給「畫面上 data-order 的新順序」，例如 ["2330", "0056"]
+// 做法：手指移到哪張卡片上，就把拖的那張插到它前面或後面（畫面直接跟著換位置），放開時才存
+function 拖動把手() {
+  return `<button type="button" class="watch-drag" data-drag aria-label="按住拖動排序" title="按住拖動排序">
+    <svg viewBox="0 0 10 16" aria-hidden="true"><circle cx="2.5" cy="3" r="1.4"/><circle cx="7.5" cy="3" r="1.4"/>
+    <circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="2.5" cy="13" r="1.4"/><circle cx="7.5" cy="13" r="1.4"/></svg>
+  </button>`;
+}
+
+function 拖動排序(清單, { 可以拖 = () => true, 放開 }) {
+  let 拖 = null;   // { 卡片, 指標, 最後X, 最後Y, 捲動計時 }
+  const 移到 = (x, y) => {
+    const 卡片 = 拖.卡片;
+    const 目標 = document.elementFromPoint(x, y)?.closest("[data-order]");
+    // 只跟同一排（同一個父元素）的卡片換位置
+    if (!目標 || 目標 === 卡片 || 目標.parentNode !== 卡片.parentNode) return;
+    const 全部 = [...卡片.parentNode.children];
+    // 目標在拖的這張後面：插到目標後面；在前面：插到目標前面（兩欄排版也適用）
+    if (全部.indexOf(目標) > 全部.indexOf(卡片)) 目標.after(卡片);
+    else 目標.before(卡片);
+  };
+  清單.addEventListener("pointerdown", (事件) => {
+    const 把手 = 事件.target.closest("[data-drag]");
+    if (!把手 || !清單.contains(把手) || !可以拖() || 事件.button > 0) return;
+    事件.preventDefault();
+    const 卡片 = 把手.closest("[data-order]");
+    把手.setPointerCapture(事件.pointerId);   // 手指移出把手也繼續收到移動事件
+    卡片.classList.add("dragging");
+    拖 = { 卡片, 指標: 事件.pointerId, 最後X: 事件.clientX, 最後Y: 事件.clientY };
+    // 拖到畫面上下邊緣時自動捲動（手指不動也會繼續捲）
+    拖.捲動計時 = setInterval(() => {
+      const 邊 = 70;
+      const 速度 = 拖.最後Y < 邊 ? -12 : 拖.最後Y > innerHeight - 邊 ? 12 : 0;
+      if (!速度) return;
+      scrollBy(0, 速度);
+      移到(拖.最後X, 拖.最後Y);
+    }, 30);
+  });
+  清單.addEventListener("pointermove", (事件) => {
+    if (!拖 || 事件.pointerId !== 拖.指標) return;
+    拖.最後X = 事件.clientX;
+    拖.最後Y = 事件.clientY;
+    移到(事件.clientX, 事件.clientY);
+  });
+  const 結束 = (事件) => {
+    if (!拖 || 事件.pointerId !== 拖.指標) return;
+    clearInterval(拖.捲動計時);
+    拖.卡片.classList.remove("dragging");
+    拖 = null;
+    放開([...清單.querySelectorAll("[data-order]")].map((卡) => 卡.dataset.order));
+  };
+  清單.addEventListener("pointerup", 結束);
+  清單.addEventListener("pointercancel", 結束);
+  // 按把手不要觸發卡片本身的點擊（打開總覽、明細）
+  清單.addEventListener("click", (事件) => { if (事件.target.closest("[data-drag]")) 事件.stopPropagation(); });
+}

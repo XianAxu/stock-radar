@@ -510,63 +510,13 @@ document.getElementById("watch-sort-hint").addEventListener("click", (事件) =>
   自選畫();
 });
 
-// ===== 3.2 拖動排序（只在「我的順序」） =====
-// 用 pointer 事件，滑鼠和手機手指都能用；只有按住「把手」才會拖，其他地方照常點開總覽、捲動畫面
-// 做法：手指移到哪張卡片上，就把拖的那張插到它前面或後面（畫面直接跟著換位置），放開時存起來
-function 自選把手() {
-  return `<button class="watch-drag" data-drag aria-label="按住拖動排序" title="按住拖動排序">
-    <svg viewBox="0 0 10 16" aria-hidden="true"><circle cx="2.5" cy="3" r="1.4"/><circle cx="7.5" cy="3" r="1.4"/>
-    <circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="2.5" cy="13" r="1.4"/><circle cx="7.5" cy="13" r="1.4"/></svg>
-  </button>`;
-}
-
-let 自選拖動 = null;   // { 卡片, 指標, 捲動計時, 最後Y }
-
-function 自選拖動到(x, y) {
-  const 卡片 = 自選拖動.卡片;
-  const 目標 = document.elementFromPoint(x, y)?.closest("#watch-list [data-order]");
-  if (!目標 || 目標 === 卡片) return;
-  const 全部 = [...卡片.parentNode.children];
-  // 目標在拖的這張後面：插到目標後面；在前面：插到目標前面（兩欄排版也適用）
-  if (全部.indexOf(目標) > 全部.indexOf(卡片)) 目標.after(卡片);
-  else 目標.before(卡片);
-}
-
-document.getElementById("watch-list").addEventListener("pointerdown", (事件) => {
-  const 把手 = 事件.target.closest("[data-drag]");
-  if (!把手 || 自選目前排序 !== "我的順序" || 事件.button > 0) return;
-  事件.preventDefault();
-  const 卡片 = 把手.closest("[data-order]");
-  把手.setPointerCapture(事件.pointerId);   // 手指移出把手也繼續收到移動事件
-  卡片.classList.add("dragging");
-  自選拖動 = { 卡片, 指標: 事件.pointerId, 最後X: 事件.clientX, 最後Y: 事件.clientY };
-  // 拖到畫面上下邊緣時自動捲動（手指不動也會繼續捲）
-  自選拖動.捲動計時 = setInterval(() => {
-    const { 最後X, 最後Y } = 自選拖動;
-    const 邊 = 70;
-    const 速度 = 最後Y < 邊 ? -12 : 最後Y > innerHeight - 邊 ? 12 : 0;
-    if (!速度) return;
-    scrollBy(0, 速度);
-    自選拖動到(最後X, 最後Y);
-  }, 30);
+// ===== 3.2 拖動排序（只在「我的順序」）：工具.js 的 拖動排序 =====
+const 自選把手 = 拖動把手;
+拖動排序(document.getElementById("watch-list"), {
+  可以拖: () => 自選目前排序 === "我的順序",
+  // 自選存畫面順序 直接讀畫面上的 data-order（還會檢查檔數對不對才存）
+  放開: () => { if (自選存畫面順序() && typeof 總覽畫 === "function") 總覽畫(); },   // 總覽首頁的自選異動也照新順序
 });
-
-document.getElementById("watch-list").addEventListener("pointermove", (事件) => {
-  if (!自選拖動 || 事件.pointerId !== 自選拖動.指標) return;
-  自選拖動.最後X = 事件.clientX;
-  自選拖動.最後Y = 事件.clientY;
-  自選拖動到(事件.clientX, 事件.clientY);
-});
-
-function 自選結束拖動(事件) {
-  if (!自選拖動 || 事件.pointerId !== 自選拖動.指標) return;
-  clearInterval(自選拖動.捲動計時);
-  自選拖動.卡片.classList.remove("dragging");
-  自選拖動 = null;
-  if (自選存畫面順序() && typeof 總覽畫 === "function") 總覽畫();   // 總覽首頁的自選異動也照新順序
-}
-document.getElementById("watch-list").addEventListener("pointerup", 自選結束拖動);
-document.getElementById("watch-list").addEventListener("pointercancel", 自選結束拖動);
 
 // ===== 3.7 分組切換列：自選1｜自選2｜＋，右邊是目前這組的「改名」「刪除」 =====
 function 自選畫分組() {

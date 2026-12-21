@@ -1547,6 +1547,25 @@ b.accent { color: var(--accent); }
 .hold-stops { margin-top: 8px; font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums; }
 .hold-stops small { color: var(--muted); margin-left: 2px; }
 .hold-stops .tag { font-size: 12px; padding: 1px 8px; }
+/* 卡片上直接設目標價、停損（持股.js 的 持股設價區）：沒設過是一顆淡淡的按鈕，設過是那一行後面的「✎ 改」 */
+.hold-stops-add, .hold-stops-edit {
+  background: none; border: 1px dashed var(--line); border-radius: 8px; color: var(--muted);
+  font-family: inherit; font-size: 13px; cursor: pointer;
+}
+.hold-stops-add { margin-top: 8px; padding: 4px 10px; }
+.hold-stops-edit { margin-left: 8px; padding: 1px 8px; font-size: 12px; }
+.hold-stops-add:hover, .hold-stops-edit:hover { color: var(--accent); border-color: var(--accent); }
+.hold-stops-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; padding: 12px; border: 1px solid var(--accent); border-radius: 10px; cursor: default; }
+.hold-stops-form label { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.hold-stops-form label > span { color: var(--muted); font-size: 12px; }
+.hold-stops-form input {
+  background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+  padding: 8px 10px; font-family: inherit; font-size: 15px; width: 100%; box-sizing: border-box;
+}
+.hold-stops-form input:focus { outline: none; border-color: var(--accent); }
+.hold-stops-refs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.hold-stops-form .hold-levels-note, .hold-stops-form .hold-stops-msg, .hold-stops-form .hold-buttons { grid-column: 1 / -1; margin: 0; }
+.hold-stops-msg:empty { display: none; }
 /* 表單下面的參考價位：一顆顆小按鈕，點了填進停損欄 */
 .hold-levels { grid-column: 1 / -1; margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
 .hold-levels[hidden] { display: none; }
@@ -1628,8 +1647,22 @@ b.accent { color: var(--accent); }
 .realized-add { border-radius: 8px; margin-left: auto; }
 .hold-realized .market-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* 只有 2 張卡片（累計、今年），電腦、手機都兩張一排 */
 .realized-empty { color: var(--muted); font-size: 14px; margin: 4px 0 0; line-height: 1.6; }
-.realized-list { list-style: none; margin: 12px 0 0; padding: 0; }
-.realized-list.folded > li:nth-child(n+11) { display: none; }   /* 先顯示最近 10 筆 */
+.realized-list { list-style: none; margin: 0; padding: 0; }
+/* 賣出紀錄依月份折疊（已實現.js 的 已實現月份們）：標題列＝月份、筆數、合計，點了打開 */
+.realized-months-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 0 6px; color: var(--muted); font-size: 13px; }
+.realized-toggle-all { border-radius: 8px; padding: 4px 10px; font-size: 13px; }
+.realized-month { border-top: 1px solid var(--line); }
+.realized-month summary {
+  display: flex; align-items: center; gap: 10px; padding: 10px 2px; cursor: pointer; list-style: none;
+}
+.realized-month summary::-webkit-details-marker { display: none; }   /* Safari 的預設三角形 */
+.realized-month summary::before { content: "▸"; color: var(--muted); font-size: 12px; transition: transform 0.15s; }
+.realized-month[open] summary::before { transform: rotate(90deg); }
+.realized-month summary:hover .realized-month-name { color: var(--accent); }
+.realized-month-name { font-weight: 600; }
+.realized-month-n { color: var(--muted); font-size: 13px; flex: 1; }
+.realized-month summary b { font-variant-numeric: tabular-nums; }
+.realized-month .realized-list { margin: 0 0 4px 18px; }
 .realized-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
 .realized-main { flex: 1; min-width: 0; }
 .realized-main .name { font-weight: 600; }
