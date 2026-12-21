@@ -1618,6 +1618,29 @@ b.accent { color: var(--accent); }
 .hold-pl b { display: block; font-size: 18px; line-height: 1.2; }
 .hold-pl span { font-size: 13px; }
 .hold-tools { display: flex; flex-direction: column; gap: 2px; }
+.hold-tools .hold-sell { font-size: 13px; }   /* 「賣」用字不用圖示，大小跟 ✎ ✕ 差不多 */
+
+/* 已實現損益（已實現.js）：累計卡片＋每筆賣出一列（左邊名稱、日期，右邊損益） */
+.hold-realized .board-head { align-items: center; }
+.realized-add { border-radius: 8px; margin-left: auto; }
+.hold-realized .market-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }   /* 只有 3 張卡片 */
+@media (max-width: 600px) {
+  .hold-realized .market-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hold-realized .market-card:last-child { grid-column: 1 / -1; }   /* 手機兩張一排，第 3 張自己一整排 */
+}
+.realized-empty { color: var(--muted); font-size: 14px; margin: 4px 0 0; line-height: 1.6; }
+.realized-list { list-style: none; margin: 12px 0 0; padding: 0; }
+.realized-list.folded > li:nth-child(n+11) { display: none; }   /* 先顯示最近 10 筆 */
+.realized-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.realized-main { flex: 1; min-width: 0; }
+.realized-main .name { font-weight: 600; }
+.realized-main .name.clickable:hover { color: var(--accent); }
+.realized-main .detail { color: var(--muted); font-size: 12px; margin-top: 2px; line-height: 1.5; }
+.realized-row .hold-pl { text-align: right; white-space: nowrap; }
+.hold-form.realized-form { grid-template-columns: 1fr 1fr; margin: 14px 0 0; }
+.realized-form .realized-preview, .realized-form .realized-msg, .realized-form .hold-buttons, .realized-form .ov-hint { grid-column: 1 / -1; }
+.realized-preview { margin: 0; font-size: 14px; color: var(--muted); }
+.realized-preview:empty, .realized-msg:empty { display: none; }
 /* 卡片下排：成本｜現價｜市值｜今日 四格 */
 .hold-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; font-variant-numeric: tabular-nums; }
 .hold-grid small { display: block; color: var(--muted); font-size: 12px; }

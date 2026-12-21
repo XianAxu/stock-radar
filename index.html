@@ -338,6 +338,8 @@
         </div>
       </div>
       <ol class="watch-list" id="hold-list"></ol>
+      <!-- 已實現損益：賣出紀錄、累計賺賠（已實現.js） -->
+      <section class="board market hold-realized" id="hold-realized"></section>
       <!-- 持股健檢：每檔持股的營收、趨勢、基本面、籌碼整理（健檢.js） -->
       <section class="board hold-compare" id="hold-checkup" hidden></section>
       <!-- 策略對照：勾選照某個策略買的持股，依規則整理續抱／賣出／買進（對照.js） -->
@@ -389,6 +391,11 @@
     <!-- 策略的詳細視窗（策略.js） -->
     <dialog class="sector-dialog" id="strategy-dialog">
       <div id="strategy-detail"></div>
+    </dialog>
+
+    <!-- 記一筆賣出（已實現.js） -->
+    <dialog class="sector-dialog" id="realized-dialog">
+      <div id="realized-detail"></div>
     </dialog>
 
     <!-- 定期定額的走勢圖、扣款明細（定期定額.js） -->
@@ -479,6 +486,7 @@
   <script src="filter.js"></script>
   <script src="watchlist.js"></script>
   <script src="持股.js"></script>
+  <script src="已實現.js"></script>
   <script src="定期定額.js"></script>
   <script src="健檢.js"></script>
   <script src="對照.js"></script>

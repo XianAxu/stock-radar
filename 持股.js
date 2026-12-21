@@ -153,6 +153,7 @@ function 持股卡片(x, 總市值) {
   const 名稱 = 證券名稱(x.代號) || x.代號;
   const 按鈕們 = `
     <div class="hold-tools">
+      <button class="watch-remove hold-sell" data-hold-sell="${x.代號}" aria-label="記錄賣出" title="記錄賣出（已實現損益）">賣</button>
       <button class="watch-remove" data-hold-edit="${x.代號}" aria-label="修改" title="修改">✎</button>
       <button class="watch-remove" data-hold-remove="${x.代號}" aria-label="刪除" title="刪除">✕</button>
     </div>`;
@@ -200,6 +201,7 @@ function 持股畫() {
   if (typeof 健檢畫 === "function") 健檢畫();   // 持股健檢（健檢.js）
   if (typeof 對照畫 === "function") 對照畫();   // 策略對照（對照.js）跟著持股一起更新
   if (typeof 總覽畫 === "function") 總覽畫();   // 總覽首頁的持股摘要、停損提醒
+  if (typeof 已實現畫 === "function") 已實現畫();   // 已實現損益（已實現.js）的「加上目前持股」跟著更新
 
   // 大分頁按鈕上顯示檔數
   const 分頁按鈕 = document.querySelector('#sections [data-section="hold"]');
