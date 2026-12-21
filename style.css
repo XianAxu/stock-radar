@@ -1977,6 +1977,12 @@ html { scrollbar-color: var(--line) transparent; }
 .dca-edit-title, .dca-edit-form .dca-edit-wide, .dca-edit-form .hold-buttons { grid-column: 1 / -1; }
 .dca-edit-title { display: flex; align-items: baseline; gap: 8px; }
 .dca-edit-msg:empty { display: none; }
+/* 全部一起改：平常只是一顆按鈕，點了變成表單（電腦上 4 欄一排、手機 2 欄；下拉選單借 .dca-edit-form select 的樣式） */
+.dca-batch { margin-bottom: 12px; }
+.dca-batch[hidden] { display: none; }
+.dca-batch-btn { border-radius: 8px; }
+.hold-form.dca-batch-form { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 600px) { .hold-form.dca-batch-form { grid-template-columns: 1fr 1fr; } }
 .dca-card .name.clickable { cursor: pointer; }
 .dca-card .name.clickable:hover { color: var(--accent); }
 .dca-empty { color: var(--muted); font-size: 14px; padding: 12px 0; }

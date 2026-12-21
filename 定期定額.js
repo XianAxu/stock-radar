@@ -400,6 +400,7 @@ let 定額結果們 = [];   // 最後一次算好的結果（跳出視窗用，�
 let 定額畫第幾次 = 0;   // 連續按很快時，只畫最後一次的結果
 async function 定額畫() {
   const 這次 = ++定額畫第幾次;
+  定額畫全部改();   // 計畫數量變了（新增、刪除）：「全部一起改」按鈕跟著出現或消失
   if (!定額計畫們.length) {
     定額總計區.hidden = true;
     定額清單區.innerHTML = `<li class="dca-empty">還沒有計畫。在上面填代號、每月金額、扣款日和開始月份，就會算出這段期間買了多少股、賺賠多少。</li>`;
@@ -491,6 +492,7 @@ function 定額檢查({ 代號, 金額, 日, 開始 }) {
 function 定額開始編輯(第幾) {
   if (!定額計畫們[第幾]) return;
   定額編輯中 = 第幾;   // 一次只改一張：點另一張的 ✎，原本那張就取消
+  if (定額全部改中) { 定額全部改中 = false; 定額畫全部改(); }   // 同時只開一個修改表單
   定額畫卡片們();
   const 框 = 定額清單區.querySelector('[data-dca-form] input[name="金額"]');
   if (框) { 框.focus({ preventScroll: true }); 框.select(); }
@@ -500,6 +502,87 @@ function 定額結束編輯() {
   定額編輯中 = null;
   定額畫卡片們();
 }
+
+// ===== 5. 全部一起改：金額、扣款日、開始月份、配息，一次套用到所有計畫 =====
+//   每一欄「留空／不改」就保留各計畫原本的設定；全部計畫原本一樣的欄位，先把那個值填好
+//   代號不能一起改（每個計畫買的股票本來就不同）
+const 定額全部改區 = document.getElementById("dca-batch");
+let 定額全部改中 = false;
+
+function 定額畫全部改() {
+  const 計畫們 = 定額計畫們;
+  定額全部改區.hidden = 計畫們.length < 2;   // 只有 1 個計畫，用卡片上的 ✎ 就好
+  if (計畫們.length < 2) { 定額全部改中 = false; return; }
+  if (!定額全部改中) {
+    定額全部改區.innerHTML = `<button class="ghost-btn dca-batch-btn" type="button" data-dca-batch-open>✎ 全部一起改（${計畫們.length} 個計畫）</button>`;
+    return;
+  }
+  // 大家都一樣就回傳那個值，不一樣回傳 null（欄位留空、寫「各自不同」）
+  const 一樣 = (欄) => (計畫們.every((x) => x[欄] === 計畫們[0][欄]) ? 計畫們[0][欄] : null);
+  const 金額 = 一樣("金額"), 日 = 一樣("日"), 開始 = 一樣("開始"), 再投入 = 一樣("再投入");
+  const 提示 = (值) => (值 == null ? ' placeholder="各自不同"' : "");
+  定額全部改區.innerHTML = `
+    <form class="board hold-form dca-edit-form dca-batch-form" data-dca-batch-form autocomplete="off">
+      <div class="dca-edit-title"><b>全部一起改</b><span class="code">${計畫們.length} 個計畫・留空的欄位不改</span></div>
+      <label><span>每月金額（元）</span><input name="金額" type="number" inputmode="numeric" min="100" step="100" value="${金額 ?? ""}"${提示(金額)}></label>
+      <label><span>每月幾號扣款</span><input name="日" type="number" inputmode="numeric" min="1" max="31" step="1" value="${日 ?? ""}"${提示(日)}></label>
+      <label><span>從哪個月開始</span><input name="開始" type="month" min="${定額開始框.min}" max="${定額開始框.max}" value="${開始 != null && 開始 >= 定額開始框.min ? 開始 : ""}"></label>
+      <label><span>配息</span><select name="再投入">
+        <option value="">${再投入 == null ? "各自不同（不改）" : "不改"}</option>
+        <option value="0">全部領現金</option><option value="1">全部再投入</option>
+      </select></label>
+      <p class="hold-hint bad dca-edit-msg"></p>
+      <div class="hold-buttons">
+        <button class="hold-submit" type="submit">全部套用</button>
+        <button class="ghost-btn" type="button" data-dca-batch-cancel>取消</button>
+      </div>
+    </form>`;
+}
+
+定額全部改區.addEventListener("click", (事件) => {
+  if (事件.target.closest("[data-dca-batch-open]")) {
+    定額全部改中 = true;
+    if (定額編輯中 != null) 定額結束編輯();   // 卡片上正在改的先取消，同時只開一個修改表單
+    定額畫全部改();
+    定額全部改區.querySelector('input[name="金額"]')?.focus({ preventScroll: true });
+  } else if (事件.target.closest("[data-dca-batch-cancel]")) {
+    定額全部改中 = false;
+    定額畫全部改();
+  }
+});
+定額全部改區.addEventListener("keydown", (事件) => {
+  if (事件.key === "Escape") { 定額全部改中 = false; 定額畫全部改(); }
+});
+
+定額全部改區.addEventListener("submit", (事件) => {
+  事件.preventDefault();
+  const 表單 = 事件.target;
+  const 值 = (名) => 表單.elements[名].value.trim();
+  // 只放有填的欄位：{...舊計畫, ...要改} 就只換掉這幾欄
+  const 要改 = {};
+  if (值("金額")) 要改.金額 = Math.round(Number(值("金額")));
+  if (值("日")) 要改.日 = Math.round(Number(值("日")));
+  if (值("開始")) 要改.開始 = 值("開始");
+  if (值("再投入")) 要改.再投入 = 值("再投入") === "1";
+  const 訊息 = 表單.querySelector(".dca-edit-msg");
+  if (!Object.keys(要改).length) { 訊息.textContent = "每一欄都是空的，沒有要改的地方"; return; }
+  // 開始月份太舊（超過一年）的跟卡片修改一樣，改成最早能選的月份，不然檢查會擋下來
+  const 新計畫們 = 定額計畫們.map((計畫) => {
+    const 新 = { ...計畫, ...要改 };
+    if (新.開始 < 定額開始框.min) 新.開始 = 定額開始框.min;
+    return 新;
+  });
+  // 先全部檢查過才存：不會改到一半，前面的改了、後面的沒改
+  for (const 計畫 of 新計畫們) {
+    const 錯 = 定額檢查(計畫);
+    if (錯) { 訊息.textContent = `${證券名稱(計畫.代號) || 計畫.代號}：${錯}`; return; }
+  }
+  定額計畫們 = 新計畫們;
+  定額儲存();
+  定額全部改中 = false;
+  定額編輯中 = null;
+  定額畫();
+});
 
 定額清單區.addEventListener("click", (事件) => {
   const 改 = 事件.target.closest("[data-dca-edit]");
