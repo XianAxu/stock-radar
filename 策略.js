@@ -7,6 +7,8 @@
 const 策略先顯示 = 3;   // 卡片上先列幾檔，其他點開看（少一點比較不擠）
 
 const 策略名 = (代號) => 個股名稱[代號] || 代號;
+// 代號旁邊的族群小標（stock.js 的 個股族群，產業別）；中性色，不跟漲跌搶顏色
+const 策略族群 = (代號) => (個股族群[代號] ? `<span class="strategy-sector">${個股族群[代號].名稱}</span>` : "");
 
 // 指標的數字怎麼顯示：殖利率不加正負號，其他都是 % 帶正負號
 function 策略指標(名稱, 值) {
@@ -130,7 +132,7 @@ function 策略一列(策略, [代號, a, b], 名次) {
     <li class="row clickable" data-code="${代號}">
       <span class="rank">${名次}</span>
       <div>
-        <span class="name">${策略名(代號)}</span><span class="code">${代號}</span>${新}
+        <span class="name">${策略名(代號)}</span><span class="code">${代號}</span>${策略族群(代號)}${新}
         <div class="detail">${副}</div>
       </div>
       <span class="amount">${策略指標(策略.指標[0], a)}</span>
@@ -189,7 +191,7 @@ function 策略持股試算(策略) {
   const 一列 = (x, i) => `
     <li class="row clickable" data-code="${x.代號}">
       <span class="rank">${i + 1}</span>
-      <div><span class="name">${策略名(x.代號)}</span><span class="code">${x.代號}</span>
+      <div><span class="name">${策略名(x.代號)}</span><span class="code">${x.代號}</span>${策略族群(x.代號)}
         <div class="detail">${x.股數 ? `${股數字(x.股數)}・買 ${x.價0} → 現在 ${x.價 ?? "—"}` : x.價0 ? "錢不夠買 1 股" : "沒有換股日的收盤價"}</div></div>
       <span class="amount">${x.賺 == null ? "—" : `<b class="${色(x.賺)}">${x.賺 >= 0 ? "+" : ""}${逗(Math.round(x.賺))} 元</b><small class="${色(x.賺)}">${號((x.賺 / x.花費) * 100, 1)}%</small>`}</span>
     </li>`;
@@ -198,7 +200,7 @@ function 策略持股試算(策略) {
       <div><span>每檔分到</span><b>約 ${策略錢(每檔)}</b></div>
       <div><span>買進花費（${有算.length} 檔）</span><b>${策略錢(花費)}</b></div>
       <div><span>現在全賣實拿</span><b>${策略錢(實拿)}</b></div>
-      <div><span>賺賠</span><b class="${色(賺)}">${賺 >= 0 ? "+" : ""}${逗(Math.round(賺))} 元</b></div>
+      <div><span>賺賠</span><b class="${色(賺)}">${賺 >= 0 ? "+" : ""}${逗(Math.round(賺))} 元</b>${花費 ? `<small class="${色(賺)}">${號((賺 / 花費) * 100, 2)}%</small>` : ""}</div>
     </div>
     ${只買 ? `<p class="ov-hint">只買名單前 ${只買} 檔：檔數少，單一檔的漲跌影響比較大，起伏會比回測（20 檔）大。</p>` : ""}
     <ol class="strategy-list strategy-calc-list">${結果們.map(一列).join("")}</ol>
@@ -225,7 +227,7 @@ function 策略試算(策略) {
   const 一列 = (x, i) => `
     <li class="row clickable" data-code="${x.代號}">
       <span class="rank">${i + 1}</span>
-      <div><span class="name">${策略名(x.代號)}</span><span class="code">${x.代號}</span>
+      <div><span class="name">${策略名(x.代號)}</span><span class="code">${x.代號}</span>${策略族群(x.代號)}
         <div class="detail">${x.價 ? `收盤 ${x.價}` : "沒有今天的收盤價"}</div></div>
       <span class="amount">${x.股數 ? `${股數字(x.股數)}<small>${策略錢(x.花費)}</small>` : `<small>${x.價 ? "錢不夠買 1 股" : "—"}</small>`}</span>
     </li>`;
