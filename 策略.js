@@ -118,10 +118,19 @@ function 策略月卡片(策略, 第幾個, 報酬, 大盤, 天數, 方向) {
         ${前面.map((代號) => { const 漲 = 策略換股以來(策略, 代號); return `<li><span>${策略名(代號)}</span><span class="code">${代號}</span><b class="${色(漲)}">${漲 == null ? "—" : `${號(漲, 1)}%`}</b></li>`; }).join("")}
         ${上.名單.length ? "" : `<li class="detail">換股那天沒有符合條件的股票</li>`}
       </ol>
+      ${策略月卡片你的(策略)}
       <div class="tile-foot">${變化句}</div>
       <div class="tile-foot">下次換股：${策略.下次換股}${策略.部位 < 1 ? "・目前只放一半資金" : ""}</div>
       <div class="tile-more">看持股、照本金試算 ›</div>
     </article>`;
+}
+
+// 卡片上「照你選的檔數」換股以來的報酬（跟視窗裡的照本金試算同一個算法；大字的模擬報酬是 20 檔、從上線那天算）
+function 策略月卡片你的(策略) {
+  if (!策略.上次換股.名單.length || 策略.今天換股) return "";
+  const { 只買, 有算, 花費, 賺 } = 策略持股算(策略);
+  if (!花費) return "";
+  return `<div class="tile-foot">照你的設定（${只買 ? `前 ${只買} 檔` : `全部 ${有算.length} 檔`}）換股以來 <b class="${色(賺)}">${號((賺 / 花費) * 100, 2)}%</b></div>`;
 }
 
 // 名單的一列
@@ -170,9 +179,8 @@ function 策略可選檔數(策略) {
 
 // 每月換股的策略、今天不是換股日：如果上次換股日收盤照名單前 N 檔買，現在每檔賺賠多少元
 // 股數用換股日收盤價、交易買幾股 算；現在全賣實拿＝股數 × 今天收盤 − 賣出手續費、證交稅（交易賣出費用）
-function 策略持股試算(策略) {
+function 策略持股算(策略) {
   const 上 = 策略.上次換股;
-  if (!上.名單.length) return `<p class="detail">換股那天名單是空的，目前空手。</p>`;
   const 只買 = 策略檔數 && 策略檔數 < 上.名單.length ? 策略檔數 : 0;
   const 名單 = 只買 ? 上.名單.slice(0, 只買) : 上.名單;
   const 投入 = 策略本金 * (策略.部位 ?? 1);
@@ -187,7 +195,13 @@ function 策略持股試算(策略) {
   const 有算 = 結果們.filter((x) => x.股數 && x.賺 != null);
   const 花費 = 有算.reduce((s, x) => s + x.花費, 0);
   const 實拿 = 有算.reduce((s, x) => s + x.實拿, 0);
-  const 賺 = 實拿 - 花費;
+  return { 只買, 每檔, 結果們, 有算, 花費, 實拿, 賺: 實拿 - 花費 };
+}
+
+function 策略持股試算(策略) {
+  const 上 = 策略.上次換股;
+  if (!上.名單.length) return `<p class="detail">換股那天名單是空的，目前空手。</p>`;
+  const { 只買, 每檔, 結果們, 有算, 花費, 實拿, 賺 } = 策略持股算(策略);
   const 一列 = (x, i) => `
     <li class="row clickable" data-code="${x.代號}">
       <span class="rank">${i + 1}</span>
@@ -198,7 +212,7 @@ function 策略持股試算(策略) {
   return `
     <div class="strategy-calc-sum">
       <div><span>每檔分到</span><b>約 ${策略錢(每檔)}</b></div>
-      <div><span>買進花費（${有算.length} 檔）</span><b>${策略錢(花費)}</b></div>
+      <div><span>買進花費</span><b>${策略錢(花費)}</b><small class="strategy-calc-note">共 ${有算.length} 檔</small></div>
       <div><span>現在全賣實拿</span><b>${策略錢(實拿)}</b></div>
       <div><span>賺賠</span><b class="${色(賺)}">${賺 >= 0 ? "+" : ""}${逗(Math.round(賺))} 元</b>${花費 ? `<small class="${色(賺)}">${號((賺 / 花費) * 100, 2)}%</small>` : ""}</div>
     </div>
@@ -234,7 +248,7 @@ function 策略試算(策略) {
   return `
     <div class="strategy-calc-sum">
       <div><span>每檔分到</span><b>約 ${策略錢(每檔)}</b></div>
-      <div><span>實際花費（${有買.length} 檔）</span><b>${策略錢(總花費)}</b></div>
+      <div><span>實際花費</span><b>${策略錢(總花費)}</b><small class="strategy-calc-note">共 ${有買.length} 檔</small></div>
       <div><span>手續費合計</span><b class="${吃虧 ? "ov-warn" : ""}">${策略錢(總手續費)}</b></div>
       <div><span>剩下現金</span><b>${策略錢(策略本金 - 總花費)}</b></div>
     </div>
@@ -278,6 +292,7 @@ function 策略重畫試算(策略) {
   const 框 = 視窗.querySelector(".strategy-capital-input input");
   if (框 && Number(框.value) !== 策略本金) 框.value = 策略本金;
   視窗.querySelector("#strategy-calc").innerHTML = 策略試算(策略);
+  策略畫();   // 卡片上「照你的設定」的報酬跟著換
   視窗.querySelector("#strategy-money").innerHTML = 策略模擬換算(策略);
 }
 
