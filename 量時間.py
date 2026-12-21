@@ -14,7 +14,7 @@ import time
 import urllib.parse
 import urllib.request
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from 證交所 import 台灣時區
 
@@ -154,8 +154,15 @@ print(f"{今天} 開始量，每 {間隔分鐘} 分鐘問一次，到 {結束時
 # （例如電腦睡著或沒網路，排程晚上才補跑；2026-12-17 就是 18:03 才開始）。
 # 問不到（沒網路、連線失敗）的那幾輪不算第一輪，要等真的問到過才算
 第一輪 = True
+# 斷網或電腦睡著一段時間後，資料可能是那段時間就出來了，記「網路回來的時間」會太晚、不準。
+# 所以離上一次真的問到超過「間隔＋5 分鐘」，這一輪查到的也不記時間（2026-12-21 19:36～22:26 斷網）
+上次問到 = None
 while True:
-    時間 = f"{現在():%H:%M}"
+    這輪開始 = 現在()
+    時間 = f"{這輪開始:%H:%M}"
+    中斷過 = 上次問到 is not None and 這輪開始 - 上次問到 > timedelta(minutes=間隔分鐘 + 5)
+    if 中斷過:
+        print(f"  {時間} 上次問到是 {上次問到:%H:%M}（中間斷網或睡著），這輪查到的不記時間")
     問到 = False
     for 名稱, 檢查 in 來源們.items():
         if 名稱 in 已有:
@@ -170,12 +177,15 @@ while True:
             已有.add(名稱)
             if 第一輪:
                 print(f"  {時間} {名稱} 開始前就有了（不記時間）")
+            elif 中斷過:
+                print(f"  {時間} {名稱} 有了，但中間斷過，不知道真正幾點出來（不記時間）")
             else:
                 記(名稱, 時間)
                 print(f"  {時間} {名稱} 有了")
         time.sleep(3)   # 每個請求間隔 3 秒，避免被交易所擋
     if 問到:
         第一輪 = False
+        上次問到 = 這輪開始
     還沒 = [n for n in 來源們 if n not in 已有]
     if not 還沒:
         print("全部都查到了")
