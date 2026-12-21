@@ -1,4 +1,4 @@
-// 策略分頁：回測比較有效的 6 個策略，今天的名單、跟昨天比新進／移出、從上線那天開始的模擬績效
+// 策略分頁：回測比較有效的 6 個策略，模擬持股、照本金試算、今天的名單（每月換股的策略平常日子只是預覽）、從上線那天開始的模擬績效
 // 資料由 策略.py 算好存在 data-strategy.js（策略資料）
 // 用到 工具.js 的：號、色、短日期；stock.js 的：個股名稱（所以排在 stock.js 後面）
 // 點股票＝打開個股總覽（任何有 data-code 的元素，stock.js 統一處理）
@@ -48,9 +48,25 @@ function 策略小圖(模擬) {
 }
 
 // 卡片：名稱、模擬報酬、回測數字、前幾檔、新進／移出
+// 每月換股的策略（有 上次換股）：今天的名單跟上次換股日的名單差幾檔＝下次換股大概要換幾檔
+function 策略名單變化(策略) {
+  const 上 = 策略.上次換股;
+  if (!上) return null;
+  const 今天 = 策略.名單.map((x) => x[0]);
+  return { 新: 今天.filter((c) => !上.名單.includes(c)), 走: 上.名單.filter((c) => !今天.includes(c)) };
+}
+
+// 上次換股日買進到今天的漲跌 %（用收盤價、沒算股利）
+function 策略換股以來(策略, 代號) {
+  const 價0 = 策略.上次換股?.收盤[代號];
+  const 價 = 證券行情(代號)?.收盤;
+  return 價0 && 價 ? (價 / 價0 - 1) * 100 : null;
+}
+
 function 策略卡片(策略, 第幾個) {
   const [報酬, 大盤, 天數] = 策略績效(策略.模擬);
   const 方向 = 報酬 > 0 ? "up" : 報酬 < 0 ? "down" : "";
+  if (策略.上次換股) return 策略月卡片(策略, 第幾個, 報酬, 大盤, 天數, 方向);
   const 前面 = 策略.名單.slice(0, 策略先顯示);
   const 異動 = [];
   if (策略.新進.length) 異動.push(`新進 <b class="up">${策略.新進.length}</b>：${策略.新進.slice(0, 3).map(策略名).join("、")}${策略.新進.length > 3 ? "…" : ""}`);
@@ -72,6 +88,37 @@ function 策略卡片(策略, 第幾個) {
       <div class="tile-foot">${異動.length ? 異動.join("　") : 策略.可比較 ? "名單跟上一個交易日一樣" : "第一天，明天開始會顯示新進／移出"}</div>
       <div class="tile-foot">${策略.今天換股 ? `<span class="tag accent">今天換股</span> ` : ""}下次換股：${策略.下次換股}${策略.部位 < 1 ? "・目前只放一半資金" : ""}</div>
       <div class="tile-more">看全部 ${策略.名單.length} 檔、模擬持股 ›</div>
+    </article>`;
+}
+
+// 每月換股的卡片：先列「持股」（上次換股日的名單）前幾檔和買進以來的漲跌，再寫名單已經變了幾檔
+function 策略月卡片(策略, 第幾個, 報酬, 大盤, 天數, 方向) {
+  const 上 = 策略.上次換股;
+  const 變 = 策略名單變化(策略);
+  const 前面 = 上.名單.slice(0, 策略先顯示);
+  const 變化句 = 策略.今天換股
+    ? `<span class="tag accent">今天換股</span> 照今天的名單買賣`
+    : 變.新.length
+      ? `今天的名單（預覽）跟持股不同 <b>${變.新.length}</b> 檔，下次換股才會換`
+      : "今天的名單（預覽）跟持股一樣";
+  return `
+    <article class="tile strategy-tile clickable ${方向 ? `strategy-${方向}` : ""}" data-strategy="${第幾個}">
+      <div class="tile-head">
+        <div>
+          <div class="tile-name">${策略.名稱}</div>
+          <div class="tile-sub">每月${策略.換股 === "11號" ? " 11 號" : "初"}換股・${上.名單.length} 檔</div>
+        </div>
+        <div class="tile-main ${方向}">${號(報酬, 2)}%<small>模擬 ${天數} 天${大盤 != null ? `・大盤 ${號(大盤, 2)}%` : ""}</small></div>
+      </div>
+      <div class="tile-foot">回測年化 <b class="up">${號(策略.回測[0], 1)}%</b>・最大回落 <b class="down">${策略.回測[1].toFixed(1)}%</b></div>
+      <div class="tile-foot">持股（${短日期(上.日期)} 換股）前 ${前面.length} 檔・買進以來</div>
+      <ol class="strategy-top">
+        ${前面.map((代號) => { const 漲 = 策略換股以來(策略, 代號); return `<li><span>${策略名(代號)}</span><span class="code">${代號}</span><b class="${色(漲)}">${漲 == null ? "—" : `${號(漲, 1)}%`}</b></li>`; }).join("")}
+        ${上.名單.length ? "" : `<li class="detail">換股那天沒有符合條件的股票</li>`}
+      </ol>
+      <div class="tile-foot">${變化句}</div>
+      <div class="tile-foot">下次換股：${策略.下次換股}${策略.部位 < 1 ? "・目前只放一半資金" : ""}</div>
+      <div class="tile-more">看持股、照本金試算 ›</div>
     </article>`;
 }
 
@@ -119,7 +166,47 @@ function 策略可選檔數(策略) {
   return 策略檔數選項.filter((n) => n === 0 || n < 上限);
 }
 
+// 每月換股的策略、今天不是換股日：如果上次換股日收盤照名單前 N 檔買，現在每檔賺賠多少元
+// 股數用換股日收盤價、交易買幾股 算；現在全賣實拿＝股數 × 今天收盤 − 賣出手續費、證交稅（交易賣出費用）
+function 策略持股試算(策略) {
+  const 上 = 策略.上次換股;
+  if (!上.名單.length) return `<p class="detail">換股那天名單是空的，目前空手。</p>`;
+  const 只買 = 策略檔數 && 策略檔數 < 上.名單.length ? 策略檔數 : 0;
+  const 名單 = 只買 ? 上.名單.slice(0, 只買) : 上.名單;
+  const 投入 = 策略本金 * (策略.部位 ?? 1);
+  const 每檔 = 投入 / 名單.length;
+  const 結果們 = 名單.map((代號) => {
+    const 價0 = 上.收盤[代號], 價 = 證券行情(代號)?.收盤;
+    if (!價0) return { 代號, 股數: 0, 花費: 0 };
+    const 買 = 交易買幾股(每檔, 價0);
+    const 實拿 = 價 && 買.股數 ? 買.股數 * 價 - 交易賣出費用(代號, 買.股數, 價) : null;
+    return { 代號, 價0, 價, ...買, 實拿, 賺: 實拿 == null ? null : 實拿 - 買.花費 };
+  });
+  const 有算 = 結果們.filter((x) => x.股數 && x.賺 != null);
+  const 花費 = 有算.reduce((s, x) => s + x.花費, 0);
+  const 實拿 = 有算.reduce((s, x) => s + x.實拿, 0);
+  const 賺 = 實拿 - 花費;
+  const 一列 = (x, i) => `
+    <li class="row clickable" data-code="${x.代號}">
+      <span class="rank">${i + 1}</span>
+      <div><span class="name">${策略名(x.代號)}</span><span class="code">${x.代號}</span>
+        <div class="detail">${x.股數 ? `${股數字(x.股數)}・買 ${x.價0} → 現在 ${x.價 ?? "—"}` : x.價0 ? "錢不夠買 1 股" : "沒有換股日的收盤價"}</div></div>
+      <span class="amount">${x.賺 == null ? "—" : `<b class="${色(x.賺)}">${x.賺 >= 0 ? "+" : ""}${逗(Math.round(x.賺))} 元</b><small class="${色(x.賺)}">${號((x.賺 / x.花費) * 100, 1)}%</small>`}</span>
+    </li>`;
+  return `
+    <div class="strategy-calc-sum">
+      <div><span>每檔分到</span><b>約 ${策略錢(每檔)}</b></div>
+      <div><span>買進花費（${有算.length} 檔）</span><b>${策略錢(花費)}</b></div>
+      <div><span>現在全賣實拿</span><b>${策略錢(實拿)}</b></div>
+      <div><span>賺賠</span><b class="${色(賺)}">${賺 >= 0 ? "+" : ""}${逗(Math.round(賺))} 元</b></div>
+    </div>
+    ${只買 ? `<p class="ov-hint">只買名單前 ${只買} 檔：檔數少，單一檔的漲跌影響比較大，起伏會比回測（20 檔）大。</p>` : ""}
+    <ol class="strategy-list strategy-calc-list">${結果們.map(一列).join("")}</ol>
+    <p class="ov-hint">假設 ${短日期(上.日期)} 收盤照名單買（實際要隔天開盤才買得到），到今天收盤全部賣掉：已扣買進手續費、賣出手續費和證交稅，沒算股利。</p>`;
+}
+
 function 策略試算(策略) {
+  if (策略.上次換股 && !策略.今天換股) return 策略持股試算(策略);
   const 每天換 = 策略.換股 === "每天";
   const 全部 = (每天換 ? 策略.名單.slice(0, 10) : 策略.名單).map((x) => x[0]);
   if (!全部.length) return `<p class="detail">今天名單是空的，沒有東西可以買。</p>`;
@@ -163,7 +250,9 @@ function 策略試算(策略) {
 function 策略本金區(策略) {
   const 檔數們 = 策略可選檔數(策略);
   return `
-    <div class="dialog-subtitle">照本金試算：用今天的名單買，每檔買幾股</div>
+    <div class="dialog-subtitle">${策略.上次換股 && !策略.今天換股
+      ? `照本金試算：${短日期(策略.上次換股.日期)} 換股時照名單買，到今天賺多少`
+      : "照本金試算：用今天的名單買，每檔買幾股"}</div>
     <div class="strategy-capital">
       <div class="etf-sub">${策略本金選項.map((n) =>
         `<button data-capital="${n}" class="${n === 策略本金 ? "active" : ""}">${策略本金字(n)}</button>`).join("")}</div>
@@ -218,6 +307,30 @@ function 策略進場日(持股) {
   return 日們.size === 1 ? `，${短日期([...日們][0])} 買進` : "";
 }
 
+function 策略持股晶片(持股) {
+  return 持股.length ? `<ol class="high-chips">${持股.map(([代號, , 進場, 報酬]) => `
+      <li class="clickable" data-code="${代號}" title="${短日期(進場)} 買進">${策略名(代號)}<span class="code">${代號}</span><b class="${色(報酬)}">${號(報酬, 1)}%</b></li>`).join("")}</ol>`
+    : `<p class="detail">目前空手</p>`;
+}
+
+// 每月換股的策略：模擬持股、今天的名單都收起來，點開才看；名單不是換股日就標「預覽」
+function 策略月視窗名單(策略, 持股) {
+  const 變 = 策略名單變化(策略);
+  const 名單 = `<ol class="strategy-list">${策略.名單.map((x, i) => 策略一列(策略, x, i + 1)).join("")}</ol>`;
+  const 預覽 = 策略.今天換股 ? "" : `
+    <p class="ov-hint">只是預覽：名單每天照最新股價重排，但策略只在換股日照名單買賣（下次：${策略.下次換股}）。${策略.換股 === "11號" ? "換股那天會換成新一個月的營收再篩一次，名單可能換掉一大半。" : "換股那天會用當天的資料重新篩一次。"}
+    ${變.新.length ? `目前名單有 ${變.新.length} 檔不在持股裡、持股有 ${變.走.length} 檔已經不在名單上。` : "目前名單跟持股一樣。"}</p>`;
+  return `
+    <details class="ov-levels strategy-fold">
+      <summary>模擬持股（${持股.length} 檔${策略進場日(持股)}；數字是買進以來的報酬）</summary>
+      ${策略持股晶片(持股)}
+    </details>
+    <details class="ov-levels strategy-fold" ${策略.今天換股 ? "open" : ""}>
+      <summary>今天的名單（${策略.名單.length} 檔${策略.今天換股 ? "；今天是換股日" : "；預覽"}）</summary>
+      ${預覽}${名單}
+    </details>`;
+}
+
 function 策略打開(第幾個) {
   const 策略 = 策略資料.策略們[第幾個];
   const 模擬 = 策略.模擬;
@@ -239,14 +352,13 @@ function 策略打開(第幾個) {
 
     ${策略本金區(策略)}
 
+    ${策略.上次換股 ? 策略月視窗名單(策略, 持股) : `
     <div class="dialog-subtitle">模擬持股（${持股.length} 檔${策略進場日(持股)}；數字是買進以來的報酬）</div>
-    ${持股.length ? `<ol class="high-chips">${持股.map(([代號, , 進場, 報酬]) => `
-      <li class="clickable" data-code="${代號}" title="${短日期(進場)} 買進">${策略名(代號)}<span class="code">${代號}</span><b class="${色(報酬)}">${號(報酬, 1)}%</b></li>`).join("")}</ol>`
-      : `<p class="detail">目前空手</p>`}
+    ${策略持股晶片(持股)}
 
-    <div class="dialog-subtitle">今天的名單（${策略.名單.length} 檔；${策略.今天換股 ? "今天是換股日" : `換股日才會照這份名單買賣，下次：${策略.下次換股}`}）</div>
-    <ol class="strategy-list">${策略.名單.map((x, i) => 策略一列(策略, x, i + 1)).join("")}</ol>
-    ${策略.移出.length ? `
+    <div class="dialog-subtitle">今天的名單（${策略.名單.length} 檔；今天是換股日）</div>
+    <ol class="strategy-list">${策略.名單.map((x, i) => 策略一列(策略, x, i + 1)).join("")}</ol>`}
+    ${!策略.上次換股 && 策略.移出.length ? `
       <div class="dialog-subtitle">跟上一個交易日比，移出名單</div>
       <ol class="high-chips">${策略.移出.map((代號) => `<li class="clickable" data-code="${代號}">${策略名(代號)}<span class="code">${代號}</span></li>`).join("")}</ol>` : ""}
     <p class="detail strategy-warn">回測年化 ${號(策略.回測[0], 1)}%、最大回落 ${策略.回測[1].toFixed(1)}%（2014～2026 年、扣成本、含股利）。回測是過去的結果，不保證未來，也不是投資建議。</p>`;

@@ -166,6 +166,47 @@ function 區塊量能(量) {
     </section>`;
 }
 
+// 52 週高低、年線：在 data-chart.js（走勢資料 的第 6 個：[52 週最高收盤, 52 週最低收盤, 年線]，已還原減資跳空），
+// 要等 走勢載入() 才有，所以先畫一個空的區塊，載好再由 一年補畫() 填進去
+// 「離 52 週高」跟策略（營收爆發、營收連續成長、高殖利率＋強勢）排名用的是同一種算法：今天收盤 ÷ 近一年最高收盤
+function 區塊一年(代號) {
+  return `
+    <section class="ov-section" id="ov-year" data-year="${代號}">
+      <h3>52 週高低</h3>
+      <p class="detail">載入中…</p>
+    </section>`;
+}
+
+function 一年補畫(代號) {
+  走勢載入().then(() => {
+    const 區 = document.querySelector(`#ov-year[data-year="${代號}"]`);
+    if (!區) return;   // 已經換看別檔了
+    const 一年 = 走勢資料.全部[代號]?.[5];
+    const 收 = 量能資料.全部[代號]?.[0];
+    if (!一年 || 一年[0] == null || !收) {
+      區.innerHTML = `<h3>52 週高低</h3><p class="detail">上市不到一年，還沒有 52 週高低。</p>`;
+      return;
+    }
+    const [高, 低, 年線] = 一年;
+    const 距 = (v) => (v ? (收 / v - 1) * 100 : null);
+    const 格 = (名, v) => `<div><span>${名}</span><b>${v == null ? "—" : 兩位小數(v)}</b>${v ? `<small>${號(距(v), 1)}%</small>` : ""}</div>`;
+    const 位置 = 高 > 低 ? Math.min(100, Math.max(0, ((收 - 低) / (高 - 低)) * 100)) : 100;
+    const 句 = 距(高) >= -0.5 ? "收在 52 週新高附近"
+      : 距(高) >= -5 ? `離 52 週高點只差 ${Math.abs(距(高)).toFixed(1)}%`
+      : `比 52 週高點低 ${Math.abs(距(高)).toFixed(1)}%`;
+    區.innerHTML = `
+      <h3>52 週高低</h3>
+      <div class="ov-cells">${格("52 週高", 高)}${格("52 週低", 低)}${格("年線", 年線)}</div>
+      <div class="year-range" aria-label="今天收盤在一年區間的 ${位置.toFixed(0)}% 位置">
+        <span>低 ${兩位小數(低)}</span>
+        <div class="year-bar"><i style="left:${位置.toFixed(1)}%"></i></div>
+        <span>高 ${兩位小數(高)}</span>
+      </div>
+      <p class="detail">今天收盤 ${兩位小數(收)}，${句}，在一年區間的 ${位置.toFixed(0)}% 位置。小字是今天收盤比它高（＋）或低（－）幾 %。</p>
+      <p class="ov-hint">用近一年（250 個交易日）的收盤價，減資、分割的跳空已還原。回測裡「離 52 週新高近」的股票表現比較好，網站的營收策略就是照這個排名。</p>`;
+  }).catch(() => {});
+}
+
 // 營收（千元）換成好讀的文字：1 億以上用「億」，以下用「萬」
 const 營收文字 = (千元) => (千元 >= 1e5 ? `${(千元 / 1e5).toFixed(2)} 億` : `${逗(Math.round(千元 / 10))} 萬`);
 
@@ -411,6 +452,7 @@ function 打開總覽(代號) {
     ${排雷區塊(代號)}
     ${typeof 健檢總覽區塊 === "function" ? 健檢總覽區塊(代號) : ""}
     ${走勢區塊(代號)}
+    ${區塊一年(代號)}
     ${支撐區塊(代號)}
     ${typeof 消息區塊 === "function" ? 消息區塊(代號) : ""}
     ${區塊重大訊息(代號)}
@@ -430,6 +472,7 @@ function 打開總覽(代號) {
   視窗.showModal();
   走勢畫(代號);   // 走勢圖要等資料載入，所以視窗打開後再畫（chart.js）
   支撐畫(代號);   // 支撐壓力也用走勢資料（支撐.js）
+  一年補畫(代號);   // 52 週高低也在走勢資料裡
   if (typeof 健檢總覽補畫 === "function") 健檢總覽補畫(代號);   // 資料健檢的 52 週高點、年線（健檢.js）
   視窗.querySelector(".dialog-close").onclick = () => 視窗.close();
   const 族群按鈕 = 視窗.querySelector("[data-open-sector]");
