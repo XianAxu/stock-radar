@@ -166,6 +166,9 @@ h1 { margin: 0; font-size: 24px; letter-spacing: 1px; }
 .suggest button:first-child { border-top: none; }
 .suggest button:hover { background: rgba(var(--accent-rgb), 0.08); }
 .suggest-empty { padding: 12px 14px; color: var(--muted); font-size: 13px; }
+/* 表單代號欄的搜尋建議（stock.js 的 代號搜尋）：接在輸入框正下方 */
+.code-pick { position: relative; }
+.code-suggest { top: 100%; left: 0; right: auto; width: max(100%, 260px); margin-top: 4px; z-index: 40; }
 /* 上櫃股票名稱旁的「櫃」、ETF 旁的「ETF」小字 */
 .market-tag {
   margin-left: 6px;
@@ -1564,7 +1567,7 @@ b.accent { color: var(--accent); }
   margin: 14px 0 16px;
 }
 .hold-form label, .hold-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.hold-form label span { color: var(--muted); font-size: 12px; }
+.hold-form label > span { color: var(--muted); font-size: 12px; }   /* 只管欄位標題；> 是「直接的子元素」，代號搜尋清單裡的字才不會被變小 */
 /* 成本欄上面的「每股均價｜總成本」切換：小小的字，選到的變藍綠色 */
 .hold-cost-modes { display: flex; gap: 4px; }
 .hold-cost-modes button {
@@ -1640,6 +1643,7 @@ b.accent { color: var(--accent); }
 .hold-form.realized-form { grid-template-columns: 1fr 1fr; margin: 14px 0 0; }
 .realized-form .realized-preview, .realized-form .realized-msg, .realized-form .hold-buttons, .realized-form .ov-hint { grid-column: 1 / -1; }
 .realized-preview { margin: 0; font-size: 14px; color: var(--muted); }
+.realized-form .realized-modes { grid-column: 1 / -1; }   /* 「每股價｜總金額」自己一整排，下面兩格才對得齊 */
 .realized-preview:empty, .realized-msg:empty { display: none; }
 /* 卡片下排：成本｜現價｜市值｜今日 四格 */
 .hold-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; font-variant-numeric: tabular-nums; }

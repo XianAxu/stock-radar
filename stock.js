@@ -494,21 +494,41 @@ const 建議 = document.getElementById("suggest");
 // 個股在前、ETF 在後；打 00 開頭的代號或「高股息」這種名稱就會找到 ETF
 const 所有代號 = [...Object.keys(個股名稱), ...Object.keys(ETF全部)];
 
-function 更新建議() {
-  const 字 = 搜尋框.value.trim().toUpperCase();   // ETF 代號的英文字母是大寫（00631L），打小寫也找得到
-  if (!字) { 建議.hidden = true; return; }
-  const 結果 = 所有代號
+// 打代號開頭或名稱裡的字（中文也可以）找股票：全站搜尋、持股新增、已實現補記共用
+function 搜尋代號們(字, 幾個 = 8) {
+  字 = 字.trim().toUpperCase();   // ETF 代號的英文字母是大寫（00631L），打小寫也找得到
+  if (!字) return [];
+  // 排序：打完整的（按 Enter 就是它）→ 名稱開頭就是這些字（打「鴻」先出鴻海）→ 名稱中間有這些字
+  const 名次 = (c) => {
+    const 名 = 證券名稱(c).toUpperCase();
+    return c === 字 || 名 === 字 ? 0 : c.startsWith(字) || 名.startsWith(字) ? 1 : 2;
+  };
+  return 所有代號
     .filter((c) => c.startsWith(字) || 證券名稱(c).toUpperCase().includes(字))
-    .sort((a, b) => (b === 字) - (a === 字))   // 代號打完整的排第一個（按 Enter 就是它）
-    .slice(0, 8);
+    .sort((a, b) => 名次(a) - 名次(b))   // 名次一樣的照原本順序（個股在前、ETF 在後）
+    .slice(0, 幾個);
+}
+// 欄位裡的字換成代號：本來就是代號，或剛好是某一檔的完整名稱（例如「台積電」）；都不是回傳 ""
+function 代號從字(字) {
+  字 = 字.trim().toUpperCase();
+  if (證券名稱(字)) return 字;
+  return 所有代號.find((c) => 證券名稱(c).toUpperCase() === 字) || "";
+}
+// 建議清單的一列（屬性＝按鈕上放什麼：全站搜尋用 data-code 打開總覽，代號欄用 data-pick 填進去）
+function 搜尋建議列(c, 屬性 = "data-code") {
+  const 行情 = 證券行情(c);
+  const 漲 = 行情 ? `<span class="${色(行情.漲幅)}">${號(行情.漲幅)}%</span>` : "";
+  const 標 = 是ETF(c) ? `<span class="market-tag">ETF</span>` : 個股上櫃.has(c) ? `<span class="market-tag">櫃</span>` : "";
+  return `<button type="button" ${屬性}="${c}"><span><b>${證券名稱(c)}</b> <span class="code">${c}</span>${標}</span>${漲}</button>`;
+}
+
+function 更新建議() {
+  const 字 = 搜尋框.value.trim();
+  if (!字) { 建議.hidden = true; return; }
+  const 結果 = 搜尋代號們(字);
   建議.innerHTML = 結果.length
-    ? 結果.map((c) => {
-        const 行情 = 證券行情(c);
-        const 漲 = 行情 ? `<span class="${色(行情.漲幅)}">${號(行情.漲幅)}%</span>` : "";
-        const 標 = 是ETF(c) ? `<span class="market-tag">ETF</span>` : 個股上櫃.has(c) ? `<span class="market-tag">櫃</span>` : "";
-        return `<button data-code="${c}"><span><b>${證券名稱(c)}</b> <span class="code">${c}</span>${標}</span>${漲}</button>`;
-      }).join("")
-    : `<div class="suggest-empty">找不到「${字}」</div>`;
+    ? 結果.map((c) => 搜尋建議列(c)).join("")
+    : `<div class="suggest-empty">找不到「${跳脫(字)}」</div>`;
   建議.hidden = false;
 }
 搜尋框.addEventListener("input", 更新建議);
@@ -526,3 +546,41 @@ function 更新建議() {
 document.addEventListener("click", (事件) => {
   if (!事件.target.closest(".global-search")) 建議.hidden = true;
 });
+
+// 表單裡的「代號」欄也能打中文搜尋：打字時下面跳出建議，點一下（或按 Enter 選第一個）就把代號填進去
+//   輸入框要放在 <label> 裡（建議清單接在 label 最後、絕對定位在輸入框下面）
+//   選了以後呼叫 選了(代號)：讓各自的表單更新提示、預覽
+function 代號搜尋(輸入框, 選了 = () => {}) {
+  const 外框 = 輸入框.closest("label");
+  外框.classList.add("code-pick");
+  const 清單 = document.createElement("div");
+  清單.className = "suggest code-suggest";
+  清單.hidden = true;
+  外框.append(清單);
+  const 關 = () => { 清單.hidden = true; };
+  const 選 = (代號) => { 輸入框.value = 代號; 關(); 選了(代號); };
+  輸入框.addEventListener("input", () => {
+    const 字 = 輸入框.value.trim();
+    const 結果 = 搜尋代號們(字, 6);
+    // 已經是完整的代號、而且只找到它自己：不用再跳清單
+    if (!字 || (結果.length === 1 && 結果[0] === 字.toUpperCase())) { 關(); return; }
+    清單.innerHTML = 結果.length
+      ? 結果.map((c) => 搜尋建議列(c, "data-pick")).join("")
+      : `<div class="suggest-empty">找不到「${跳脫(字)}」</div>`;
+    清單.hidden = false;
+  });
+  輸入框.addEventListener("keydown", (事件) => {
+    if (清單.hidden) return;
+    if (事件.key === "Escape") { 事件.preventDefault(); 事件.stopPropagation(); 關(); }   // 只關清單，不要連視窗一起關
+    if (事件.key === "Enter") {
+      const 第一個 = 清單.querySelector("[data-pick]");
+      if (第一個) { 事件.preventDefault(); 選(第一個.dataset.pick); }   // 先選股票，不要直接送出表單
+    }
+  });
+  // pointerdown（不是 click）：比輸入框失去焦點早，按到的才是清單上那一列
+  清單.addEventListener("pointerdown", (事件) => {
+    const 列 = 事件.target.closest("[data-pick]");
+    if (列) { 事件.preventDefault(); 選(列.dataset.pick); }
+  });
+  輸入框.addEventListener("blur", () => setTimeout(關, 150));
+}

@@ -293,7 +293,8 @@ document.querySelectorAll("[data-cost-mode]").forEach((按鈕) => {
 
 // 代號框打字時，下面即時顯示股票名稱和今天收盤價，打錯馬上看得出來
 function 持股更新提示() {
-  const 代號 = 持股代號框.value.trim().toUpperCase();
+  // 打的是名稱（例如「台積電」）也認得；打到一半的字就照原樣（下面會跳出搜尋清單）
+  const 代號 = 代號從字(持股代號框.value) || 持股代號框.value.trim().toUpperCase();
   if (!代號) { 持股提示.textContent = "1 張 = 1,000 股；零股直接輸入股數，例如 150"; 持股提示.className = "hold-hint"; 持股價位區.hidden = true; return; }
   const 名稱 = 證券名稱(代號);
   const 行情 = 證券行情(代號);
@@ -307,8 +308,12 @@ function 持股更新提示() {
     持股提示.textContent = `${名稱}${行情 ? `　今天收盤 ${持股價(行情.收盤)}` : ""}${換算}${補充}`;
     持股提示.className = "hold-hint ok";
     持股畫價位(代號);
+  } else if (搜尋代號們(代號).length) {
+    持股提示.textContent = "從下面的清單選一檔";
+    持股提示.className = "hold-hint";
+    持股價位區.hidden = true;
   } else {
-    持股提示.textContent = "找不到這個代號（只支援上市、上櫃的股票和 ETF）";
+    持股提示.textContent = "找不到這個代號或名稱（只支援上市、上櫃的股票和 ETF）";
     持股提示.className = "hold-hint bad";
     持股價位區.hidden = true;
   }
@@ -351,7 +356,7 @@ function 持股畫價位(代號) {
   if (!價位們) {
     // 還沒載入：先載入再畫一次（載入失敗就不顯示）
     if (typeof 走勢資料 === "undefined" && typeof 走勢載入 === "function") {
-      走勢載入().then(() => { if (持股代號框.value.trim().toUpperCase() === 代號) 持股畫價位(代號); }).catch(() => {});
+      走勢載入().then(() => { if (代號從字(持股代號框.value) === 代號) 持股畫價位(代號); }).catch(() => {});
     }
     持股價位區.hidden = true;
     return;
@@ -381,12 +386,13 @@ function 持股清空表單() {
 }
 
 持股代號框.addEventListener("input", 持股更新提示);
+代號搜尋(持股代號框, 持股更新提示);   // 打中文名稱也能找（stock.js），選了就填代號
 持股股數框.addEventListener("input", 持股更新提示);
 持股成本框.addEventListener("input", 持股更新提示);
 
 持股表單.addEventListener("submit", (事件) => {
   事件.preventDefault();   // 不要讓瀏覽器真的送出表單（會重新整理頁面）
-  const 代號 = 持股代號框.value.trim().toUpperCase();
+  const 代號 = 代號從字(持股代號框.value);   // 代號或完整名稱都可以
   const 股數 = Math.round(Number(持股股數框.value));
   const 填的 = Number(持股成本框.value);
   // 停損、目標：空白＝不設
