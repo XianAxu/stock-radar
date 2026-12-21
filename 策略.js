@@ -65,8 +65,19 @@ function 策略換股以來(策略, 代號) {
   return 價0 && 價 ? (價 / 價0 - 1) * 100 : null;
 }
 
+// 「買幾檔」選了 3／5／10 檔：每月換股的策略改用 策略.py 另外模擬的「只買名單前 N 檔」（策略.前N）；其他照原本的模擬
+function 策略選的檔數(策略) {
+  const N = 策略檔數;
+  return 策略.前N && N && 策略.前N[N] && N < (策略.上次換股?.名單.length || 20) ? N : 0;
+}
+
+function 策略選的模擬(策略) {
+  const N = 策略選的檔數(策略);
+  return N ? { 開始: 策略.模擬.開始, 淨值們: 策略.前N[N] } : 策略.模擬;
+}
+
 function 策略卡片(策略, 第幾個) {
-  const [報酬, 大盤, 天數] = 策略績效(策略.模擬);
+  const [報酬, 大盤, 天數] = 策略績效(策略選的模擬(策略));
   const 方向 = 報酬 > 0 ? "up" : 報酬 < 0 ? "down" : "";
   if (策略.上次換股) return 策略月卡片(策略, 第幾個, 報酬, 大盤, 天數, 方向);
   const 前面 = 策略.名單.slice(0, 策略先顯示);
@@ -108,7 +119,7 @@ function 策略月卡片(策略, 第幾個, 報酬, 大盤, 天數, 方向) {
       <div class="tile-head">
         <div>
           <div class="tile-name">${策略.名稱}</div>
-          <div class="tile-sub">每月${策略.換股 === "11號" ? " 11 號" : "初"}換股・${上.名單.length} 檔</div>
+          <div class="tile-sub">${策略.換股 === "11號" ? "11 號" : "月初"}換股・${策略選的檔數(策略) ? `只買前 ${策略選的檔數(策略)} 檔` : `${上.名單.length} 檔`}</div>
         </div>
         <div class="tile-main ${方向}">${號(報酬, 2)}%<small>模擬 ${天數} 天${大盤 != null ? `・大盤 ${號(大盤, 2)}%` : ""}</small></div>
       </div>
@@ -293,7 +304,7 @@ function 策略重畫試算(策略) {
   if (框 && Number(框.value) !== 策略本金) 框.value = 策略本金;
   視窗.querySelector("#strategy-calc").innerHTML = 策略試算(策略);
   策略畫();   // 卡片上「照你的設定」的報酬跟著換
-  視窗.querySelector("#strategy-money").innerHTML = 策略模擬換算(策略);
+  視窗.querySelector("#strategy-perf-box").innerHTML = 策略績效區(策略);
 }
 
 function 策略設本金(策略, 金額) {
@@ -311,7 +322,7 @@ function 策略設檔數(策略, 檔數) {
 
 // 模擬績效換成錢：如果從開始那天投入「本金」，現在大約多少
 function 策略模擬換算(策略) {
-  const 淨值們 = 策略.模擬.淨值們;
+  const 淨值們 = 策略選的模擬(策略).淨值們;
   const 現在 = 策略本金 * 淨值們[淨值們.length - 1][1];
   const 賺 = 現在 - 策略本金;
   return `如果從 ${短日期(策略.模擬.開始)} 投入 ${策略本金字(策略本金)}，現在約 <b>${策略錢(現在)}</b>（<span class="${色(賺)}">${賺 >= 0 ? "+" : ""}${逗(Math.round(賺))} 元</span>）`;
@@ -348,11 +359,22 @@ function 策略月視窗名單(策略, 持股) {
     </details>`;
 }
 
+// 模擬績效：從上線那天開始、照規則買賣的累積報酬（不是年化）；選了 3／5／10 檔就換成只買前 N 檔的模擬
+function 策略績效區(策略) {
+  const N = 策略選的檔數(策略);
+  const 模擬 = 策略選的模擬(策略);
+  const [報酬, 大盤] = 策略績效(模擬);
+  const 現金 = N ? 0 : 策略.模擬.現金;
+  return `
+    <div class="dialog-subtitle">模擬績效（從 ${短日期(模擬.開始)} 開始累積，${N ? `只買名單前 ${N} 檔` : `買名單全部 ${策略.換股 === "每天" ? "最多 10" : (策略.上次換股?.名單.length || 20)} 檔`}，1 元照規則買賣、扣成本）</div>
+    <p class="strategy-perf">策略 <b class="${色(報酬)}">${號(報酬, 2)}%</b>${大盤 != null ? `　加權指數 <b class="${色(大盤)}">${號(大盤, 2)}%</b>` : ""}${現金 > 0.01 ? `　現金 ${(現金 * 100).toFixed(0)}%` : ""}</p>
+    <p class="detail" id="strategy-money">${策略模擬換算(策略)}</p>
+    ${策略小圖(模擬)}`;
+}
+
 function 策略打開(第幾個) {
   const 策略 = 策略資料.策略們[第幾個];
-  const 模擬 = 策略.模擬;
-  const [報酬, 大盤] = 策略績效(模擬);
-  const 持股 = 模擬.持股;
+  const 持股 = 策略.模擬.持股;
   document.getElementById("strategy-detail").innerHTML = `
     <div class="dialog-head">
       <div>
@@ -362,10 +384,7 @@ function 策略打開(第幾個) {
       <button class="dialog-close" aria-label="關閉">✕</button>
     </div>
 
-    <div class="dialog-subtitle">模擬績效（從 ${短日期(模擬.開始)} 開始，1 元照規則買賣、扣成本）</div>
-    <p class="strategy-perf">策略 <b class="${色(報酬)}">${號(報酬, 2)}%</b>${大盤 != null ? `　加權指數 <b class="${色(大盤)}">${號(大盤, 2)}%</b>` : ""}${模擬.現金 > 0.01 ? `　現金 ${(模擬.現金 * 100).toFixed(0)}%` : ""}</p>
-    <p class="detail" id="strategy-money">${策略模擬換算(策略)}</p>
-    ${策略小圖(模擬)}
+    <div id="strategy-perf-box">${策略績效區(策略)}</div>
 
     ${策略本金區(策略)}
 
