@@ -1626,11 +1626,7 @@ b.accent { color: var(--accent); }
 /* 已實現損益（已實現.js）：累計卡片＋每筆賣出一列（左邊名稱、日期，右邊損益） */
 .hold-realized .board-head { align-items: center; }
 .realized-add { border-radius: 8px; margin-left: auto; }
-.hold-realized .market-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }   /* 只有 3 張卡片 */
-@media (max-width: 600px) {
-  .hold-realized .market-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hold-realized .market-card:last-child { grid-column: 1 / -1; }   /* 手機兩張一排，第 3 張自己一整排 */
-}
+.hold-realized .market-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* 只有 2 張卡片（累計、今年），電腦、手機都兩張一排 */
 .realized-empty { color: var(--muted); font-size: 14px; margin: 4px 0 0; line-height: 1.6; }
 .realized-list { list-style: none; margin: 12px 0 0; padding: 0; }
 .realized-list.folded > li:nth-child(n+11) { display: none; }   /* 先顯示最近 10 筆 */

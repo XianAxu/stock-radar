@@ -201,7 +201,7 @@ function 持股畫() {
   if (typeof 健檢畫 === "function") 健檢畫();   // 持股健檢（健檢.js）
   if (typeof 對照畫 === "function") 對照畫();   // 策略對照（對照.js）跟著持股一起更新
   if (typeof 總覽畫 === "function") 總覽畫();   // 總覽首頁的持股摘要、停損提醒
-  if (typeof 已實現畫 === "function") 已實現畫();   // 已實現損益（已實現.js）的「加上目前持股」跟著更新
+  if (typeof 已實現畫 === "function") 已實現畫();   // 已實現損益（已實現.js）：記了賣出要一起重畫
 
   // 大分頁按鈕上顯示檔數
   const 分頁按鈕 = document.querySelector('#sections [data-section="hold"]');

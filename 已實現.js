@@ -5,7 +5,7 @@
 //     3. 清單上的 ✎：修改那一筆（持股不會跟著變）
 //   存在 localStorage 的「已實現損益」＝[{代號, 日期 "2026-12-22", 股數, 賣價, 成本（每股）, 費用（手續費＋證交稅）}]
 //   損益不存：每次用 實拿（股數×賣價－費用）－買進（股數×成本）算，規則改了舊紀錄也跟著對
-// 用到 持股.js 的 持股清單、持股儲存、持股畫、持股計算、持股元、持股號元、持股價、持股像代號
+// 用到 持股.js 的 持股清單、持股儲存、持股畫、持股元、持股號元、持股價、持股像代號
 // 這個檔案最上層的名字都用「已實現」開頭，避免跟其他檔案撞名
 
 // ===== 1. 讀取、儲存 =====
@@ -54,9 +54,6 @@ function 已實現畫() {
   const 今年 = 已實現今天().slice(0, 4);
   const 今年的 = 算好的.filter((x) => x.日期.startsWith(今年));
   const 賺 = 算好的.filter((x) => x.損益 > 0).length, 賠 = 算好的.filter((x) => x.損益 < 0).length;
-  // 目前持股的預估損益（持股.js 同一套算法，已扣賣出費用）
-  const 持股損益 = 持股清單.map(持股計算).filter((x) => x.現價 != null).reduce((s, x) => s + x.損益, 0);
-  const 總共 = 累計 + 持股損益;
   const 卡 = (標題, 主, 副, 數值) => `
     <div class="market-card ${數值 > 0 ? "market-up" : 數值 < 0 ? "market-down" : ""}">
       <div class="label">${標題}</div>
@@ -81,7 +78,6 @@ function 已實現畫() {
     <div class="market-cards">
       ${卡("累計已實現", `<b class="${色(累計)}">${持股號元(累計)}</b>`, `<span class="market-item">${算好的.length} 筆</span><span class="market-item">賺 ${賺}・賠 ${賠}</span>`, 累計)}
       ${卡(`${今年} 年`, `<b class="${色(加總(今年的))}">${持股號元(加總(今年的))}</b>`, `<span class="market-item">${今年的.length} 筆</span>`, 加總(今年的))}
-      ${卡("加上目前持股", `<b class="${色(總共)}">${持股號元(總共)}</b>`, `<span class="market-item">已實現＋持股預估 ${持股號元(持股損益)}</span>`, 總共)}
     </div>
     <ol class="realized-list${已實現展開 ? "" : " folded"}">${算好的.map(列).join("")}</ol>
     ${算好的.length > 10 ? `<button class="fold-btn" type="button" data-realized-fold>${已實現展開 ? "收起 ▴" : `展開全部 ${算好的.length} 筆 ▾`}</button>` : ""}
