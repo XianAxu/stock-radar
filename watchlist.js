@@ -211,6 +211,8 @@ function 自選卡片(代號) {
   // 嚴重警訊（排雷.js）排最前面，一定會顯示
   const 標籤 = 排雷卡片標籤(代號) + 訊號們(代號).slice(0, 3)
     .map(([文字, 類]) => `<span class="tag ${類}">${文字}</span>`).join("");
+  // 資料健檢分數（健檢.js，排在這個檔案後面載入，第一次畫的時候還沒有）
+  const 分數 = typeof 健檢卡片分數 === "function" ? 健檢卡片分數(代號) : "";
 
   return `
     <li class="watch-card clickable watch-${色(漲跌) || "flat"}" data-code="${代號}" data-order="${代號}">
@@ -224,7 +226,7 @@ function 自選卡片(代號) {
         <div class="watch-right">${價格}${移除}</div>
       </div>
       ${法人行}
-      ${標籤 ? `<div class="tags">${標籤}</div>` : ""}
+      ${標籤 || 分數 ? `<div class="tags">${分數}${標籤}</div>` : ""}
     </li>`;
 }
 
@@ -633,8 +635,18 @@ function 自選畫迷你() {
       document.querySelectorAll("[data-spark]").forEach((格子) => {
         格子.innerHTML = 自選迷你圖(格子.dataset.spark);
       });
+      自選補健檢分數();
     })
     .catch(() => {});   // 載入失敗就不顯示迷你圖，卡片其他內容照常
+}
+
+// 走勢資料載完：卡片上「健檢 …」換成真正的分數（52 週高點、年線算得到了）
+function 自選補健檢分數() {
+  if (typeof 健檢卡片分數 !== "function") return;
+  document.querySelectorAll("#watch-list .watch-card[data-code]").forEach((卡片) => {
+    const 舊 = 卡片.querySelector(".watch-score");
+    if (舊) 舊.outerHTML = 健檢卡片分數(卡片.dataset.code);
+  });
 }
 
 // 把最近 20 天的收盤價畫成一條小折線：寬 100、高 32 的座標，實際大小由 CSS 決定

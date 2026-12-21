@@ -409,6 +409,7 @@ function 打開總覽(代號) {
     </div>
     ${標籤 ? `<div class="tags">${標籤}</div>` : ""}
     ${排雷區塊(代號)}
+    ${typeof 健檢總覽區塊 === "function" ? 健檢總覽區塊(代號) : ""}
     ${走勢區塊(代號)}
     ${支撐區塊(代號)}
     ${typeof 消息區塊 === "function" ? 消息區塊(代號) : ""}
@@ -429,6 +430,7 @@ function 打開總覽(代號) {
   視窗.showModal();
   走勢畫(代號);   // 走勢圖要等資料載入，所以視窗打開後再畫（chart.js）
   支撐畫(代號);   // 支撐壓力也用走勢資料（支撐.js）
+  if (typeof 健檢總覽補畫 === "function") 健檢總覽補畫(代號);   // 資料健檢的 52 週高點、年線（健檢.js）
   視窗.querySelector(".dialog-close").onclick = () => 視窗.close();
   const 族群按鈕 = 視窗.querySelector("[data-open-sector]");
   if (族群按鈕) 族群按鈕.onclick = () => { 視窗.close(); 打開族群(族群按鈕.dataset.openSector); };

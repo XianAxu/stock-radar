@@ -1897,6 +1897,17 @@ html { scrollbar-color: var(--line) transparent; }
 .checkup-score.up .checkup-score-bar { color: var(--buy); }
 .checkup-score.down .checkup-score-bar { color: var(--sell); }
 .checkup-score.neutral .checkup-score-bar { color: var(--yellow); }
+/* 自選股卡片上的「健檢 62」：深色小框，只有數字上色（跟持股健檢的分數同色） */
+.watch-score {
+  display: inline-flex; align-items: baseline; gap: 4px; font-size: 12px; color: var(--muted);
+  border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; font-variant-numeric: tabular-nums;
+}
+.watch-score b { font-size: 13px; color: var(--text); }
+.watch-score.up b { color: var(--buy); }
+.watch-score.down b { color: var(--sell); }
+.watch-score.neutral b { color: var(--yellow); }
+/* 個股總覽的資料健檢：沿用 .checkup-item，標題列只有標籤和分數 */
+#ov-checkup .checkup-title .tag { margin-left: 0; }
 
 /* ===== AI 消息面（消息.js）：首頁卡片、個股總覽區塊 ===== */
 /* 深色底＋左邊一條色帶：利多紅、利空綠、中性灰，淡淡染色 */

@@ -234,29 +234,50 @@ function 健檢整體(分數, 嚴重數) {
 const 健檢面向字 = (n) => (n > 0 ? `<b class="up">偏強</b>` : n < 0 ? `<b class="down">偏弱</b>` : `<b>中性</b>`);
 const 健檢符號 = (方向) => (方向 > 0 ? `<i class="up">＋</i>` : 方向 < 0 ? `<i class="down">－</i>` : `<i>·</i>`);
 
-function 健檢一檔(x, 總市值) {
-  const 項目 = 健檢項目們(x.代號);
+// 一檔股票的健檢結果（持股健檢、個股總覽的「資料健檢」、自選股卡片的分數共用）
+//   只用網站上的公開資料，跟有沒有持股無關；持股才有的（報酬率、比重）在 健檢重點們 另外算
+function 健檢算(代號) {
+  if (!健檢走勢載入了 && typeof 走勢資料 !== "undefined") 健檢走勢載入了 = true;   // 別的地方已經載好走勢資料
+  const 項目 = 健檢項目們(代號);
   const 面向 = 健檢面向們(項目);
-  const 警訊 = 排雷警訊們(x.代號);
+  const 警訊 = 排雷警訊們(代號);
   const 嚴重數 = 警訊.filter((w) => w.等級 === "嚴重").length;
   const 分數 = Object.entries(面向).reduce((s, [k, v]) => s + Math.sign(v) * (健檢權重[k] ?? 0), 0) - 0.5 * (警訊.length - 嚴重數);
   const 資料分 = 健檢資料分數(面向, 警訊.length, 嚴重數);
   const [整體, 類] = 健檢整體(分數, 嚴重數);
-  const 比重 = 總市值 && x.市值 ? (x.市值 / 總市值) * 100 : 0;
-  const 重點 = 健檢重點們(x, 面向, 警訊, 比重);
   const 摘要 = ["營收", "趨勢", "體質", "基本面", "籌碼", "消息"].filter((k) => k in 面向)
     .map((k) => `${k === "趨勢" ? "股價趨勢" : k === "體質" ? "公司體質" : k === "消息" ? "消息面" : k}${健檢面向字(面向[k])}`).join("・");
+  return { 項目, 面向, 警訊, 嚴重數, 資料分, 整體, 類, 摘要 };
+}
 
+// 各面向的 ＋／－ 項目（點開才看的那一塊）；含警訊＝也列排雷警訊（個股總覽上面已經有「健康檢查」，就不重複）
+function 健檢細項(結果, 含警訊 = true) {
+  const { 項目, 面向, 警訊, 嚴重數 } = 結果;
   const 面向區 = ["營收", "趨勢", "體質", "基本面", "策略", "籌碼", "消息", "量能"].filter((k) => 項目.some((it) => it.面向 === k)).map((k) => `
     <div class="checkup-dim">
       <div class="checkup-dim-head"><b>${k === "趨勢" ? "股價趨勢" : k === "策略" ? "策略名單" : k === "體質" ? "公司體質" : k === "消息" ? "AI 消息面" : k}</b>${k in 面向 && 健檢權重[k] ? 健檢面向字(面向[k]) : ""}${健檢面向說明[k] ? `<small>${健檢面向說明[k]}</small>` : ""}</div>
       <ul>${項目.filter((it) => it.面向 === k).map((it) => `<li>${健檢符號(it.方向)}${it.文字}</li>`).join("")}</ul>
     </div>`).join("");
-  const 警訊區 = 警訊.length ? `
+  const 警訊區 = 含警訊 && 警訊.length ? `
     <div class="checkup-dim">
       <div class="checkup-dim-head"><b>排雷警訊</b><small>${嚴重數 ? `嚴重 ${嚴重數} 項` : ""}${嚴重數 && 警訊.length > 嚴重數 ? "・" : ""}${警訊.length > 嚴重數 ? `注意 ${警訊.length - 嚴重數} 項` : ""}</small></div>
       <ul>${警訊.map((w) => `<li><span class="tag ${w.等級 === "嚴重" ? "danger" : "neutral"}">${w.名稱}</span>${w.說明}</li>`).join("")}</ul>
     </div>` : "";
+  return `<div class="checkup-dims">${面向區}${警訊區}</div>`;
+}
+
+// 分數那一小塊：數字＋長條（持股健檢、個股總覽共用）
+const 健檢分數塊 = (資料分) => `
+  <span class="checkup-score ${健檢分數類(資料分)}" title="資料分數：把各項加權換成 1～100，50＝多空差不多。不是投資建議">
+    <b>${資料分}</b><small>/100</small>
+    <i class="checkup-score-bar"><i style="width:${資料分}%"></i></i>
+  </span>`;
+
+function 健檢一檔(x, 總市值) {
+  const 結果 = 健檢算(x.代號);
+  const { 面向, 警訊, 資料分, 整體, 類, 摘要 } = 結果;
+  const 比重 = 總市值 && x.市值 ? (x.市值 / 總市值) * 100 : 0;
+  const 重點 = 健檢重點們(x, 面向, 警訊, 比重);
 
   return `
     <details class="checkup-item checkup-${類}">
@@ -264,16 +285,13 @@ function 健檢一檔(x, 總市值) {
         <div class="checkup-title">
           <span class="name">${證券名稱(x.代號) || x.代號}</span><span class="code">${x.代號}</span>
           <span class="tag ${類}">${整體}</span>
-          <span class="checkup-score ${健檢分數類(資料分)}" title="資料分數：把下面各項加權換成 1～100，50＝多空差不多。不是投資建議">
-            <b>${資料分}</b><small>/100</small>
-            <i class="checkup-score-bar"><i style="width:${資料分}%"></i></i>
-          </span>
+          ${健檢分數塊(資料分)}
         </div>
         <div class="checkup-sum">${摘要 || "資料不足"}</div>
         ${重點.length ? `<div class="checkup-first">${重點[0]}</div>` : ""}
       </summary>
       ${重點.length ? `<div class="checkup-points"><b>可以留意</b><ul>${重點.map((p) => `<li>${p}</li>`).join("")}</ul></div>` : ""}
-      <div class="checkup-dims">${面向區}${警訊區}</div>
+      ${健檢細項(結果)}
       <button class="ghost-btn checkup-open" data-code="${x.代號}">打開個股總覽 ›</button>
     </details>`;
 }
@@ -307,4 +325,53 @@ function 健檢畫() {
   }
 }
 
+
+// ===== 個股總覽的「資料健檢」區塊（stock.js 的 打開總覽 會放在「健康檢查」下面） =====
+//   跟持股健檢同一套算法，只是沒有持股才有的報酬率、比重；排雷警訊上面的「健康檢查」已經列了，這裡不重複
+function 健檢總覽區塊(代號) {
+  const 結果 = 健檢算(代號);
+  if (!結果.項目.length) return "";
+  const { 資料分, 整體, 類, 摘要 } = 結果;
+  // 走勢資料還沒載好時股價趨勢不完整，分數會在載完後變動：先寫「計算中」，不要讓數字跳來跳去
+  const 標題 = 健檢走勢載入了
+    ? `<span class="tag ${類}">${整體}</span>${健檢分數塊(資料分)}`
+    : `<span class="checkup-score"><small>分數計算中…</small></span>`;
+  return `
+    <section class="ov-section" id="ov-checkup" data-code="${代號}">
+      <h3>資料健檢 <small>跟「我的持股」健檢同一套算法</small></h3>
+      <details class="checkup-item checkup-${健檢走勢載入了 ? 類 : "neutral"}">
+        <summary>
+          <div class="checkup-title">${標題}</div>
+          <div class="checkup-sum">${摘要 || "資料不足"}</div>
+        </summary>
+        ${健檢細項(結果, false)}
+      </details>
+      <p class="note">資料分數把營收、股價趨勢（最重）、公司體質、基本面、籌碼等公開資料換成 1～100，50＝多空差不多，有嚴重警訊最高 30。<b>不是投資建議</b>：分數高不代表會漲，分數低也不代表會跌。</p>
+    </section>`;
+}
+
+// 52 週高點、年線要等 data-chart.js 載完；總覽打開時還沒載好，載完再把這一塊換掉（點開的狀態留著）
+function 健檢總覽補畫(代號) {
+  if (健檢走勢載入了 || typeof 走勢載入 !== "function") return;
+  走勢載入().then(() => {
+    健檢走勢載入了 = true;
+    const 舊 = document.getElementById("ov-checkup");
+    if (!舊 || 舊.dataset.code !== 代號) return;   // 已經換看別檔了
+    const 開著 = 舊.querySelector("details")?.open;
+    舊.outerHTML = 健檢總覽區塊(代號);
+    if (開著) document.querySelector("#ov-checkup details").open = true;
+  }).catch(() => {});
+}
+
+// ===== 自選股卡片上的小分數（watchlist.js 的 自選卡片 用） =====
+//   走勢資料還沒載入時趨勢不完整，先顯示「…」，watchlist.js 載完迷你圖時會再畫一次
+function 健檢卡片分數(代號) {
+  if (!健檢走勢載入了 && typeof 走勢資料 === "undefined") return `<span class="watch-score">健檢 …</span>`;
+  const { 項目, 資料分 } = 健檢算(代號);
+  if (!項目.length) return "";
+  return `<span class="watch-score ${健檢分數類(資料分)}" title="資料健檢分數（1～100，50＝多空差不多），點卡片看細節。不是投資建議">健檢 <b>${資料分}</b></span>`;
+}
+
 健檢畫();
+// 自選股卡片比 健檢.js 先畫好（watchlist.js 排在前面），這時才有 健檢卡片分數，再畫一次
+if (typeof 自選畫 === "function") 自選畫();
