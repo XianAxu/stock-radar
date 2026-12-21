@@ -4,13 +4,24 @@
 # 產生 data-finance.js（財報資料），給 排雷.js 的健康檢查、個股總覽的「財務體質」區塊、選股篩選用
 from datetime import date, datetime
 
-from 證交所 import 抓財報, 抓董監質押, 讀紀錄, 存紀錄, 存成網頁資料, 台灣時區
+from 證交所 import 抓財報, 抓董監質押, 讀紀錄, 讀網頁資料, 存紀錄, 存成網頁資料, 台灣時區
 
 今天 = f"{datetime.now(台灣時區):%Y-%m-%d}"
 欄們 = ["毛利率", "營益率", "純益率", "EPS", "負債比", "流動比", "淨值", "ROE"]
 
 財報 = 抓財報()
-質押月份, 質押 = 抓董監質押()
+# 董監質押是每月一次的資料：抓不到就沿用上一次 data-finance.js 裡的，季報數字照樣更新
+#   （2026-12-21 證交所質押那份回了空內容，整支程式失敗、季報也跟著沒更新）
+try:
+    質押月份, 質押 = 抓董監質押()
+except Exception as 錯誤:
+    print(f"董監質押抓不到（{錯誤}），沿用上一次的")
+    try:
+        舊 = 讀網頁資料("data-finance.js")
+        質押月份 = 舊.get("質押月份")
+        質押 = {代號: x[9] for 代號, x in 舊["全部"].items() if len(x) > 9 and x[9] is not None}
+    except (OSError, ValueError, KeyError):
+        質押月份, 質押 = None, {}
 
 # 每一季存一份紀錄（申報期間有的公司已經是新的一季、有的還是上一季，分開存到各自那一季）
 季們 = {}

@@ -17,8 +17,18 @@ from datetime import datetime, timedelta, timezone
 
 
 def 要資料(網址, 重試等待=(10, 30)):
-    """向網址要 JSON 資料（大部分交易所的網址都是 JSON）"""
-    return json.loads(要原始(網址, 重試等待))
+    """向網址要 JSON 資料（大部分交易所的網址都是 JSON）
+    主機偶爾回 200 但內容是空的或維護網頁（不是 JSON）：等一下再要一次，跟 5xx 一樣最多再試兩次
+    2026-12-21 證交所 OpenAPI 董監質押（t187ap11_L）回了空內容，財報.py 那天沒更新"""
+    for 等待 in (*重試等待, None):
+        原始 = 要原始(網址, 重試等待)
+        try:
+            return json.loads(原始)
+        except json.JSONDecodeError:
+            if 等待 is None:
+                raise
+            print(f"回應不是 JSON（{len(原始)} bytes：{原始[:40]!r}），{等待} 秒後重試：{網址}")
+        time.sleep(等待)
 
 
 def 要原始(網址, 重試等待=(10, 30)):
