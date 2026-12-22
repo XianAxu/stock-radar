@@ -76,6 +76,14 @@ function 策略選的模擬(策略) {
   return N ? { 開始: 策略.模擬.開始, 淨值們: 策略.前N[N] } : 策略.模擬;
 }
 
+// 突破 20 日新高（資料裡 換股 是「每天」）：不是每天把股票換掉，是每檔買進後抱滿 10 個交易日才賣，
+//   每天只檢查有沒有空位（最多 10 檔），有空位才買當天突破的（策略.py 的 換股()）
+const 策略突破檔數 = 10;
+function 策略突破狀況(策略) {
+  const 幾檔 = 策略.模擬.持股.length;
+  return `模擬持股 ${幾檔}／${策略突破檔數} 檔・${幾檔 >= 策略突破檔數 ? "滿了，等有股票抱滿 10 個交易日賣掉才買新的" : "有空位，會買當天突破的"}`;
+}
+
 function 策略卡片(策略, 第幾個) {
   const [報酬, 大盤, 天數] = 策略績效(策略選的模擬(策略));
   const 方向 = 報酬 > 0 ? "up" : 報酬 < 0 ? "down" : "";
@@ -89,7 +97,7 @@ function 策略卡片(策略, 第幾個) {
       <div class="tile-head">
         <div>
           <div class="tile-name">${策略.名稱}</div>
-          <div class="tile-sub">${策略.換股 === "每天" ? "每天換股" : `每月${策略.換股 === "11號" ? " 11 號" : "初"}換股`}・${策略.名單.length} 檔</div>
+          <div class="tile-sub">${策略.換股 === "每天" ? "每檔抱 10 個交易日" : `每月${策略.換股 === "11號" ? " 11 號" : "初"}換股・${策略.名單.length} 檔`}</div>
         </div>
         <div class="tile-main ${方向}">${號(報酬, 2)}%<small>模擬 ${天數} 天${大盤 != null ? `・大盤 ${號(大盤, 2)}%` : ""}</small></div>
       </div>
@@ -99,7 +107,8 @@ function 策略卡片(策略, 第幾個) {
         ${策略.名單.length ? "" : `<li class="detail">今天沒有符合條件的股票</li>`}
       </ol>
       <div class="tile-foot">${異動.length ? 異動.join("　") : 策略.可比較 ? "名單跟上一個交易日一樣" : "第一天，明天開始會顯示新進／移出"}</div>
-      <div class="tile-foot">${策略.今天換股 ? `<span class="tag accent">今天換股</span> ` : ""}下次換股：${策略.下次換股}${策略.部位 < 1 ? "・目前只放一半資金" : ""}</div>
+      <div class="tile-foot">${策略.換股 === "每天" ? 策略突破狀況(策略)
+        : `${策略.今天換股 ? `<span class="tag accent">今天換股</span> ` : ""}下次換股：${策略.下次換股}${策略.部位 < 1 ? "・目前只放一半資金" : ""}`}</div>
       <div class="tile-more">看全部 ${策略.名單.length} 檔、模擬持股 ›</div>
     </article>`;
 }
@@ -392,7 +401,10 @@ function 策略打開(第幾個) {
     <div class="dialog-subtitle">模擬持股（${持股.length} 檔${策略進場日(持股)}；數字是買進以來的報酬）</div>
     ${策略持股晶片(持股)}
 
-    <div class="dialog-subtitle">今天的名單（${策略.名單.length} 檔；今天是換股日）</div>
+    ${策略.換股 === "每天" ? `<p class="ov-hint">${策略突破狀況(策略)}。</p>` : ""}
+
+    <div class="dialog-subtitle">今天的名單（${策略.名單.length} 檔${策略.換股 === "每天" ? "" : "；今天是換股日"}）</div>
+    ${策略.換股 === "每天" ? `<p class="ov-hint">名單每天都會變，但已經買的不會跟著換：每檔抱滿 10 個交易日才賣，空出位置才從當天名單由上往下買。</p>` : ""}
     <ol class="strategy-list">${策略.名單.map((x, i) => 策略一列(策略, x, i + 1)).join("")}</ol>`}
     ${!策略.上次換股 && 策略.移出.length ? `
       <div class="dialog-subtitle">跟上一個交易日比，移出名單</div>
@@ -419,7 +431,7 @@ function 策略畫() {
     : "";
   document.getElementById("strategy-note").innerHTML =
     `資料日期 ${短日期(資料.日期)}，營收用 ${資料.營收月份.replace("-", " 年 ")} 月（每月 11 號以後才換成上個月的）。${大盤句}` +
-    `名單每天更新；模擬只在換股日照名單買賣。回測是歷史，不是投資建議。`;
+    `名單每天更新；模擬只在換股日照名單買賣（突破 20 日新高是每檔抱 10 個交易日，有空位才買新的）。回測是歷史，不是投資建議。`;
   document.getElementById("strategy-tiles").innerHTML = 資料.策略們.map(策略卡片).join("");
   document.querySelectorAll("#strategy-tiles [data-strategy]").forEach((卡片) => {
     卡片.onclick = () => 策略打開(Number(卡片.dataset.strategy));
