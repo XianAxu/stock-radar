@@ -149,8 +149,11 @@ h1 { margin: 0; font-size: 24px; letter-spacing: 1px; }
   border: 1px solid var(--line);
   border-radius: 12px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
-  overflow: hidden;
+  max-height: min(50vh, 420px);   /* 結果多的時候清單自己往下捲，捲到底也不會帶著網頁一起捲 */
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
+.suggest-count { padding: 8px 14px; color: var(--muted); font-size: 12px; }
 .suggest button {
   display: flex;
   justify-content: space-between;
@@ -170,7 +173,12 @@ h1 { margin: 0; font-size: 24px; letter-spacing: 1px; }
 .suggest-empty { padding: 12px 14px; color: var(--muted); font-size: 13px; }
 /* 表單代號欄的搜尋建議（stock.js 的 代號搜尋）：接在輸入框正下方 */
 .code-pick { position: relative; }
-.code-suggest { top: 100%; left: 0; right: auto; width: max(100%, 260px); margin-top: 4px; z-index: 40; }
+/* 代號欄下面的「✓ 台積電 2330・收盤 …」；清單打開時先藏起來，清單才會貼著輸入框 */
+.code-name { color: var(--text); font-size: 13px; }
+.code-name.bad { color: var(--yellow); }
+form:has(.code-name) { align-items: start; }   /* 名稱出現時，旁邊那格不要跟著往下掉 */
+.code-name:empty, .code-pick:has(.code-suggest:not([hidden])) .code-name { display: none; }
+.code-suggest { max-height: 260px; top: 100%; left: 0; right: auto; width: max(100%, 260px); margin-top: 4px; z-index: 40; }
 /* 上櫃股票名稱旁的「櫃」、ETF 旁的「ETF」小字 */
 .market-tag {
   margin-left: 6px;

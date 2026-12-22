@@ -356,7 +356,7 @@
     <!-- ===== 定期定額試算（定期定額.js）：每月固定金額買一檔，算買了多少股、賺賠多少；計畫只存在這個瀏覽器 ===== -->
     <div id="dca-section" hidden>
       <form class="board hold-form dca-form" id="dca-form" autocomplete="off">
-        <label><span>代號</span><input id="dca-code" name="代號" placeholder="例如 0056" maxlength="7" required></label>
+        <label><span>代號</span><input id="dca-code" name="代號" placeholder="代號或名稱，例如 0056" maxlength="20" required></label>
         <label><span>每月金額（元）</span><input id="dca-amount" name="金額" type="number" inputmode="numeric" min="100" step="100" value="3000" required></label>
         <label><span>每月幾號扣款</span><input id="dca-day" name="日" type="number" inputmode="numeric" min="1" max="31" step="1" value="6" required></label>
         <label><span>從哪個月開始</span><input id="dca-start" name="開始" type="month" required></label>

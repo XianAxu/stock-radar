@@ -528,7 +528,8 @@ const 建議 = document.getElementById("suggest");
 const 所有代號 = [...Object.keys(個股名稱), ...Object.keys(ETF全部)];
 
 // 打代號開頭或名稱裡的字（中文也可以）找股票：全站搜尋、持股新增、已實現補記共用
-function 搜尋代號們(字, 幾個 = 8) {
+//   全部列出來（打一個字最多約 380 檔），清單自己可以往下捲（style.css 的 .suggest）
+function 搜尋代號們(字) {
   字 = 字.trim().toUpperCase();   // ETF 代號的英文字母是大寫（00631L），打小寫也找得到
   if (!字) return [];
   // 排序：打完整的（按 Enter 就是它）→ 名稱開頭就是這些字（打「鴻」先出鴻海）→ 名稱中間有這些字
@@ -538,8 +539,7 @@ function 搜尋代號們(字, 幾個 = 8) {
   };
   return 所有代號
     .filter((c) => c.startsWith(字) || 證券名稱(c).toUpperCase().includes(字))
-    .sort((a, b) => 名次(a) - 名次(b))   // 名次一樣的照原本順序（個股在前、ETF 在後）
-    .slice(0, 幾個);
+    .sort((a, b) => 名次(a) - 名次(b));   // 名次一樣的照原本順序（個股在前、ETF 在後）
 }
 // 欄位裡的字換成代號：本來就是代號，或剛好是某一檔的完整名稱（例如「台積電」）；都不是回傳 ""
 function 代號從字(字) {
@@ -555,14 +555,19 @@ function 搜尋建議列(c, 屬性 = "data-code") {
   return `<button type="button" ${屬性}="${c}"><span><b>${證券名稱(c)}</b> <span class="code">${c}</span>${標}</span>${漲}</button>`;
 }
 
+// 整份建議清單；超過 8 檔時最上面寫共有幾檔，才知道下面還有
+function 搜尋清單(結果, 字, 屬性) {
+  if (!結果.length) return `<div class="suggest-empty">找不到「${跳脫(字)}」</div>`;
+  return (結果.length > 8 ? `<div class="suggest-count">共 ${結果.length} 檔，可以往下捲</div>` : "")
+    + 結果.map((c) => 搜尋建議列(c, 屬性)).join("");
+}
+
 function 更新建議() {
   const 字 = 搜尋框.value.trim();
   if (!字) { 建議.hidden = true; return; }
-  const 結果 = 搜尋代號們(字);
-  建議.innerHTML = 結果.length
-    ? 結果.map((c) => 搜尋建議列(c)).join("")
-    : `<div class="suggest-empty">找不到「${跳脫(字)}」</div>`;
+  建議.innerHTML = 搜尋清單(搜尋代號們(字), 字);
   建議.hidden = false;
+  建議.scrollTop = 0;   // 改了字，從第一筆開始看
 }
 搜尋框.addEventListener("input", 更新建議);
 搜尋框.addEventListener("focus", 更新建議);
@@ -575,7 +580,10 @@ function 更新建議() {
   }
   if (事件.key === "Escape") 建議.hidden = true;
 });
-建議.addEventListener("click", () => { 建議.hidden = true; 搜尋框.value = ""; 搜尋框.blur(); });
+建議.addEventListener("click", (事件) => {
+  if (!事件.target.closest("[data-code]")) return;   // 點到「共幾檔」那行、捲軸：不要關
+  建議.hidden = true; 搜尋框.value = ""; 搜尋框.blur();
+});
 document.addEventListener("click", (事件) => {
   if (!事件.target.closest(".global-search")) 建議.hidden = true;
 });
@@ -583,24 +591,35 @@ document.addEventListener("click", (事件) => {
 // 表單裡的「代號」欄也能打中文搜尋：打字時下面跳出建議，點一下（或按 Enter 選第一個）就把代號填進去
 //   輸入框要放在 <label> 裡（建議清單接在 label 最後、絕對定位在輸入框下面）
 //   選了以後呼叫 選了(代號)：讓各自的表單更新提示、預覽
-function 代號搜尋(輸入框, 選了 = () => {}) {
+//   顯示名稱：輸入框下面寫出這是哪一檔（例如「✓ 台積電・收盤 2,195」），確認有沒有打錯；表單自己有提示的就不用
+function 代號搜尋(輸入框, 選了 = () => {}, { 顯示名稱 = false } = {}) {
   const 外框 = 輸入框.closest("label");
   外框.classList.add("code-pick");
   const 清單 = document.createElement("div");
   清單.className = "suggest code-suggest";
   清單.hidden = true;
+  const 名稱列 = document.createElement("small");
+  名稱列.className = "code-name";
+  if (顯示名稱) 外框.append(名稱列);
   外框.append(清單);
+  const 寫名稱 = () => {
+    const 字 = 輸入框.value.trim(), 代號 = 代號從字(字), 行情 = 代號 && 證券行情(代號);
+    名稱列.textContent = 代號 ? `✓ ${證券名稱(代號)} ${代號}${行情 ? `・收盤 ${逗(行情.收盤)}` : ""}`
+      : 字 && !搜尋代號們(字).length ? "找不到這個代號或名稱" : "";
+    名稱列.classList.toggle("bad", !代號);
+  };
+  寫名稱();   // 修改紀錄時，代號一開始就填好了
   const 關 = () => { 清單.hidden = true; };
-  const 選 = (代號) => { 輸入框.value = 代號; 關(); 選了(代號); };
+  const 選 = (代號) => { 輸入框.value = 代號; 關(); 寫名稱(); 選了(代號); };
   輸入框.addEventListener("input", () => {
     const 字 = 輸入框.value.trim();
-    const 結果 = 搜尋代號們(字, 6);
+    const 結果 = 搜尋代號們(字);
+    寫名稱();
     // 已經是完整的代號、而且只找到它自己：不用再跳清單
     if (!字 || (結果.length === 1 && 結果[0] === 字.toUpperCase())) { 關(); return; }
-    清單.innerHTML = 結果.length
-      ? 結果.map((c) => 搜尋建議列(c, "data-pick")).join("")
-      : `<div class="suggest-empty">找不到「${跳脫(字)}」</div>`;
+    清單.innerHTML = 搜尋清單(結果, 字, "data-pick");
     清單.hidden = false;
+    清單.scrollTop = 0;
   });
   輸入框.addEventListener("keydown", (事件) => {
     if (清單.hidden) return;
@@ -610,10 +629,12 @@ function 代號搜尋(輸入框, 選了 = () => {}) {
       if (第一個) { 事件.preventDefault(); 選(第一個.dataset.pick); }   // 先選股票，不要直接送出表單
     }
   });
-  // pointerdown（不是 click）：比輸入框失去焦點早，按到的才是清單上那一列
-  清單.addEventListener("pointerdown", (事件) => {
+  // 按下時擋掉「輸入框失去焦點」（不然清單會先關掉），放開才選；手機手指滑動清單時就不會誤選
+  清單.addEventListener("mousedown", (事件) => 事件.preventDefault());
+  清單.addEventListener("click", (事件) => {
+    事件.preventDefault();   // 清單在 <label> 裡面，不要讓點擊又跑去點輸入框
     const 列 = 事件.target.closest("[data-pick]");
-    if (列) { 事件.preventDefault(); 選(列.dataset.pick); }
+    if (列) 選(列.dataset.pick);
   });
   輸入框.addEventListener("blur", () => setTimeout(關, 150));
 }

@@ -177,7 +177,7 @@ function 已實現打開(模式) {
   表單.elements.賣.value = 已實現數字字(舊 ? 舊.賣價 : 行情 ? 行情.收盤 : 0, 4);
   if (表單.elements.本) 表單.elements.本.value = 已實現數字字(舊 ? 舊.成本 : 0, 4);
   已實現換填法(要的填法);
-  if (!持有) 代號搜尋(表單.elements.代號, () => 已實現更新預覽());   // 打中文名稱也能找（stock.js）
+  if (!持有) 代號搜尋(表單.elements.代號, () => 已實現更新預覽(), { 顯示名稱: true });   // 打中文名稱也能找，下面寫出是哪一檔（stock.js）
   已實現視窗.showModal();
   (持有 ? 表單.elements.賣 : 表單.elements.代號).focus();
 }

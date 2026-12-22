@@ -326,7 +326,7 @@ function 定額編輯卡片(計畫, 第幾) {
     <li class="watch-card dca-card dca-editing">
       <form class="hold-form dca-edit-form" data-dca-form="${第幾}" autocomplete="off">
         <div class="dca-edit-title"><b>修改計畫</b><span class="code">${證券名稱(計畫.代號) || ""}</span></div>
-        <label><span>代號</span><input name="代號" value="${計畫.代號}" maxlength="7"></label>
+        <label><span>代號</span><input name="代號" value="${計畫.代號}" maxlength="20"></label>
         <label><span>每月金額（元）</span><input name="金額" type="number" inputmode="numeric" min="100" step="100" value="${計畫.金額}"></label>
         <label><span>每月幾號扣款</span><input name="日" type="number" inputmode="numeric" min="1" max="31" step="1" value="${計畫.日}"></label>
         <label><span>從哪個月開始</span><input name="開始" type="month" min="${定額開始框.min}" max="${定額開始框.max}" value="${開始}"></label>
@@ -441,22 +441,26 @@ const 定額畫卡片們 = () => {
 
 // ===== 4. 表單 =====
 function 定額更新提示() {
-  const 代號 = 定額代號框.value.trim().toUpperCase();
+  const 字 = 定額代號框.value.trim();
+  const 代號 = 代號從字(字);   // 代號或完整名稱都可以
   const 名稱 = 代號 && 證券名稱(代號);
+  const 還在打 = 字 && !名稱 && 搜尋代號們(字).length > 0;   // 打到一半、下面有清單可以選：先不要說找不到
   const 行情 = 名稱 && 證券行情(代號);
-  定額提示.className = "hold-hint" + (代號 && !名稱 ? " bad" : 名稱 ? " ok" : "");
-  定額提示.textContent = !代號 ? "例如 0056、00878、2330；ETF 和個股都可以"
-    : !名稱 ? "找不到這個代號（上市、上櫃的個股和 ETF 才有）"
+  定額提示.className = "hold-hint" + (名稱 ? " ok" : 字 && !還在打 ? " bad" : "");
+  定額提示.textContent = !字 ? "打代號或名稱都能找，例如 0056、高股息、台積電"
+    : 還在打 ? "從清單選一檔"
+    : !名稱 ? "找不到這個代號或名稱（上市、上櫃的個股和 ETF 才有）"
     : `${名稱}・今天收盤 ${行情 ? 定額價(行情.收盤) : "—"}`;
 }
 定額代號框.addEventListener("input", 定額更新提示);
+代號搜尋(定額代號框, 定額更新提示);   // 打一部分就跳出清單（stock.js），選了就填代號
 定額更新提示();
 
 // 讀表單（最上面的新增表單、卡片裡的修改表單欄位名稱一樣）、檢查有沒有填錯；錯了回傳說明文字
 function 定額讀表單(表單) {
   const 值 = (名) => 表單.elements[名].value;
   return {
-    代號: 值("代號").trim().toUpperCase(),
+    代號: 代號從字(值("代號")),
     金額: Math.round(Number(值("金額"))),
     日: Math.round(Number(值("日"))),
     開始: 值("開始"),
@@ -464,7 +468,7 @@ function 定額讀表單(表單) {
   };
 }
 function 定額檢查({ 代號, 金額, 日, 開始 }) {
-  if (!證券名稱(代號)) return "找不到這個代號（上市、上櫃的個股和 ETF 才有）";
+  if (!證券名稱(代號)) return "找不到這個代號或名稱，請從清單選一檔（上市、上櫃的個股和 ETF 才有）";
   if (!(金額 >= 100)) return "每月金額至少 100 元（券商定期定額通常最低 1,000 或 3,000 元）";
   if (!(日 >= 1 && 日 <= 31)) return "扣款日要填 1～31";
   if (!/^\d{4}-\d{2}$/.test(開始) || 開始 < 定額開始框.min || 開始 > 定額開始框.max) {
@@ -508,6 +512,8 @@ function 定額開始編輯(第幾) {
   定額編輯中 = 第幾;   // 一次只改一張：點另一張的 ✎，原本那張就取消
   if (定額全部改中) { 定額全部改中 = false; 定額畫全部改(); }   // 同時只開一個修改表單
   定額畫卡片們();
+  const 代號框 = 定額清單區.querySelector('[data-dca-form] input[name="代號"]');
+  if (代號框) 代號搜尋(代號框, undefined, { 顯示名稱: true });
   const 框 = 定額清單區.querySelector('[data-dca-form] input[name="金額"]');
   if (框) { 框.focus({ preventScroll: true }); 框.select(); }
 }
