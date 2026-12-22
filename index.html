@@ -4,6 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AI 股市雷達</title>
+  <!-- 網站小圖示：瀏覽器分頁用 icon.svg，手機加到主畫面用 icon-180.png；theme-color＝手機瀏覽器上面那條的顏色 -->
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <meta name="theme-color" content="#070b14">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -342,6 +346,7 @@
       <ol class="watch-list" id="hold-list"></ol>
       <!-- 已實現損益：賣出紀錄、累計賺賠（已實現.js） -->
       <section class="board market hold-realized" id="hold-realized"></section>
+      <p class="note backup-line">這些紀錄只存在這個瀏覽器。<button class="ghost-btn" type="button" data-backup-open>備份／還原</button></p>
       <!-- 持股健檢：每檔持股的營收、趨勢、基本面、籌碼整理（健檢.js） -->
       <section class="board hold-compare" id="hold-checkup" hidden></section>
       <!-- 策略對照：勾選照某個策略買的持股，依規則整理續抱／賣出／買進（對照.js） -->
@@ -410,6 +415,11 @@
       <div id="us-detail"></div>
     </dialog>
 
+    <!-- 備份／還原（備份.js） -->
+    <dialog class="sector-dialog" id="backup-dialog">
+      <div id="backup-detail"></div>
+    </dialog>
+
     <!-- 資料健康檢查的詳情視窗 -->
     <dialog class="sector-dialog health-dialog" id="health-dialog">
       <div id="health-detail"></div>
@@ -428,6 +438,7 @@
 
   <footer>
     資料來源：臺灣證券交易所、證券櫃檯買賣中心、臺灣集中保管結算所（上市、上櫃個股與 ETF）。僅供研究參考，非投資建議。
+    <button class="footer-btn" type="button" data-backup-open>備份／還原我的資料</button>
   </footer>
 
   <!-- 先載入資料，再載入畫圖的程式 -->
@@ -449,11 +460,9 @@
   <script src="data-etf.js"></script>
   <script src="data-risk.js"></script>
   <script src="data-finance.js"></script>
-  <script src="data-news.js"></script>
   <script src="data-futures.js"></script>
   <script src="data-chips.js"></script>
   <script src="data-events.js"></script>
-  <script src="data-finance-trend.js"></script>
   <script src="data-strategy.js"></script>
   <script src="data-ai.js"></script>
   <!-- 全站共用的小工具，要排在所有程式前面 -->
@@ -495,5 +504,9 @@
   <!-- 總覽首頁：用到 watchlist.js、持股.js 的名字，要排在它們後面 -->
   <script src="總覽.js"></script>
   <script src="health.js"></script>
+  <script src="備份.js"></script>
+  <!-- 網頁畫好才下載重大訊息、財報趨勢（延後.js）；返回鍵、回到原本分頁（返回.js）要排最後 -->
+  <script src="延後.js"></script>
+  <script src="返回.js"></script>
 </body>
 </html>

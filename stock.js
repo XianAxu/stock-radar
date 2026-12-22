@@ -384,10 +384,14 @@ function 區塊大戶(大戶) {
     </section>`;
 }
 
+// 資料還在背景下載（延後.js）：先放一格「載入中」，下載完 延後補總覽() 會換掉
+const 區塊載入中 = (id, 標題, 代號) => `
+    <section class="ov-section" id="${id}" data-for="${代號}"><h3>${標題}</h3><p class="note">載入中…</p></section>`;
+
 // 近期重大訊息（data-news.js，重大訊息.py 每天更新）：最近 30 天公司在公開資訊觀測站公布的消息
 // 先顯示最新 3 則，其他的點開才看；全文要到公開資訊觀測站看（這裡只有主旨）
 function 區塊重大訊息(代號) {
-  if (typeof 重大訊息資料 === "undefined") return "";
+  if (typeof 重大訊息資料 === "undefined") return 延後好了 ? "" : 區塊載入中("ov-news", "近期重大訊息", 代號);
   const 訊息們 = 重大訊息資料.訊息[代號] || [];
   const 一則 = ([日期, 時間, 主旨]) => `
     <li><span class="news-time">${短日期(日期)} ${時間}</span><span class="news-text">${跳脫(主旨)}</span></li>`;
@@ -413,6 +417,24 @@ function 總覽先關掉() {
   const 視窗 = document.getElementById("stock-dialog");
   if (視窗.open) 視窗.close();
 }
+
+// 總覽很長：上面放一排「跳到」按鈕，往下捲也黏在頂端（畫面裡每一段開頭放一個 總覽段落）
+const 總覽段落們 = ["健檢", "走勢", "消息", "籌碼", "基本面", "族群"];
+const 總覽段落 = (名) => `<div class="ov-anchor" data-anchor="${名}"></div>`;
+const 總覽跳到列 = `<nav class="ov-jump" aria-label="跳到">${總覽段落們.map((名) => `<button type="button" data-jump="${名}">${名}</button>`).join("")}</nav>`;
+
+// 目前看到哪一段：最後一個已經捲到頂端的段落；捲到最底就是最後一段
+function 總覽標目前() {
+  const 視窗 = document.getElementById("stock-dialog");
+  const 列 = 視窗.querySelector(".ov-jump");
+  if (!列) return;   // ETF 總覽很短，沒有這排按鈕
+  const 線 = 列.getBoundingClientRect().bottom + 24;
+  const 段們 = [...視窗.querySelectorAll(".ov-anchor")];
+  const 到底 = 視窗.scrollTop > 0 && 視窗.scrollTop + 視窗.clientHeight >= 視窗.scrollHeight - 2;
+  const 目前 = 到底 ? 段們.at(-1) : 段們.filter((x) => x.getBoundingClientRect().top <= 線).at(-1) || 段們[0];
+  列.querySelectorAll("button").forEach((鈕) => 鈕.classList.toggle("active", 鈕.dataset.jump === 目前.dataset.anchor));
+}
+document.getElementById("stock-dialog").addEventListener("scroll", 總覽標目前, { passive: true });
 
 function 打開總覽(代號) {
   if (是ETF(代號)) return ETF打開總覽(代號);   // ETF 的總覽長得不一樣（etf.js）
@@ -449,27 +471,36 @@ function 打開總覽(代號) {
       </div>
     </div>
     ${標籤 ? `<div class="tags">${標籤}</div>` : ""}
+    ${總覽跳到列}
+    ${總覽段落("健檢")}
     ${排雷區塊(代號)}
     ${typeof 健檢總覽區塊 === "function" ? 健檢總覽區塊(代號) : ""}
+    ${總覽段落("走勢")}
     ${走勢區塊(代號)}
     ${區塊一年(代號)}
     ${支撐區塊(代號)}
+    ${總覽段落("消息")}
     ${typeof 消息區塊 === "function" ? 消息區塊(代號) : ""}
     ${區塊重大訊息(代號)}
     ${typeof 補充區塊活動 === "function" ? 補充區塊活動(代號) : ""}
+    ${總覽段落("籌碼")}
     ${區塊法人(雷達資料.全部[代號], 代號)}
     ${區塊量能(量)}
+    ${區塊融資(融資資料.全部[代號])}
+    ${typeof 補充區塊籌碼 === "function" ? 補充區塊籌碼(代號) : ""}
+    ${區塊大戶(個股大戶[代號])}
+    ${總覽段落("基本面")}
     ${區塊基本面(代號)}
     ${區塊財報(代號)}
     ${typeof 補充區塊趨勢 === "function" ? 補充區塊趨勢(代號) : ""}
-    ${區塊融資(融資資料.全部[代號])}
-    ${typeof 補充區塊籌碼 === "function" ? 補充區塊籌碼(代號) : ""}
+    ${總覽段落("族群")}
     ${區塊族群(族群)}
-    ${區塊大戶(個股大戶[代號])}
     <p class="note">標籤由資料自動產生，只描述當天的數字，不代表買賣建議。</p>`;
 
   const 視窗 = document.getElementById("stock-dialog");
   視窗.showModal();
+  視窗.scrollTop = 0;   // 從一檔換看另一檔時，從最上面開始看
+  總覽標目前();
   走勢畫(代號);   // 走勢圖要等資料載入，所以視窗打開後再畫（chart.js）
   支撐畫(代號);   // 支撐壓力也用走勢資料（支撐.js）
   一年補畫(代號);   // 52 週高低也在走勢資料裡
@@ -486,6 +517,8 @@ document.addEventListener("click", (事件) => {
 });
 document.getElementById("stock-dialog").addEventListener("click", (事件) => {
   if (事件.target.id === "stock-dialog") 事件.target.close();
+  const 跳 = 事件.target.closest("[data-jump]");
+  if (跳) 事件.currentTarget.querySelector(`[data-anchor="${跳.dataset.jump}"]`).scrollIntoView({ block: "start" });
 });
 
 // ===== 6. 標題列的全站搜尋 =====

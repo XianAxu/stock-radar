@@ -31,11 +31,17 @@ function 分頁列淡出() {
   分頁列.classList.toggle("more-right", 還能往右 > 2);
 }
 
+// 目前分頁記在網址最後面（例如 …/#hold），重新整理、加到書籤都會回到那一頁；總覽就不加
+//   打開網頁時先記下來，等所有程式載入完，返回.js 再切過去（第一次「切換分頁("home")」會把網址清掉）
+const 分頁一開始 = Object.hasOwn(分頁們, location.hash.slice(1)) ? location.hash.slice(1) : "home";
+
 function 切換分頁(分頁) {
   for (const [名稱, 設定] of Object.entries(分頁們)) {
     document.getElementById(設定.區塊).hidden = 名稱 !== 分頁;
   }
   document.getElementById("date").textContent = 分頁們[分頁].日期;
+  // replaceState＝改網址但不多一筆瀏覽紀錄，按返回鍵才不會一頁一頁倒退
+  history.replaceState(history.state, "", location.pathname + location.search + (分頁 === "home" ? "" : `#${分頁}`));
   let 選中 = null;
   document.querySelectorAll("#sections button").forEach((按鈕) => {
     按鈕.classList.toggle("active", 按鈕.dataset.section === 分頁);

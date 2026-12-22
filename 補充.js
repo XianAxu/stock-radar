@@ -78,6 +78,7 @@ function 補充區塊活動(代號) {
 
 // ===== 3. 財報季度趨勢 =====
 function 補充區塊趨勢(代號) {
+  if (typeof 財報趨勢資料 === "undefined" && !延後好了) return 區塊載入中("ov-trend", "財報季度趨勢", 代號);
   const t = 補充趨勢(代號);
   if (!t || t[0].every((x) => x == null)) return "";
   const 季們 = 財報趨勢資料.季們;

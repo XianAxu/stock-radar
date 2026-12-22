@@ -85,6 +85,8 @@ footer {
   font-size: 12px;
 }
 
+.footer-btn { display: block; margin-top: 8px; padding: 6px 0; background: none; border: none; color: var(--text); font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
 /* 漲跌顏色：任何元素加上 up／down 就會變紅／綠 */
 .up { color: var(--buy); }
 .down { color: var(--sell); }
@@ -1282,6 +1284,15 @@ body:has(dialog[open]) { overflow: hidden; }
 
 /* --- 每一個區塊（行情、法人、融資、族群、大戶） --- */
 .ov-section { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+/* 個股總覽的「跳到」按鈕（stock.js）：往下捲時黏在視窗頂端；一排放不下就左右滑
+   top 是負的：黏住的位置會從視窗的留白算起，往上補回留白，按鈕上面才不會露出一截文字 */
+.ov-jump { position: sticky; top: -18px; z-index: 5; display: flex; gap: 6px; margin: 14px -20px 0; padding: 8px 20px; overflow-x: auto; scrollbar-width: none; background: var(--panel); border-bottom: 1px solid var(--line); }
+.ov-jump::-webkit-scrollbar { display: none; }
+.ov-jump button { flex: 1 0 auto; min-height: 32px; padding: 0 10px; background: none; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.ov-jump button:hover { color: var(--text); border-color: var(--muted); }
+.ov-jump button.active { color: var(--text); border-color: var(--accent); }
+@media (max-width: 600px) { .ov-jump { top: -16px; margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; } }   /* 手機視窗的留白是 16px */
+.ov-anchor { scroll-margin-top: 32px; }
 .ov-section h3 { margin: 0 0 10px; font-size: 14px; color: var(--muted); font-weight: 600; }
 .ov-section h3 small { font-weight: 400; margin-left: 6px; }
 
@@ -1640,6 +1651,20 @@ b.accent { color: var(--accent); }
 .hold-pl b { display: block; font-size: 18px; line-height: 1.2; }
 .hold-pl span { font-size: 13px; }
 .hold-tools { display: flex; flex-direction: column; gap: 2px; }
+
+/* 備份／還原視窗（備份.js） */
+.backup-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.backup-text { margin: 12px 0; font-size: 14px; line-height: 1.7; }
+.backup-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.backup-table th, .backup-table td { padding: 8px 4px; border-bottom: 1px solid var(--line); text-align: right; font-weight: 400; }
+.backup-table th:first-child { text-align: left; }
+.backup-table thead th { color: var(--muted); font-size: 13px; }
+.backup-msg { margin: 12px 0 0; font-size: 14px; }
+.backup-msg.bad { color: var(--yellow); }
+.backup-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.backup-buttons .ghost-btn { border-radius: 8px; }
+
+/* 持股卡片右上的 賣 ✎ ✕ */
 .hold-tools .hold-sell { font-size: 13px; }   /* 「賣」用字不用圖示，大小跟 ✎ ✕ 差不多 */
 /* 手機、平板用手指按：按鈕放大到 34×32，才不會想按 ✎ 卻按到 ✕；往右伸進卡片的留白，不擠到損益數字 */
 @media (hover: none), (max-width: 600px) {
