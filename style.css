@@ -325,7 +325,7 @@ form:has(.code-name) { align-items: start; }   /* 名稱出現時，旁邊那格
 /* 「常用組合」「排序」這種一排按鈕：前面一個小標籤，後面是外框按鈕 */
 .presets { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 16px; }
 .presets-label { color: var(--muted); font-size: 13px; }
-#filter-presets button, .ghost-btn {
+.ghost-btn, .filter-options button {
   background: var(--panel);
   color: var(--text);
   border: 1px solid var(--line);
@@ -335,10 +335,10 @@ form:has(.code-name) { align-items: start; }   /* 名稱出現時，旁邊那格
   font-family: inherit;
   cursor: pointer;
 }
-#filter-presets button:hover, .ghost-btn:hover { border-color: var(--accent); }
+.ghost-btn:hover, .filter-options button:hover { border-color: var(--accent); }
 /* 外框按鈕「選到了」：外框和字變藍綠色（常用組合、自選股排序、走勢圖和首頁大盤的切換）
    要排在上面的 :hover 後面，滑鼠移到選到的按鈕上時才會維持藍綠色 */
-#filter-presets button.active, .watch-sort-buttons .active, .chart-tabs button.active,
+.filter-options button.active, .ghost-btn.filter-add, .watch-sort-buttons .active, .chart-tabs button.active,
 .etf-types .active, .etf-sub button.active {
   color: var(--accent);
   border-color: var(--accent);
@@ -949,18 +949,38 @@ body:has(dialog[open]) { overflow: hidden; }
 
 
 /* == 12 分頁：選股篩選 =============================================== */
-#filter-presets { display: flex; gap: 8px; flex-wrap: wrap; }
+/* 組合卡片：名稱、現在幾檔、一句說明；選到的藍綠外框。電腦一排 4 張，手機一排、左右滑 */
+.filter-sets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 4px 0 16px; }
+.filter-set { position: relative; display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.filter-set:hover { border-color: var(--accent); }
+.filter-set.active { border-color: var(--accent); background: rgba(var(--accent-rgb), 0.08); }
+.filter-set button { background: none; border: none; color: var(--text); font-family: inherit; cursor: pointer; }
+.filter-set-main { flex: 1; min-width: 0; padding: 10px 12px; text-align: left; display: flex; flex-direction: column; gap: 3px; }
+.filter-set-name { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.filter-set-main b { font-size: 13px; color: var(--accent); }
+.filter-set-main small { color: var(--muted); font-size: 12px; line-height: 1.45; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.filter-set:has(.filter-set-remove) .filter-set-name { padding-right: 22px; }
+.filter-set .filter-set-remove { position: absolute; top: 2px; right: 2px; width: 32px; height: 32px; color: var(--muted); font-size: 13px; }
+.filter-set .filter-set-remove:hover { color: var(--text); }
 
-/* 一個條件一列：欄位、比較、數字、單位、刪除 */
-.rule {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--line);
-}
-.rule select, .rule input {
+/* 條件小標籤：左邊點了改數字，右邊 ✕ 拿掉 */
+.rule-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.rule-chips .note { margin: 0; }
+.rule-chip { display: flex; align-items: stretch; max-width: 100%; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.rule-chip:hover, .rule-chip.active { border-color: var(--accent); }
+.rule-chip button { background: none; border: none; color: var(--text); font-family: inherit; cursor: pointer; }
+.rule-edit { display: flex; flex-direction: column; gap: 1px; min-width: 0; padding: 6px 2px 6px 12px; font-size: 14px; text-align: left; }
+.rule-edit b { white-space: nowrap; }
+.rule-edit small { color: var(--muted); font-size: 12px; }
+.rule-edit small:empty { display: none; }
+.rule-chip .rule-remove { flex: none; width: 36px; color: var(--muted); font-size: 14px; }
+.rule-chip .rule-remove:hover { color: var(--text); }
+
+/* 點了標籤，下面出現的修改區 */
+.rule-panel { margin-top: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.rule-edit-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.rule { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.rule select, .rule input, .filter-save-form input {
   background: var(--bg);
   color: var(--text);
   border: 1px solid var(--line);
@@ -969,22 +989,26 @@ body:has(dialog[open]) { overflow: hidden; }
   font-family: inherit;
   font-size: 14px;
 }
-.rule select:focus, .rule input:focus { outline: none; border-color: var(--accent); }
-.rule-field { min-width: 150px; }
-.rule-value { width: 100px; }
-.rule-unit { color: var(--muted); font-size: 13px; min-width: 20px; }
-.rule-remove {
-  margin-left: auto;
-  background: none;
-  border: none;
-  color: var(--muted);
-  font-size: 16px;
-  cursor: pointer;
-  padding: 4px 8px;
-}
-.rule-remove:hover { color: var(--buy); }
-.rule-hint { flex-basis: 100%; color: var(--muted); font-size: 12px; margin-top: -2px; }
-.filter-actions { display: flex; gap: 8px; margin-top: 12px; }
+.rule select:focus, .rule input:focus, .filter-save-form input:focus { outline: none; border-color: var(--accent); }
+.rule-value { width: 110px; min-width: 0; }
+.rule-unit { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.rule-hint { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 3px 0 0; }
+.filter-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.filter-options .filter-custom { color: var(--muted); border-style: dashed; background: none; }
+
+.filter-actions, .filter-save-form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.filter-actions [hidden], .filter-save-form[hidden] { display: none; }
+.filter-save-form input { flex: 1; min-width: 0; max-width: 260px; }
+
+/* 選條件視窗：高度固定（換類別時不會忽大忽小），只有中間的清單捲動，「看結果」一直在最下面 */
+.filter-pick-box { display: flex; flex-direction: column; height: min(calc(85vh - 40px), 640px); }
+.filter-pick-box .search { width: 100%; box-sizing: border-box; margin: 12px 0 10px; flex: none; }
+.filter-pick-groups { flex: none; flex-wrap: wrap; }
+.filter-pick-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin-top: 10px; border-top: 1px solid var(--line); }
+.filter-pick { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.filter-pick-name { font-size: 14px; font-weight: 600; }
+.filter-pick-name small { margin-left: 8px; color: var(--muted); font-size: 12px; font-weight: 400; }
+.ghost-btn.filter-pick-done { flex: none; margin-top: 12px; padding: 10px; font-size: 14px; }
 
 /* 結果表格：表頭可以點來排序 */
 .filter-result { margin-top: 16px; }
@@ -994,11 +1018,14 @@ body:has(dialog[open]) { overflow: hidden; }
 .filter-table th.sortable:hover, .filter-table th.sorted { color: var(--accent); }
 .filter-table td.empty { text-align: center; color: var(--muted); padding: 24px; }
 
-@media (max-width: 600px) {
-  .rule-field { flex: 1 1 100%; }   /* 欄位選單獨占一行，比較和數字在下一行 */
-  .rule-op { flex: 0 0 auto; width: 120px; }
-  .rule-value { flex: 1 1 0; width: auto; min-width: 0; }
-  .rule-remove { margin-left: 0; padding: 4px; }
+@media (max-width: 1000px) { .filter-sets { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 760px) {
+  .filter-sets { display: flex; overflow-x: auto; scrollbar-width: none; margin: 4px -16px 14px; padding: 0 16px; }
+  .filter-sets::-webkit-scrollbar { display: none; }
+  .filter-set { flex: 0 0 190px; }
+  .filter-pick-groups { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+  .filter-pick-groups::-webkit-scrollbar { display: none; }
+  .filter-pick-groups button { flex: none; }
 }
 
 
@@ -1775,7 +1802,7 @@ b.accent { color: var(--accent); }
 .mine-dot-warn { color: var(--yellow); }
 
 /* 選股篩選：排除開關、結果標題的小字、警訊欄 */
-.mine-toggle { display: flex; align-items: center; gap: 8px; padding: 4px 0 10px; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 14px; }
+.mine-toggle { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 10px 0 0; border-top: 1px solid var(--line); cursor: pointer; font-size: 14px; }
 .mine-toggle input { width: 16px; height: 16px; accent-color: var(--accent); flex: none; }
 .mine-toggle small { color: var(--muted); font-size: 12px; margin-left: 4px; }
 .mine-removed { display: block; margin-top: 4px; font-size: 12px; font-weight: 400; color: var(--muted); }

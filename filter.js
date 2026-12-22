@@ -1,5 +1,7 @@
 // 選股篩選器：組合多個條件，找出同時符合的股票
 // 用 stock.js 建好的索引（個股名稱、個股族群、族群名次、個股大戶）
+// 畫面由上到下：組合卡片（自己存的＋常用）→ 條件小標籤（點了在下面改數字）→ 結果表格
+// 「＋ 新增條件」打開 #filter-dialog：先選類別或搜尋，再點現成的選項
 
 // ===== 1. 可以篩選的欄位 =====
 // 取值：從一檔股票的資料拿出數字；單位：顯示用；位數：小數點後幾位
@@ -65,18 +67,91 @@ const 欄位們 = {
   注意警訊數: { 取值: (r) => 排雷注意數(r.代號), 單位: "項", 位數: 0, 群組: "排雷", 說明: "注意股、負債比過高、短期償債壓力、本業虧損、董監高質押、營收衰退、趨勢往下、法人連賣、融資暴增、大戶減少、低價股；例如 ≤ 0 只留完全沒警訊的", 小的好: true },
 };
 
+// 選條件視窗裡每個欄位的現成選項：[比較, 數字, 按鈕上的字（不寫就是「3 天以上」「15 倍以下」）]
+// 只是方便點的常見門檻，不是建議；想要別的數字按「自訂」
+const 篩選選項們 = {
+  今日漲幅: [[">=", 3, "漲 3% 以上"], [">=", 5, "漲 5% 以上"], ["<=", -3, "跌 3% 以上"]],
+  收盤價: [["<=", 50], ["<=", 100], [">=", 500]],
+  成交量: [[">=", 500], [">=", 1000], [">=", 5000]],
+  量增倍數: [[">=", 1.5], [">=", 2], [">=", 3]],
+  當沖比: [["<=", 20], ["<=", 40], [">=", 50]],
+  外資買賣超: [[">=", 100, "買超 100 張以上"], [">=", 1000, "買超 1,000 張以上"], ["<=", -1000, "賣超 1,000 張以上"]],
+  投信買賣超: [[">=", 50, "買超 50 張以上"], [">=", 500, "買超 500 張以上"], ["<=", -50, "賣超 50 張以上"]],
+  自營商買賣超: [[">=", 50, "買超 50 張以上"], [">=", 500, "買超 500 張以上"], ["<=", -50, "賣超 50 張以上"]],
+  三大法人合計: [[">=", 100, "買超 100 張以上"], [">=", 1000, "買超 1,000 張以上"], ["<=", -1000, "賣超 1,000 張以上"]],
+  外資連續天數: [[">=", 3, "連買 3 天以上"], [">=", 5, "連買 5 天以上"], ["<=", -3, "連賣 3 天以上"]],
+  投信連續天數: [[">=", 3, "連買 3 天以上"], [">=", 5, "連買 5 天以上"], ["<=", -3, "連賣 3 天以上"]],
+  外資持股比例: [[">=", 10], [">=", 30], ["<=", 5]],
+  外資持股5日變化: [[">=", 0.5, "增加 0.5 以上"], [">=", 1, "增加 1 以上"], ["<=", -0.5, "減少 0.5 以上"]],
+  距5日線: [[">=", 0, "在線上"], ["<=", 0, "在線下"], [">=", 5, "高 5% 以上"]],
+  距20日線: [[">=", 0, "在線上"], ["<=", 0, "在線下"], ["<=", -10, "低 10% 以上"]],
+  站上20日線天數: [[">=", 1, "站上 1 天以上"], [">=", 5, "站上 5 天以上"], ["<=", -1, "跌破中"]],
+  "60日價格位置": [[">=", 100, "創 60 日新高"], [">=", 80, "偏高（80% 以上）"], ["<=", 20, "偏低（20% 以下）"]],
+  距60日高點: [[">=", -3, "離高點 3% 內"], [">=", -10, "離高點 10% 內"], ["<=", -20, "比高點低 20% 以上"]],
+  距60日低點: [["<=", 5, "離低點 5% 內"], ["<=", 10, "離低點 10% 內"], [">=", 30, "比低點高 30% 以上"]],
+  融資餘額: [["<=", 500], [">=", 1000], [">=", 10000]],
+  融資今日增減: [[">=", 100, "增加 100 張以上"], ["<=", -100, "減少 100 張以上"]],
+  融資5日增減: [[">=", 500, "增加 500 張以上"], ["<=", -500, "減少 500 張以上"]],
+  融資5日增減比例: [["<=", 0, "沒有增加"], [">=", 10, "增加 10% 以上"], ["<=", -10, "減少 10% 以上"]],
+  融券餘額: [[">=", 100], [">=", 1000]],
+  融券今日增減: [[">=", 50, "增加 50 張以上"], ["<=", -50, "減少 50 張以上"]],
+  券資比: [[">=", 10], [">=", 30]],
+  融資使用率: [["<=", 10], [">=", 20], [">=", 40]],
+  借券賣出餘額: [["<=", 100], [">=", 1000], [">=", 10000]],
+  借券賣出5日增減: [["<=", -100, "減少 100 張以上"], [">=", 100, "增加 100 張以上"], [">=", 1000, "增加 1,000 張以上"]],
+  族群今日漲幅: [[">=", 0, "上漲"], [">=", 1, "漲 1% 以上"], ["<=", -1, "跌 1% 以上"]],
+  族群5日漲幅: [[">=", 3, "漲 3% 以上"], [">=", 5, "漲 5% 以上"], ["<=", -3, "跌 3% 以上"]],
+  族群資金比重變化: [[">=", 0.1, "增加 0.1 以上"], [">=", 0.5, "增加 0.5 以上"], ["<=", -0.1, "減少 0.1 以上"]],
+  族群今日名次: [["<=", 3, "前 3 名"], ["<=", 5, "前 5 名"], ["<=", 10, "前 10 名"]],
+  千張大戶比例: [[">=", 40], [">=", 60], [">=", 80]],
+  散戶比例: [["<=", 10], ["<=", 20], [">=", 40]],
+  股東人數: [["<=", 10000], [">=", 50000], [">=", 100000]],
+  千張大戶週變化: [[">=", 0.5, "增加 0.5 以上"], [">=", 1, "增加 1 以上"], ["<=", -1, "減少 1 以上"]],
+  本益比: [["<=", 10], ["<=", 15], ["<=", 20]],
+  殖利率: [[">=", 3], [">=", 5], [">=", 7]],
+  股價淨值比: [["<=", 1], ["<=", 1.5], ["<=", 3]],
+  營收月增率: [[">=", 0, "比上個月多"], [">=", 10], [">=", 30]],
+  營收年增率: [[">=", 0, "比去年多"], [">=", 20], [">=", 50]],
+  累計營收年增率: [[">=", 0, "比去年多"], [">=", 10], [">=", 30]],
+  營收創新高月數: [[">=", 3], [">=", 6], [">=", 12, "創一年新高"]],
+  毛利率: [[">=", 20], [">=", 30], [">=", 50]],
+  營業利益率: [[">=", 0, "本業有賺"], [">=", 10], [">=", 20]],
+  稅後純益率: [[">=", 0, "有賺錢"], [">=", 10], [">=", 20]],
+  累計每股盈餘: [[">=", 1], [">=", 3], [">=", 10]],
+  ROE: [[">=", 8], [">=", 15], [">=", 20]],
+  負債比: [["<=", 30], ["<=", 50], ["<=", 60]],
+  流動比: [[">=", 100], [">=", 150], [">=", 200]],
+  每股淨值: [[">=", 10], [">=", 20], [">=", 50]],
+  董監質押比: [["<=", 0, "完全沒質押"], ["<=", 10], ["<=", 30]],
+  單季毛利率年增: [[">=", 0, "比去年高"], [">=", 3, "高 3 以上"], [">=", 5, "高 5 以上"]],
+  單季營益率年增: [[">=", 0, "比去年高"], [">=", 3, "高 3 以上"], [">=", 5, "高 5 以上"]],
+  單季每股盈餘: [[">=", 0, "有賺錢"], [">=", 1], [">=", 3]],
+  單季每股盈餘年增: [[">=", 0, "比去年多"], [">=", 0.5, "多 0.5 元以上"], [">=", 1, "多 1 元以上"]],
+  嚴重警訊數: [["<=", 0, "沒有嚴重警訊"], [">=", 1, "有嚴重警訊"]],
+  注意警訊數: [["<=", 0, "完全沒有"], ["<=", 1], ["<=", 2]],
+};
+// 搜尋時也認得的其他說法（欄位名稱、類別、說明裡沒有的字）
+const 篩選別名 = {
+  今日漲幅: "漲停 跌停 大漲 大跌", 收盤價: "股價 便宜 低價 高價", 成交量: "張數 熱門", 量增倍數: "爆量 放量 量能",
+  距5日線: "週線 站上 跌破", 距20日線: "月線 站上 跌破", 站上20日線天數: "月線 跌破",
+  "60日價格位置": "新低 低檔 高檔", 距60日高點: "新高 前高", 距60日低點: "新低 前低 低檔",
+  借券賣出餘額: "空單", 借券賣出5日增減: "空單", 融券餘額: "放空", 本益比: "PE 便宜", 股價淨值比: "PB 便宜",
+  殖利率: "配息 股息 高股息", 營收創新高月數: "創新高", 累計每股盈餘: "賺錢", ROE: "賺錢", 族群今日漲幅: "產業 類股",
+  族群5日漲幅: "產業 類股", 族群今日名次: "產業 類股 強勢", 千張大戶比例: "籌碼", 注意警訊數: "地雷", 嚴重警訊數: "地雷",
+};
+
 // ===== 2. 常用組合 =====
 // 原本有 13 組太多了，留下 7 組類型不重複的：籌碼、量價、均線、新高、低檔、價值、營收各一組
-// 想加回來或自己新增，照同樣的格式加一行就好：「名稱」: [[欄位, ">=" 或 "<=", 數字], ...]
-const 常用組合 = {
-  "投信連買＋量增": [["投信連續天數", ">=", 3], ["量增倍數", ">=", 1.5]],
-  "爆量上漲": [["量增倍數", ">=", 2], ["今日漲幅", ">=", 3], ["成交量", ">=", 1000]],
-  "剛站上月線": [["站上20日線天數", ">=", 1], ["站上20日線天數", "<=", 3], ["成交量", ">=", 500]],
-  "創 60 日新高＋量增": [["60日價格位置", ">=", 100], ["量增倍數", ">=", 1.5], ["成交量", ">=", 500]],
-  "低檔＋投信買": [["60日價格位置", "<=", 20], ["投信買賣超", ">=", 50]],
-  "高殖利率＋低本益比": [["殖利率", ">=", 5], ["本益比", "<=", 15]],
-  "營收創一年新高＋年增": [["營收年增率", ">=", 20], ["營收創新高月數", ">=", 12]],
-};
+// 想加回來或自己新增，照同樣的格式加一行就好：{ 名稱, 說明, 條件: [[欄位, ">=" 或 "<=", 數字], ...] }
+const 常用組合 = [
+  { 名稱: "投信連買＋量增", 說明: "投信連買 3 天以上，今天量也變大", 條件: [["投信連續天數", ">=", 3], ["量增倍數", ">=", 1.5]] },
+  { 名稱: "爆量上漲", 說明: "量是平常 2 倍以上，而且漲 3% 以上", 條件: [["量增倍數", ">=", 2], ["今日漲幅", ">=", 3], ["成交量", ">=", 1000]] },
+  { 名稱: "剛站上月線", 說明: "這 3 天內才站回 20 日均線", 條件: [["站上20日線天數", ">=", 1], ["站上20日線天數", "<=", 3], ["成交量", ">=", 500]] },
+  { 名稱: "創 60 日新高＋量增", 說明: "收在近 60 日最高，量也變大", 條件: [["60日價格位置", ">=", 100], ["量增倍數", ">=", 1.5], ["成交量", ">=", 500]] },
+  { 名稱: "低檔＋投信買", 說明: "股價在近 60 日偏低處，投信買超", 條件: [["60日價格位置", "<=", 20], ["投信買賣超", ">=", 50]] },
+  { 名稱: "高殖利率＋低本益比", 說明: "配息 5% 以上、本益比 15 倍以下", 條件: [["殖利率", ">=", 5], ["本益比", "<=", 15]] },
+  { 名稱: "營收創一年新高＋年增", 說明: "上個月營收一年最高，比去年多 20% 以上", 條件: [["營收年增率", ">=", 20], ["營收創新高月數", ">=", 12]] },
+];
 
 // ===== 3. 把每檔股票的四份資料併成一筆 =====
 const 全部股票 = Object.keys(個股名稱).map((代號) => ({
@@ -95,7 +170,16 @@ const 全部股票 = Object.keys(個股名稱).map((代號) => ({
 }));
 
 // ===== 4. 條件的狀態（記在瀏覽器裡，下次打開還在） =====
-let 條件們 = 讀取條件() || [...常用組合["投信連買＋量增"]].map((c) => [...c]);
+// 存的東西可能是舊版或還原來的備份：欄位要還在、比較只能是 >= 或 <=、數字是數字（還沒填是空字串）
+const 篩選條件對 = (c) => Array.isArray(c) && Object.hasOwn(欄位們, c[0]) && [">=", "<="].includes(c[1]) &&
+  (c[2] === "" || Number.isFinite(c[2]));
+const 篩選複製 = (條件) => 條件.map((c) => [...c]);
+
+let 條件們 = 讀取條件() || 篩選複製(常用組合[0].條件);
+let 篩選編輯中 = -1;        // 正在改第幾個條件；-1＝沒有
+let 我的組合 = 篩選讀我的組合();   // 自己存的：[{名稱, 條件}]
+let 篩選套用名 = "";        // 剛套用的是哪個自己的組合：改完再存時，名稱先填好
+let 篩選命名中 = false;
 let 排序欄 = null;
 let 排序方向 = -1;
 // 排雷開關：沒存過就是打開（只有存了 "否" 才是關的）
@@ -104,51 +188,97 @@ let 排除地雷 = 讀設定("篩選排雷") !== "否";
 function 讀取條件() {
   try {
     const 存的 = JSON.parse(localStorage.getItem("篩選條件"));
-    return Array.isArray(存的) && 存的.every((c) => 欄位們[c[0]]) ? 存的 : null;
+    return Array.isArray(存的) && 存的.every(篩選條件對) ? 存的 : null;
   } catch { return null; }
 }
 function 儲存條件() {
   try { localStorage.setItem("篩選條件", JSON.stringify(條件們)); } catch {}
 }
 
-// ===== 5. 畫條件清單 =====
-function 欄位選單(目前) {
-  const 群組們 = {};
-  for (const [名稱, 設定] of Object.entries(欄位們)) (群組們[設定.群組] ??= []).push(名稱);
-  return Object.entries(群組們)
-    .map(([群組, 名稱們]) => `<optgroup label="${群組}">${名稱們
-      .map((n) => `<option ${n === 目前 ? "selected" : ""}>${n}</option>`).join("")}</optgroup>`)
-    .join("");
+function 篩選讀我的組合() {
+  try {
+    const 存的 = JSON.parse(localStorage.getItem("篩選組合"));
+    return (Array.isArray(存的) ? 存的 : []).filter((x) =>
+      typeof x?.名稱 === "string" && Array.isArray(x.條件) && x.條件.length && x.條件.every(篩選條件對));
+  } catch { return []; }
+}
+function 篩選存我的組合() {
+  try { localStorage.setItem("篩選組合", JSON.stringify(我的組合)); } catch {}
 }
 
-function 畫條件() {
+// ===== 5. 條件小標籤＋改數字 =====
+const 篩選數字 = (欄, 值) => {
+  const 單位 = 欄位們[欄].單位;
+  return `${值.toLocaleString("zh-TW", { maximumFractionDigits: 4 })}${單位 === "%" ? "%" : 單位 ? ` ${單位}` : ""}`;
+};
+const 篩選選項字 = (欄, [比較, 值, 字]) => 字 || `${篩選數字(欄, 值)}${比較 === ">=" ? "以上" : "以下"}`.replace(/(\d%?)(以)/, "$1 $2");
+
+// 條件變成一排小標籤：「投信連續天數 ≥ 3 天｜拿掉變 85 檔｜✕」；檔數由 畫結果 填
+function 篩選畫標籤() {
   document.getElementById("filter-rules").innerHTML = 條件們.length
-    ? 條件們.map(([欄, 比較, 值], i) => {
-        const 設定 = 欄位們[欄];
-        return `
-          <div class="rule" data-index="${i}">
-            <select class="rule-field">${欄位選單(欄)}</select>
-            <select class="rule-op">
-              <option value=">=" ${比較 === ">=" ? "selected" : ""}>≥ 大於等於</option>
-              <option value="<=" ${比較 === "<=" ? "selected" : ""}>≤ 小於等於</option>
-            </select>
-            <input class="rule-value" type="number" step="any" value="${值}">
-            <span class="rule-unit">${設定.單位}</span>
-            <button class="rule-remove" aria-label="刪除這個條件">✕</button>
-            ${設定.說明 ? `<span class="rule-hint">${設定.說明}</span>` : ""}
-          </div>`;
-      }).join("")
-    : `<p class="note">還沒有條件，按「新增條件」或選一個常用組合開始。</p>`;
+    ? 條件們.map(([欄, 比較, 值], i) => `
+        <div class="rule-chip ${i === 篩選編輯中 ? "active" : ""}" data-index="${i}">
+          <button class="rule-edit" aria-expanded="${i === 篩選編輯中}" title="點一下改數字">
+            <span>${欄} <b>${值 === "" ? "（還沒填數字）" : `${比較 === ">=" ? "≥" : "≤"} ${篩選數字(欄, 值)}`}</b></span>
+            <small></small>
+          </button>
+          <button class="rule-remove" aria-label="拿掉「${欄}」這個條件">✕</button>
+        </div>`).join("")
+    : `<p class="note">還沒有條件。按「＋ 新增條件」，或點上面的組合開始。</p>`;
+}
+
+// 點了標籤才出現的修改區：現成選項、比較、自己填數字
+function 篩選畫編輯() {
+  const 區 = document.getElementById("filter-edit");
+  const 條件 = 條件們[篩選編輯中];
+  區.hidden = !條件;
+  if (!條件) { 區.innerHTML = ""; return; }
+  const [欄, 比較, 值] = 條件;
+  區.innerHTML = `
+    <div class="rule-edit-head"><b>${欄}</b><button class="ghost-btn" data-edit-done>完成</button></div>
+    ${欄位們[欄].說明 ? `<p class="rule-hint">${欄位們[欄].說明}</p>` : ""}
+    <div class="filter-options">${篩選選項按鈕(欄)}</div>
+    <div class="rule">
+      <span class="rule-unit">自己填</span>
+      <select class="rule-op" aria-label="大於或小於">
+        <option value=">=" ${比較 === ">=" ? "selected" : ""}>≥ 大於等於</option>
+        <option value="<=" ${比較 === "<=" ? "selected" : ""}>≤ 小於等於</option>
+      </select>
+      <input class="rule-value" type="number" step="any" value="${值}" aria-label="${欄}的數字">
+      <span class="rule-unit">${欄位們[欄].單位}</span>
+    </div>`;
+  篩選標記選項(區);
+}
+
+const 篩選選項按鈕 = (欄) => 篩選選項們[欄].map((選, i) =>
+  `<button data-field="${欄}" data-option="${i}">${篩選選項字(欄, 選)}</button>`).join("");
+
+// 現成選項「選到了」的樣子（修改區、選條件視窗共用）；只換 class 不重畫，捲動位置和鍵盤焦點才不會跑掉
+function 篩選標記選項(範圍) {
+  範圍.querySelectorAll("[data-option]").forEach((按鈕) => {
+    const 欄 = 按鈕.dataset.field, [比較, 值] = 篩選選項們[欄][按鈕.dataset.option];
+    const 有 = 條件們.some((c) => c[0] === 欄 && c[1] === 比較 && c[2] === 值);
+    按鈕.classList.toggle("active", 有);
+    按鈕.setAttribute("aria-pressed", 有);
+  });
 }
 
 // ===== 6. 篩選並畫結果 =====
-function 符合(股票) {
-  return 條件們.every(([欄, 比較, 值]) => {
+// 這檔股票不符合哪個條件：-1＝全部符合；0、1、2…＝只有這一個不符合；null＝兩個以上不符合
+// 「只有一個不符合」用來算「拿掉那個條件會多幾檔」，全部股票看一遍就好，不用每個條件重算一次
+function 篩選差哪個(股票, 條件) {
+  let 差 = -1;
+  for (let i = 0; i < 條件.length; i++) {
+    const [欄, 比較, 值] = 條件[i];
+    if (值 === "") continue;   // 還沒填數字的先不算
     const 數 = 欄位們[欄].取值(股票);
-    if (數 === undefined || 數 === null || Number.isNaN(Number(值))) return false;
-    return 比較 === ">=" ? 數 >= Number(值) : 數 <= Number(值);
-  });
+    if (數 != null && (比較 === ">=" ? 數 >= 值 : 數 <= 值)) continue;
+    if (差 >= 0) return null;
+    差 = i;
+  }
+  return 差;
 }
+const 篩選沒地雷 = (股票) => !排除地雷 || 排雷嚴重數(股票.代號) === 0;
 
 function 格式化值(欄, 數) {
   if (數 === undefined || 數 === null) return "—";
@@ -160,10 +290,22 @@ function 格式化值(欄, 數) {
 }
 
 function 畫結果() {
-  const 全部符合 = 全部股票.filter(符合);
+  const 全部符合 = [];
+  const 多幾檔 = 條件們.map(() => 0);   // 拿掉第 i 個條件會多幾檔
+  for (const 股票 of 全部股票) {
+    const 差 = 篩選差哪個(股票, 條件們);
+    if (差 === -1) 全部符合.push(股票);
+    else if (差 !== null && 篩選沒地雷(股票)) 多幾檔[差]++;
+  }
   // 打開排雷開關時，再拿掉有嚴重警訊的（排雷.js）
-  const 結果 = 排除地雷 ? 全部符合.filter((s) => 排雷嚴重數(s.代號) === 0) : 全部符合;
+  const 結果 = 全部符合.filter(篩選沒地雷);
   const 排掉 = 全部符合.length - 結果.length;
+
+  // 標籤上的「拿掉變 N 檔」：只有一個條件時不寫（拿掉就是全部股票）
+  document.querySelectorAll("#filter-rules .rule-edit small").forEach((字, i) => {
+    字.textContent = 條件們.length < 2 ? "" : 多幾檔[i] ? `拿掉變 ${逗(結果.length + 多幾檔[i])} 檔` : "拿掉也一樣";
+  });
+  document.getElementById("filter-pick-done").textContent = 條件們.length ? `看結果（${逗(結果.length)} 檔）` : "還沒選條件";
 
   // 表格欄位：基本的收盤、漲幅，再加上條件用到的欄位（不重複）
   const 欄們 = [...new Set(["收盤價", "今日漲幅", ...條件們.map((c) => c[0])])];
@@ -182,7 +324,7 @@ function 畫結果() {
 
   const 顯示 = 結果.slice(0, 100);
   document.getElementById("filter-count").innerHTML = 條件們.length
-    ? `符合 ${結果.length} 檔${結果.length > 100 ? "（顯示前 100 檔）" : ""}${排掉 ? `<small class="mine-removed">另外 ${排掉} 檔有嚴重警訊，已排除</small>` : ""}`
+    ? `符合 ${逗(結果.length)} 檔${結果.length > 100 ? "（顯示前 100 檔）" : ""}${排掉 ? `<small class="mine-removed">另外 ${排掉} 檔有嚴重警訊，已排除</small>` : ""}`
     : "篩選結果";
 
   const 表頭 = 欄們
@@ -197,8 +339,13 @@ function 畫結果() {
       </tr>`)
     .join("");
 
+  // 一檔都沒有：告訴使用者拿掉哪個條件最有用
+  const 最卡 = 多幾檔.indexOf(Math.max(...多幾檔));
+  const 空的話 = 條件們.length > 1 && 多幾檔[最卡] > 0
+    ? `沒有股票符合全部條件。拿掉「${條件們[最卡][0]}」就有 ${逗(多幾檔[最卡])} 檔。`
+    : "沒有股票符合全部條件，試著放寬或拿掉幾個。";
   document.getElementById("filter-table").innerHTML = 條件們.length
-    ? `<thead><tr><th>股票</th>${表頭}<th>警訊</th></tr></thead><tbody>${列 || `<tr><td colspan="${欄們.length + 2}" class="empty">沒有股票符合全部條件，試著放寬一點。</td></tr>`}</tbody>`
+    ? `<thead><tr><th>股票</th>${表頭}<th>警訊</th></tr></thead><tbody>${列 || `<tr><td colspan="${欄們.length + 2}" class="empty">${空的話}</td></tr>`}</tbody>`
     : "";
 }
 
@@ -212,65 +359,213 @@ function 警訊格(代號) {
   return `<span class="mine-count" title="${提示}">${嚴重 ? `<b class="mine-c-severe">嚴重 ${嚴重}</b>` : ""}${注意 ? `<b class="mine-c-warn">注意 ${注意}</b>` : ""}</span>`;
 }
 
-function 更新() {
-  儲存條件();
-  畫條件();
-  畫結果();
-  document.querySelectorAll("#filter-presets button").forEach((按鈕) => {
-    按鈕.classList.toggle("active", JSON.stringify(常用組合[按鈕.textContent]) === JSON.stringify(條件們));
-  });
+// ===== 7. 組合卡片：自己存的排前面，再來是常用組合 =====
+const 篩選組合們 = () => [...我的組合.map((x) => ({ ...x, 我的: true })), ...常用組合];
+const 篩選一樣 = (甲, 乙) => JSON.stringify(甲) === JSON.stringify(乙);
+const 篩選條件句 = (條件) => 條件.map(([欄, 比較, 值]) => `${欄} ${比較 === ">=" ? "≥" : "≤"} ${值 === "" ? "?" : 篩選數字(欄, 值)}`).join("、");
+
+function 篩選畫組合() {
+  document.getElementById("filter-presets").innerHTML = 篩選組合們().map((組, i) => {
+    const 幾檔 = 全部股票.filter((s) => 篩選差哪個(s, 組.條件) === -1 && 篩選沒地雷(s)).length;
+    return `
+      <div class="filter-set" data-set="${i}">
+        <button class="filter-set-main">
+          <span class="filter-set-name">${跳脫(組.名稱)}</span>
+          <b>${逗(幾檔)} 檔</b>
+          <small>${組.說明 || 篩選條件句(組.條件)}</small>
+        </button>
+        ${組.我的 ? `<button class="filter-set-remove" data-remove="${i}" aria-label="刪除組合「${跳脫(組.名稱)}」">✕</button>` : ""}
+      </div>`;
+  }).join("");
+  篩選標記組合();
 }
 
-// ===== 7. 按鈕和輸入 =====
-Object.keys(常用組合).forEach((名稱) => {
-  const 按鈕 = document.createElement("button");
-  按鈕.textContent = 名稱;
-  按鈕.onclick = () => {
-    條件們 = 常用組合[名稱].map((c) => [...c]);
-    排序欄 = null;
-    更新();
-  };
-  document.getElementById("filter-presets").appendChild(按鈕);
+// 現在的條件剛好是哪個組合就標起來；已經是現成組合的不用再存
+function 篩選標記組合() {
+  const 組們 = 篩選組合們();
+  document.querySelectorAll("#filter-presets .filter-set").forEach((卡) => {
+    卡.classList.toggle("active", 篩選一樣(組們[卡.dataset.set].條件, 條件們));
+  });
+  const 可以存 = 條件們.length > 0 && 條件們.every((c) => c[2] !== "") && !組們.some((組) => 篩選一樣(組.條件, 條件們));
+  if (!可以存) 篩選命名中 = false;
+  document.getElementById("filter-save").hidden = !可以存 || 篩選命名中;
+  document.getElementById("filter-save-form").hidden = !篩選命名中;
+}
+
+// 條件變了：全部重畫（打字改數字時不走這裡，不然輸入框會被換掉）
+function 更新() {
+  儲存條件();
+  篩選畫標籤();
+  篩選畫編輯();
+  畫結果();
+  篩選標記組合();
+  篩選標記選項(document.getElementById("filter-pick-list"));
+}
+
+document.getElementById("filter-presets").addEventListener("click", (事件) => {
+  const 刪 = 事件.target.closest("[data-remove]");
+  if (刪) {
+    const i = Number(刪.dataset.remove);   // 自己的排在最前面，所以第幾個就是 我的組合 的第幾個
+    if (!confirm(`刪除「${我的組合[i].名稱}」這個組合？`)) return;
+    我的組合.splice(i, 1);
+    篩選存我的組合();
+    篩選畫組合();
+    return;
+  }
+  const 卡 = 事件.target.closest(".filter-set");
+  if (!卡) return;
+  const 組 = 篩選組合們()[卡.dataset.set];
+  條件們 = 篩選複製(組.條件);
+  篩選套用名 = 組.我的 ? 組.名稱 : "";
+  篩選編輯中 = -1;
+  排序欄 = null;
+  更新();
 });
 
+// 存成我的組合：按了才出現名稱格子；同名的會問要不要取代
+const 篩選存表單 = document.getElementById("filter-save-form");
+document.getElementById("filter-save").onclick = () => {
+  篩選命名中 = true;
+  篩選標記組合();
+  篩選存表單.elements.名稱.value = 篩選套用名;
+  篩選存表單.elements.名稱.focus();
+};
+篩選存表單.querySelector("[data-save-cancel]").onclick = () => { 篩選命名中 = false; 篩選標記組合(); };
+篩選存表單.onsubmit = (事件) => {
+  事件.preventDefault();
+  const 名稱 = 篩選存表單.elements.名稱.value.trim();
+  if (!名稱) return;
+  const 同名 = 我的組合.find((x) => x.名稱 === 名稱);
+  if (同名 && !confirm(`已經有「${名稱}」了，要換成現在的條件嗎？`)) return;
+  if (同名) 同名.條件 = 篩選複製(條件們);
+  else 我的組合.push({ 名稱, 條件: 篩選複製(條件們) });
+  篩選套用名 = 名稱;
+  篩選存我的組合();
+  篩選畫組合();
+};
+
+// ===== 8. 選條件視窗（#filter-dialog） =====
+const 篩選視窗 = document.getElementById("filter-dialog");
+const 篩選清單 = document.getElementById("filter-pick-list");
+const 篩選搜尋 = document.getElementById("filter-pick-search");
+const 篩選類別們 = [...new Set(Object.values(欄位們).map((x) => x.群組))];
+let 篩選類別 = 篩選類別們[0];
+
+// 有打字就找全部類別（空格隔開的每個詞都要有），沒打字就列選到的那一類
+function 篩選畫清單() {
+  const 詞們 = 篩選搜尋.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const 找到 = Object.entries(欄位們).filter(([欄, 設定]) => {
+    if (!詞們.length) return 設定.群組 === 篩選類別;
+    const 字 = `${欄} ${設定.群組} ${設定.說明 || ""} ${篩選別名[欄] || ""}`.toLowerCase();
+    return 詞們.every((詞) => 字.includes(詞));
+  });
+  const 類別列 = document.getElementById("filter-pick-groups");
+  類別列.innerHTML = 篩選類別們.map((類) =>
+    `<button data-group="${類}" class="${!詞們.length && 類 === 篩選類別 ? "active" : ""}">${類}</button>`).join("");
+  // 手機上類別是一排左右滑：把選到的捲到中間
+  const 選到 = 類別列.querySelector(".active");
+  if (選到) 類別列.scrollLeft = 選到.offsetLeft - 類別列.offsetLeft - (類別列.clientWidth - 選到.offsetWidth) / 2;
+  篩選清單.innerHTML = 找到.map(([欄, 設定]) => `
+    <div class="filter-pick">
+      <div class="filter-pick-name">${欄}${詞們.length ? `<small>${設定.群組}</small>` : ""}</div>
+      ${設定.說明 ? `<p class="rule-hint">${設定.說明}</p>` : ""}
+      <div class="filter-options">${篩選選項按鈕(欄)}<button class="filter-custom" data-custom="${欄}">自訂…</button></div>
+    </div>`).join("") || `<p class="note">找不到這個條件，換個說法試試，例如「營收」「新高」「配息」。</p>`;
+  篩選清單.scrollTop = 0;
+  篩選標記選項(篩選清單);
+}
+
+// 點現成選項：已經選的再點一次＝拿掉；同欄位、同方向的換成新數字；都沒有就加一個
+function 篩選點選項(按鈕) {
+  const 欄 = 按鈕.dataset.field, [比較, 值] = 篩選選項們[欄][按鈕.dataset.option];
+  const 在編輯 = 篩選編輯中 >= 0 && !篩選視窗.open;   // 從標籤下面的修改區點的：直接改那一個條件
+  if (在編輯) 條件們[篩選編輯中] = [欄, 比較, 值];
+  else {
+    const i = 條件們.findIndex((c) => c[0] === 欄 && c[1] === 比較);
+    if (i < 0) 條件們.push([欄, 比較, 值]);
+    else if (條件們[i][2] === 值) 條件們.splice(i, 1);
+    else 條件們[i][2] = 值;
+  }
+  更新();
+}
+
+document.getElementById("filter-add").onclick = () => {
+  篩選編輯中 = -1;
+  篩選搜尋.value = "";
+  更新();
+  篩選視窗.showModal();
+  篩選畫清單();   // 要在打開後畫，才量得到選中的類別在哪裡
+};
+篩選搜尋.oninput = 篩選畫清單;
+篩選視窗.addEventListener("click", (事件) => {
+  const 點 = 事件.target;
+  if (點 === 篩選視窗 || 點.closest(".dialog-close, #filter-pick-done")) { 篩選視窗.close(); return; }
+  if (點.dataset.group) {
+    篩選類別 = 點.dataset.group;
+    篩選搜尋.value = "";
+    篩選畫清單();
+  } else if (點.dataset.option) 篩選點選項(點);
+  else if (點.dataset.custom) {   // 自訂：關掉視窗，打開那個條件的修改區讓使用者填
+    const 欄 = 點.dataset.custom;
+    篩選編輯中 = 條件們.findIndex((c) => c[0] === 欄);
+    if (篩選編輯中 < 0) 篩選編輯中 = 條件們.push([欄, 欄位們[欄].小的好 ? "<=" : ">=", ""]) - 1;
+    篩選視窗.close();
+    更新();
+    document.querySelector("#filter-edit .rule-value").focus();
+  }
+});
+
+// ===== 9. 其他按鈕和輸入 =====
 const 排雷開關 = document.getElementById("filter-mine");
 排雷開關.checked = 排除地雷;
 排雷開關.onchange = () => {
   排除地雷 = 排雷開關.checked;
   try { localStorage.setItem("篩選排雷", 排除地雷 ? "是" : "否"); } catch {}
   畫結果();
+  篩選畫組合();   // 組合上的檔數也要跟著變
 };
 
-document.getElementById("filter-add").onclick = () => {
-  條件們.push(["今日漲幅", ">=", 0]);
-  更新();
-};
 document.getElementById("filter-clear").onclick = () => {
   條件們 = [];
+  篩選編輯中 = -1;
+  篩選套用名 = "";
   更新();
 };
 
-// 條件有變動時：改欄位要重畫條件（單位會變），改數字只要重畫結果，避免輸入框失去焦點
-const 條件區 = document.getElementById("filter-rules");
-條件區.addEventListener("change", (事件) => {
-  const 列 = 事件.target.closest(".rule");
-  if (!列) return;
-  const i = Number(列.dataset.index);
-  if (事件.target.classList.contains("rule-field")) 條件們[i][0] = 事件.target.value;
-  if (事件.target.classList.contains("rule-op")) 條件們[i][1] = 事件.target.value;
+// 標籤：點字打開（再點收起來）修改區，點 ✕ 拿掉
+document.getElementById("filter-rules").addEventListener("click", (事件) => {
+  const 標籤 = 事件.target.closest(".rule-chip");
+  if (!標籤) return;
+  const i = Number(標籤.dataset.index);
+  if (事件.target.closest(".rule-remove")) {
+    條件們.splice(i, 1);
+    篩選編輯中 = -1;
+  } else 篩選編輯中 = 篩選編輯中 === i ? -1 : i;
   更新();
 });
-條件區.addEventListener("input", (事件) => {
+
+// 修改區：換比較、點現成選項會全部重畫；打數字只更新標籤和結果，輸入框才不會失去焦點
+const 篩選編輯區 = document.getElementById("filter-edit");
+篩選編輯區.addEventListener("click", (事件) => {
+  if (事件.target.dataset.option) 篩選點選項(事件.target);
+  else if (事件.target.closest("[data-edit-done]")) { 篩選編輯中 = -1; 更新(); }
+});
+篩選編輯區.addEventListener("change", (事件) => {
+  if (!事件.target.classList.contains("rule-op")) return;
+  條件們[篩選編輯中][1] = 事件.target.value;
+  更新();
+});
+篩選編輯區.addEventListener("input", (事件) => {
   if (!事件.target.classList.contains("rule-value")) return;
-  const i = Number(事件.target.closest(".rule").dataset.index);
-  條件們[i][2] = 事件.target.value === "" ? "" : Number(事件.target.value);
+  條件們[篩選編輯中][2] = 事件.target.value === "" ? "" : Number(事件.target.value);
   儲存條件();
+  篩選畫標籤();
   畫結果();
+  篩選標記組合();
+  篩選標記選項(篩選編輯區);
 });
-條件區.addEventListener("click", (事件) => {
-  if (!事件.target.classList.contains("rule-remove")) return;
-  條件們.splice(Number(事件.target.closest(".rule").dataset.index), 1);
-  更新();
+篩選編輯區.addEventListener("keydown", (事件) => {
+  if (事件.key === "Enter" && 事件.target.classList.contains("rule-value")) { 篩選編輯中 = -1; 更新(); }
 });
 
 // 點表頭排序：點同一欄就反過來
@@ -283,3 +578,4 @@ document.getElementById("filter-table").addEventListener("click", (事件) => {
 });
 
 更新();
+篩選畫組合();

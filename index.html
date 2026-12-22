@@ -222,27 +222,31 @@
 
     <!-- ===== 分頁五：選股篩選 ===== -->
     <div id="filter-section" hidden>
-      <p class="note">組合幾個條件，找出全部同時符合的股票。點結果的任何一列可以打開個股總覽。</p>
+      <p class="note">點一個組合直接看結果，或自己加條件，找出全部同時符合的股票。點結果的任何一列可以打開個股總覽。</p>
 
-      <!-- 常用組合 -->
-      <div class="presets">
-        <span class="presets-label">常用組合</span>
-        <div id="filter-presets"></div>
-      </div>
+      <!-- 組合卡片：自己存的＋常用組合（filter.js 的 篩選畫組合） -->
+      <div class="filter-sets" id="filter-presets"></div>
 
-      <!-- 條件清單 -->
+      <!-- 條件：小標籤，點了在下面改數字 -->
       <article class="board">
         <h2>篩選條件</h2>
+        <div class="rule-chips" id="filter-rules"></div>
+        <div class="rule-panel" id="filter-edit" hidden></div>
+        <div class="filter-actions">
+          <button class="ghost-btn filter-add" id="filter-add">＋ 新增條件</button>
+          <button class="ghost-btn" id="filter-save" hidden>☆ 存成我的組合</button>
+          <button class="ghost-btn" id="filter-clear">清除全部</button>
+        </div>
+        <form class="filter-save-form" id="filter-save-form" hidden>
+          <input name="名稱" maxlength="16" placeholder="幫這個組合取名" aria-label="組合名稱" autocomplete="off" required>
+          <button class="ghost-btn filter-add">儲存</button>
+          <button class="ghost-btn" type="button" data-save-cancel>取消</button>
+        </form>
         <!-- 排雷開關（排雷.js 的警訊）：預設打開，任何條件的結果都先排掉有嚴重警訊的股票 -->
         <label class="mine-toggle">
           <input type="checkbox" id="filter-mine">
           <span>排除有嚴重警訊的股票<small>（全額交割、處置股、近四季虧損、成交量太少、營收大衰退、每股淨值過低）</small></span>
         </label>
-        <div id="filter-rules"></div>
-        <div class="filter-actions">
-          <button class="ghost-btn" id="filter-add">＋ 新增條件</button>
-          <button class="ghost-btn" id="filter-clear">清除全部</button>
-        </div>
       </article>
 
       <!-- 結果 -->
@@ -393,6 +397,20 @@
     <!-- 點族群後跳出的詳細視窗：電腦上在中間，手機上從底部滑出 -->
     <dialog class="sector-dialog" id="sector-dialog">
       <div id="sector-detail"></div>
+    </dialog>
+
+    <!-- 選股篩選：選條件（filter.js） -->
+    <dialog class="sector-dialog filter-dialog" id="filter-dialog">
+      <div class="filter-pick-box">
+        <div class="dialog-head">
+          <div class="dialog-title">選條件</div>
+          <button class="dialog-close" aria-label="關閉">✕</button>
+        </div>
+        <input class="search" id="filter-pick-search" type="search" placeholder="搜尋條件，例如 營收、新高、配息" aria-label="搜尋條件" autocomplete="off">
+        <div class="etf-sub filter-pick-groups" id="filter-pick-groups"></div>
+        <div class="filter-pick-list" id="filter-pick-list"></div>
+        <button class="ghost-btn filter-add filter-pick-done" id="filter-pick-done"></button>
+      </div>
     </dialog>
 
     <!-- 策略的詳細視窗（策略.js） -->
