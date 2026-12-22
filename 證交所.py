@@ -1117,7 +1117,7 @@ def 抓上櫃借券(day):
         return None
     欄名 = 表["fields"]
     前 = 欄名.index("前日餘額", 欄名.index("前日餘額") + 1)
-    今 = 欄名.index("當日餘額")
+    今 = 欄名.index("當日餘額", 前)   # 櫃買的融券也叫「當日餘額」（證交所叫「今日餘額」），要從借券那半段開始找
     return {列[0].strip(): [int(轉數字(列[今]) or 0), int(轉數字(列[前]) or 0)] for 列 in 表["data"] if 是個股(列[0].strip())}
 
 

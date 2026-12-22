@@ -44,7 +44,8 @@ jobs:
         run: python 融資融券.py
 
       # 借券賣出餘額跟融資一樣晚上才公布，所以排在這裡；當沖比用傍晚 update.yml 存好的成交量（history/行情）
-      - name: 抓借券賣出、外資持股比例、當沖（存在 history/籌碼補充），產生 data-chips.js
+      - id: chips
+        name: 抓借券賣出、外資持股比例、當沖（存在 history/籌碼補充），產生 data-chips.js
         run: python 籌碼補充.py
         continue-on-error: true   # 失敗不要擋住融資資料，健康檢查會亮燈
 
@@ -60,6 +61,15 @@ jobs:
 
       - name: K 線重算（ETF 補上後才有今天的開高低），產生 data-kline.js
         run: python K線.py
+        continue-on-error: true
+
+      # 籌碼補充備用：櫃買中心偶爾連續斷線好幾分鐘（2026-12-22），程式自己等 10、30 秒重試還不夠。
+      # 上面那次失敗才會跑：再等 5 分鐘，整支重跑一次
+      - name: 籌碼補充備用（剛才失敗時，等 5 分鐘再試一次）
+        if: steps.chips.outcome == 'failure'
+        run: |
+          sleep 300
+          python 籌碼補充.py
         continue-on-error: true
 
       - name: 有新資料就存檔上傳
