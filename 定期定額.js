@@ -15,10 +15,7 @@
 const 定額存檔名 = "定期定額";
 const 定額表單 = document.getElementById("dca-form");
 const 定額代號框 = document.getElementById("dca-code");
-const 定額金額框 = document.getElementById("dca-amount");
-const 定額日框 = document.getElementById("dca-day");
 const 定額開始框 = document.getElementById("dca-start");
-const 定額配息框 = document.getElementById("dca-reinvest");   // 配息：領現金（"0"）／再投入（"1"）
 const 定額提示 = document.getElementById("dca-hint");
 let 定額編輯中 = null;   // 正在卡片裡修改第幾個計畫；null＝沒有在改
 const 定額清單區 = document.getElementById("dca-list");

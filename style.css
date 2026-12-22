@@ -1641,6 +1641,15 @@ b.accent { color: var(--accent); }
 .hold-pl span { font-size: 13px; }
 .hold-tools { display: flex; flex-direction: column; gap: 2px; }
 .hold-tools .hold-sell { font-size: 13px; }   /* 「賣」用字不用圖示，大小跟 ✎ ✕ 差不多 */
+/* 手機、平板用手指按：按鈕放大到 34×32，才不會想按 ✎ 卻按到 ✕；往右伸進卡片的留白，不擠到損益數字 */
+@media (hover: none), (max-width: 600px) {
+  .hold-tools { margin-right: -8px; }
+  .hold-tools .watch-remove { min-width: 34px; min-height: 32px; }
+  .hold-stops-edit { padding: 6px 12px; }
+  /* 三顆疊起來比名稱那排高：讓最下面的 ✕ 伸進下一行右邊的空位，卡片中間才不會空一塊（填目標價、停損的表單打開時不伸） */
+  .hold-card:not(:has(.hold-stops-form)) .hold-tools { position: relative; z-index: 1; margin-bottom: -44px; }
+  .hold-card .hold-stops { padding-right: 34px; }
+}
 
 /* 已實現損益（已實現.js）：累計卡片＋每筆賣出一列（左邊名稱、日期，右邊損益） */
 .hold-realized .board-head { align-items: center; }

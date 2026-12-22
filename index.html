@@ -18,7 +18,7 @@
     </div>
     <!-- 全站搜尋：輸入代號或名稱，打開個股總覽 -->
     <div class="global-search">
-      <input class="search" id="global-search" type="search" placeholder="🔍 搜尋股票、ETF 代號或名稱" autocomplete="off">
+      <input class="search" id="global-search" type="search" aria-label="搜尋股票、ETF 代號或名稱" placeholder="🔍 搜尋股票、ETF 代號或名稱" autocomplete="off">
       <div class="suggest" id="suggest" hidden></div>
     </div>
     <div class="date">
@@ -31,7 +31,7 @@
   <main>
     <!-- 有資料沒更新時才會出現的提醒（health.js） -->
     <p class="health-banner" id="health-banner" hidden></p>
-    <!-- 切換大分頁：法人籌碼／強弱勢量能 -->
+    <!-- 切換大分頁（分頁.js） -->
     <nav class="sections" id="sections">
       <!-- 分成四組，用細線（.nav-sep）隔開：總覽｜市場｜工具｜個人；電腦上「個人」靠右 -->
       <button data-section="home">總覽</button>
@@ -199,7 +199,7 @@
       <!-- 排行分類按鈕 + 查個股 -->
       <div class="holders-toolbar">
         <nav class="tabs" id="holders-tabs"></nav>
-        <input class="search" id="holders-search" type="search" placeholder="查個股：輸入代號或名稱">
+        <input class="search" id="holders-search" type="search" aria-label="查個股大戶持股" placeholder="查個股：輸入代號或名稱">
       </div>
 
       <!-- 顏色說明 -->
@@ -415,12 +415,12 @@
       <div id="health-detail"></div>
     </dialog>
 
-    <!-- 個股總覽視窗：整個網站點任何股票都會打開它 -->
     <!-- 走勢圖放大：技術指標、畫線（走勢放大.js）；從個股總覽裡打開，後開的視窗會疊在上面 -->
     <dialog class="zoom-dialog" id="chart-dialog">
       <div id="chart-zoom"></div>
     </dialog>
 
+    <!-- 個股總覽視窗：整個網站點任何股票都會打開它 -->
     <dialog class="sector-dialog stock-dialog" id="stock-dialog">
       <div id="stock-detail"></div>
     </dialog>

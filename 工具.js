@@ -17,6 +17,11 @@ const 兩位小數 = (n) => n.toLocaleString("zh-TW", { minimumFractionDigits: 2
 // 不然文字裡剛好有 <b> 之類的字，會被瀏覽器當成標籤，畫面就亂掉
 const 跳脫 = (字) => 字.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
+// ===== 記住的設定 =====
+// 從 localStorage 讀一個設定（文字）；沒存過、或瀏覽器不讓網站存資料時回傳 null
+// 瀏覽器封鎖網站資料時，連「讀」都會出錯，沒包 try 的話那個檔案後面的程式全部不會跑
+const 讀設定 = (名稱) => { try { return localStorage.getItem(名稱); } catch { return null; } };
+
 // ===== 顏色 =====
 // 台股習慣：正的（漲、買超）用紅色 "up"、負的（跌、賣超）用綠色 "down"，0 不上色
 // style.css 裡 .up 是紅、.down 是綠
