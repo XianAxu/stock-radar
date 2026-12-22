@@ -1000,6 +1000,16 @@ body:has(dialog[open]) { overflow: hidden; }
 .filter-actions [hidden], .filter-save-form[hidden] { display: none; }
 .filter-save-form input { flex: 1; min-width: 0; max-width: 260px; }
 
+/* 股票類型：按鈕上的小數字＝幾檔；更細的產業鏈收起來 */
+.filter-options small { color: var(--muted); font-size: 12px; margin-left: 2px; }
+.filter-type-note { margin: 10px 0 0; }
+.filter-chain { border-bottom: 1px solid var(--line); }
+.filter-chain:last-child { border-bottom: none; }
+.filter-chain summary { padding: 9px 2px; font-size: 14px; cursor: pointer; }
+.filter-chain summary:hover { color: var(--accent); }
+.filter-chain .filter-options { margin: 0 0 12px; }
+.filter-table td.filter-type-cell { font-size: 12px; color: var(--muted); }
+
 /* 選條件視窗：高度固定（換類別時不會忽大忽小），只有中間的清單捲動，「看結果」一直在最下面 */
 .filter-pick-box { display: flex; flex-direction: column; height: min(calc(85vh - 40px), 640px); }
 .filter-pick-box .search { width: 100%; box-sizing: border-box; margin: 12px 0 10px; flex: none; }
@@ -1865,6 +1875,10 @@ b.accent { color: var(--accent); }
 .strategy-calc-sum small.strategy-calc-note { color: var(--muted); font-size: 12px; font-weight: 400; }
 .strategy-calc-sum span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 策略名單、試算：代號旁邊的族群（中性色小框） */
+.strategy-mine-count { color: var(--orange); }
+.strategy-mine { margin-top: 3px; font-size: 12px; color: var(--muted); }
+.strategy-mine .tag { margin: 0 6px 0 0; padding: 0 6px; font-size: 12px; }
+#strategy-dialog .high-chips .tag { margin: 0 0 0 6px; padding: 0 6px; font-size: 12px; }
 .strategy-sector { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; font-size: 12px; color: var(--muted); vertical-align: 1px; white-space: nowrap; }
 /* 每月換股的策略：模擬持股、今天的名單收起來，點開才看 */
 .strategy-fold { margin-top: 14px; }

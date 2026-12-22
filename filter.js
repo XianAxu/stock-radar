@@ -140,6 +140,81 @@ const 篩選別名 = {
   族群5日漲幅: "產業 類股", 族群今日名次: "產業 類股 強勢", 千張大戶比例: "籌碼", 注意警訊數: "地雷", 嚴重警訊數: "地雷",
 };
 
+// ===== 1.5 股票類型（半導體、光通訊…） =====
+// 三種來源，用代碼開頭分：「題:」熱門類型（下面這張表）、「業:」證交所產業別（stock.js 的 個股族群）、
+//   「鏈:」櫃買中心產業價值鏈的整條或其中一段（data-chain.js，產業鏈.py 每週更新）
+// 條件存成 ["股票類型", "屬於", ["題:光通訊", "業:半導體"]]：選好幾種時，符合其中一種就算
+const 篩選類型欄 = "股票類型";
+// 熱門類型：把產業鏈的一段或幾段換成常聽到的名字；補＝平台歸在別類、自己加的代號；別名＝搜尋也認得的字
+const 篩選熱門類型 = {
+  "IC 設計": { 鏈: ["D100", "DC00"], 別名: "IP 矽智財 晶片" },
+  晶圓製造: { 鏈: ["D300"], 別名: "晶圓代工 矽晶圓" },
+  封裝測試: { 鏈: ["D900"], 別名: "封測" },
+  半導體設備: { 鏈: ["D400", "D600"], 別名: "檢測設備" },
+  記憶體: { 鏈: ["F500", "I300"], 別名: "DRAM NAND" },
+  光通訊: { 鏈: ["IA00"], 補: ["3081", "3450", "4908", "4979"], 別名: "光纖 矽光子 CPO 光收發" },   // 聯亞、聯鈞、前鼎、華星光：平台歸在主／被動元件
+  網路設備: { 鏈: ["I900"], 別名: "網通 路由器 交換器" },
+  無線通訊: { 鏈: ["IB00"], 別名: "手機 衛星 5G" },
+  太空衛星: { 鏈: ["4100"], 別名: "低軌衛星" },
+  伺服器: { 鏈: ["FM00"], 別名: "AI 伺服器" },
+  散熱: { 鏈: ["FB00"], 別名: "風扇 水冷" },
+  機殼: { 鏈: ["F700"] },
+  電源供應器: { 鏈: ["F800"] },
+  工業電腦: { 鏈: ["FK00"], 別名: "IPC" },
+  "PCB／載板": { 鏈: ["L610", "L620"], 別名: "印刷電路板 ABF 軟板 硬板" },
+  銅箔基板: { 鏈: ["L630", "L400"], 別名: "CCL 銅箔" },
+  被動元件: { 鏈: ["J500", "J600", "J700", "J800"], 別名: "MLCC 電容 電阻 電感 石英" },
+  連接器: { 鏈: ["K500"] },
+  光學鏡頭: { 鏈: ["FQ00"], 別名: "鏡片" },
+  面板: { 鏈: ["GB00"], 別名: "顯示器" },
+  人工智慧: { 鏈: ["5300"], 別名: "AI" },
+  資安: { 鏈: ["5500"], 別名: "資訊安全" },
+  "自動化／機器人": { 鏈: ["6000"], 別名: "機械手臂" },
+  電動車: { 鏈: ["A300"] },
+  電池: { 鏈: ["E200", "E300"], 別名: "鋰電池 儲能" },
+  太陽能: { 鏈: ["A100"], 別名: "綠能" },
+  風電: { 鏈: ["AB20"], 別名: "風力發電 綠能" },
+  "重電／電網": { 鏈: ["AD11", "AD12"], 別名: "變壓器 智慧電網" },
+  製藥: { 鏈: ["C120", "C130"], 別名: "新藥 生技" },
+  醫療器材: { 鏈: ["C220"], 別名: "醫材 生技" },
+  貨櫃航運: { 鏈: ["T100"], 別名: "海運" },
+  散裝航運: { 鏈: ["T200"], 別名: "海運" },
+  建設: { 鏈: ["S700"], 別名: "營建 房地產" },
+  "金控／銀行／保險": { 鏈: ["U100"], 別名: "金融" },
+  遊戲: { 鏈: ["B300"], 別名: "線上遊戲" },
+  "觀光／餐飲": { 鏈: ["B200", "B500", "M600"], 別名: "旅行社 旅館 飯店" },
+};
+
+// 全部類型整理成一張表：代碼 → { 名, 全名, 代號們（Set）, 找（搜尋用的字） }；一檔現在有在交易的都沒有就不列
+const 篩選類型表 = new Map();
+const 篩選產業鏈 = typeof 產業鏈資料 !== "undefined" ? 產業鏈資料.產業們 : [];   // 檔案沒下載成功：只剩證交所產業別
+(() => {
+  const 加 = (碼, 名, 全名, 代號們, 找 = "") => {
+    const 有的 = new Set(代號們.filter((代號) => 個股名稱[代號]));
+    if (有的.size) 篩選類型表.set(碼, { 名, 全名, 代號們: 有的, 找: `${名} ${全名} ${找}`.toLowerCase() });
+  };
+  const 鏈代號 = {};
+  const 次數 = {};
+  const 短 = (名) => 名.replace(/[(（](如|例如)[^)）]*[)）]/g, "").trim();   // 「光通訊設備(如光纖電纜、光傳輸設備)」→「光通訊設備」
+  篩選產業鏈.forEach((鏈) => 鏈.段們.forEach(([碼, 名, 代號們]) => {
+    鏈代號[碼] = 代號們;
+    次數[短(名)] = (次數[短(名)] || 0) + 1;
+  }));
+  篩選產業鏈.forEach((鏈) => { 鏈代號[鏈.代碼] = 鏈.段們.flatMap((段) => 段[2]); });
+  Object.entries(篩選熱門類型).forEach(([名, { 鏈, 補 = [], 別名 = "" }]) => {
+    const 代號們 = 鏈.flatMap((碼) => 鏈代號[碼] || []);
+    if (代號們.length) 加(`題:${名}`, 名, "熱門類型", [...代號們, ...補], 別名);
+  });
+  族群資料.族群.forEach((g) => 加(`業:${g.名稱}`, g.名稱, "證交所產業別", Object.keys(個股族群).filter((代號) => 個股族群[代號] === g)));
+  篩選產業鏈.forEach((鏈) => {
+    加(`鏈:${鏈.代碼}`, `${鏈.名稱}（整條）`, "產業鏈", 鏈代號[鏈.代碼]);
+    // 不同產業鏈有同名的段（例如「系統整合」「其他」）：後面加上是哪一條
+    鏈.段們.forEach(([碼, 名, 代號們]) => 加(`鏈:${碼}`,
+      次數[短(名)] > 1 || 短(名).startsWith("其他") ? `${短(名)}（${鏈.名稱}）` : 短(名), `${鏈.名稱}：${名}`, 代號們));
+  });
+})();
+const 篩選類型名 = (碼) => 篩選類型表.get(碼)?.名 || 碼.slice(2);
+
 // ===== 2. 常用組合 =====
 // 原本有 13 組太多了，留下 7 組類型不重複的：籌碼、量價、均線、新高、低檔、價值、營收各一組
 // 想加回來或自己新增，照同樣的格式加一行就好：{ 名稱, 說明, 條件: [[欄位, ">=" 或 "<=", 數字], ...] }
@@ -171,9 +246,11 @@ const 全部股票 = Object.keys(個股名稱).map((代號) => ({
 
 // ===== 4. 條件的狀態（記在瀏覽器裡，下次打開還在） =====
 // 存的東西可能是舊版或還原來的備份：欄位要還在、比較只能是 >= 或 <=、數字是數字（還沒填是空字串）
-const 篩選條件對 = (c) => Array.isArray(c) && Object.hasOwn(欄位們, c[0]) && [">=", "<="].includes(c[1]) &&
-  (c[2] === "" || Number.isFinite(c[2]));
-const 篩選複製 = (條件) => 條件.map((c) => [...c]);
+const 篩選條件對 = (c) => Array.isArray(c) && (c[0] === 篩選類型欄
+  ? c[1] === "屬於" && Array.isArray(c[2]) && c[2].length > 0 && c[2].every((碼) => typeof 碼 === "string" && /^[題業鏈]:./.test(碼))
+  : Object.hasOwn(欄位們, c[0]) && [">=", "<="].includes(c[1]) &&
+  (c[2] === "" || Number.isFinite(c[2])));
+const 篩選複製 = (條件) => 條件.map(([欄, 比較, 值]) => [欄, 比較, Array.isArray(值) ? [...值] : 值]);
 
 let 條件們 = 讀取條件() || 篩選複製(常用組合[0].條件);
 let 篩選編輯中 = -1;        // 正在改第幾個條件；-1＝沒有
@@ -213,16 +290,22 @@ const 篩選數字 = (欄, 值) => {
 };
 const 篩選選項字 = (欄, [比較, 值, 字]) => 字 || `${篩選數字(欄, 值)}${比較 === ">=" ? "以上" : "以下"}`.replace(/(\d%?)(以)/, "$1 $2");
 
+// 條件的「數字那一半」：≥ 3 天；類型是「光通訊、半導體」，太多種就寫「等 5 種」
+function 篩選值字([欄, 比較, 值]) {
+  if (欄 === 篩選類型欄) return 跳脫(值.length > 3 ? `${值.slice(0, 2).map(篩選類型名).join("、")} 等 ${值.length} 種` : 值.map(篩選類型名).join("、"));
+  return 值 === "" ? "（還沒填數字）" : `${比較 === ">=" ? "≥" : "≤"} ${篩選數字(欄, 值)}`;
+}
+
 // 條件變成一排小標籤：「投信連續天數 ≥ 3 天｜拿掉變 85 檔｜✕」；檔數由 畫結果 填
 function 篩選畫標籤() {
   document.getElementById("filter-rules").innerHTML = 條件們.length
-    ? 條件們.map(([欄, 比較, 值], i) => `
+    ? 條件們.map((條件, i) => `
         <div class="rule-chip ${i === 篩選編輯中 ? "active" : ""}" data-index="${i}">
-          <button class="rule-edit" aria-expanded="${i === 篩選編輯中}" title="點一下改數字">
-            <span>${欄} <b>${值 === "" ? "（還沒填數字）" : `${比較 === ">=" ? "≥" : "≤"} ${篩選數字(欄, 值)}`}</b></span>
+          <button class="rule-edit" aria-expanded="${i === 篩選編輯中}" title="${條件[0] === 篩選類型欄 ? "點一下改類型" : "點一下改數字"}">
+            <span>${條件[0]} <b>${篩選值字(條件)}</b></span>
             <small></small>
           </button>
-          <button class="rule-remove" aria-label="拿掉「${欄}」這個條件">✕</button>
+          <button class="rule-remove" aria-label="拿掉「${條件[0]}」這個條件">✕</button>
         </div>`).join("")
     : `<p class="note">還沒有條件。按「＋ 新增條件」，或點上面的組合開始。</p>`;
 }
@@ -261,6 +344,12 @@ function 篩選標記選項(範圍) {
     按鈕.classList.toggle("active", 有);
     按鈕.setAttribute("aria-pressed", 有);
   });
+  const 選的類型 = 條件們.find((c) => c[0] === 篩選類型欄)?.[2] || [];
+  範圍.querySelectorAll("[data-type]").forEach((按鈕) => {
+    const 有 = 選的類型.includes(按鈕.dataset.type);
+    按鈕.classList.toggle("active", 有);
+    按鈕.setAttribute("aria-pressed", 有);
+  });
 }
 
 // ===== 6. 篩選並畫結果 =====
@@ -271,8 +360,12 @@ function 篩選差哪個(股票, 條件) {
   for (let i = 0; i < 條件.length; i++) {
     const [欄, 比較, 值] = 條件[i];
     if (值 === "") continue;   // 還沒填數字的先不算
-    const 數 = 欄位們[欄].取值(股票);
-    if (數 != null && (比較 === ">=" ? 數 >= 值 : 數 <= 值)) continue;
+    if (欄 === 篩選類型欄) {
+      if (值.some((碼) => 篩選類型表.get(碼)?.代號們.has(股票.代號))) continue;
+    } else {
+      const 數 = 欄位們[欄].取值(股票);
+      if (數 != null && (比較 === ">=" ? 數 >= 值 : 數 <= 值)) continue;
+    }
     if (差 >= 0) return null;
     差 = i;
   }
@@ -308,9 +401,12 @@ function 畫結果() {
   document.getElementById("filter-pick-done").textContent = 條件們.length ? `看結果（${逗(結果.length)} 檔）` : "還沒選條件";
 
   // 表格欄位：基本的收盤、漲幅，再加上條件用到的欄位（不重複）
-  const 欄們 = [...new Set(["收盤價", "今日漲幅", ...條件們.map((c) => c[0])])];
+  const 欄們 = [...new Set(["收盤價", "今日漲幅", ...條件們.map((c) => c[0]).filter((欄) => 欄 !== 篩選類型欄)])];
+  // 選了兩種以上的類型：多一欄寫這檔是哪一種（只選一種就不用寫，全部都一樣）
+  const 類型們 = 條件們.find((c) => c[0] === 篩選類型欄)?.[2] || [];
+  const 類型格 = (代號) => (類型們.length < 2 ? "" : `<td class="filter-type-cell">${跳脫(類型們.filter((碼) => 篩選類型表.get(碼)?.代號們.has(代號)).map(篩選類型名).join("、"))}</td>`);
   if (!排序欄 || !欄們.includes(排序欄)) {
-    排序欄 = 條件們[0]?.[0] || "今日漲幅";
+    排序欄 = 條件們.find((c) => c[0] !== 篩選類型欄)?.[0] || "今日漲幅";
     排序方向 = 欄位們[排序欄].小的好 ? 1 : -1;   // 名次這種越小越好的，預設由小到大
   }
   const 取 = 欄位們[排序欄].取值;
@@ -335,7 +431,7 @@ function 畫結果() {
       <tr class="clickable" data-code="${s.代號}">
         <td><span class="name">${s.名稱}</span><span class="code">${s.代號}</span></td>
         ${欄們.map((欄) => `<td>${格式化值(欄, 欄位們[欄].取值(s))}</td>`).join("")}
-        <td>${警訊格(s.代號)}</td>
+        ${類型格(s.代號)}<td>${警訊格(s.代號)}</td>
       </tr>`)
     .join("");
 
@@ -345,7 +441,7 @@ function 畫結果() {
     ? `沒有股票符合全部條件。拿掉「${條件們[最卡][0]}」就有 ${逗(多幾檔[最卡])} 檔。`
     : "沒有股票符合全部條件，試著放寬或拿掉幾個。";
   document.getElementById("filter-table").innerHTML = 條件們.length
-    ? `<thead><tr><th>股票</th>${表頭}<th>警訊</th></tr></thead><tbody>${列 || `<tr><td colspan="${欄們.length + 2}" class="empty">${空的話}</td></tr>`}</tbody>`
+    ? `<thead><tr><th>股票</th>${表頭}${類型們.length > 1 ? "<th>類型</th>" : ""}<th>警訊</th></tr></thead><tbody>${列 || `<tr><td colspan="${欄們.length + 2 + (類型們.length > 1 ? 1 : 0)}" class="empty">${空的話}</td></tr>`}</tbody>`
     : "";
 }
 
@@ -362,7 +458,7 @@ function 警訊格(代號) {
 // ===== 7. 組合卡片：自己存的排前面，再來是常用組合 =====
 const 篩選組合們 = () => [...我的組合.map((x) => ({ ...x, 我的: true })), ...常用組合];
 const 篩選一樣 = (甲, 乙) => JSON.stringify(甲) === JSON.stringify(乙);
-const 篩選條件句 = (條件) => 條件.map(([欄, 比較, 值]) => `${欄} ${比較 === ">=" ? "≥" : "≤"} ${值 === "" ? "?" : 篩選數字(欄, 值)}`).join("、");
+const 篩選條件句 = (條件) => 條件.map((c) => `${c[0] === 篩選類型欄 ? "" : `${c[0]} `}${篩選值字(c)}`).join("、");
 
 function 篩選畫組合() {
   document.getElementById("filter-presets").innerHTML = 篩選組合們().map((組, i) => {
@@ -448,8 +544,38 @@ document.getElementById("filter-save").onclick = () => {
 const 篩選視窗 = document.getElementById("filter-dialog");
 const 篩選清單 = document.getElementById("filter-pick-list");
 const 篩選搜尋 = document.getElementById("filter-pick-search");
-const 篩選類別們 = [...new Set(Object.values(欄位們).map((x) => x.群組))];
-let 篩選類別 = 篩選類別們[0];
+const 篩選類別們 = [篩選類型欄, ...new Set(Object.values(欄位們).map((x) => x.群組))];
+let 篩選類別 = 篩選類別們[1];
+
+const 篩選類型按鈕們 = (碼們) => `<div class="filter-options">${碼們.filter((碼) => 篩選類型表.has(碼)).map((碼) => {
+  const 型 = 篩選類型表.get(碼);
+  return `<button data-type="${碼}" title="${跳脫(型.全名)}">${跳脫(型.名)} <small>${型.代號們.size}</small></button>`;
+}).join("")}</div>`;
+
+// 「股票類型」那一頁：熱門類型 → 證交所產業別 → 更細的產業鏈（收起來，點開才看）
+function 篩選類型頁() {
+  const 碼們 = [...篩選類型表.keys()];
+  return `
+    <p class="rule-hint filter-type-note">可以選好幾種，符合其中一種就算；數字是有幾檔。</p>
+    ${篩選產業鏈.length ? `
+    <div class="filter-pick"><div class="filter-pick-name">熱門類型</div>${篩選類型按鈕們(碼們.filter((碼) => 碼.startsWith("題:")))}</div>` : ""}
+    <div class="filter-pick"><div class="filter-pick-name">證交所產業別</div>${篩選類型按鈕們(碼們.filter((碼) => 碼.startsWith("業:")))}</div>
+    ${篩選產業鏈.length ? `
+    <div class="filter-pick"><div class="filter-pick-name">更細的產業鏈<small>點開看每一段</small></div>
+      ${篩選產業鏈.map((鏈) => `<details class="filter-chain"><summary>${跳脫(鏈.名稱)}</summary>${篩選類型按鈕們([`鏈:${鏈.代碼}`, ...鏈.段們.map((段) => `鏈:${段[0]}`)])}</details>`).join("")}
+    </div>
+    <p class="rule-hint filter-type-note">熱門類型、產業鏈的分類來自櫃買中心「產業價值鏈資訊平台」（${月日(產業鏈資料.日期)} 更新），由公司自己申報：一家公司可能同時屬於好幾類，不代表那是主要業務，也可能有漏。</p>` : ""}`;
+}
+
+// 點類型：沒選就加、選過就拿掉；一種都不剩就把整個條件拿掉
+function 篩選點類型(碼) {
+  const i = 條件們.findIndex((c) => c[0] === 篩選類型欄);
+  if (i < 0) 條件們.push([篩選類型欄, "屬於", [碼]]);
+  else if (!條件們[i][2].includes(碼)) 條件們[i][2].push(碼);
+  else if (條件們[i][2].length > 1) 條件們[i][2] = 條件們[i][2].filter((x) => x !== 碼);
+  else 條件們.splice(i, 1);
+  更新();
+}
 
 // 有打字就找全部類別（空格隔開的每個詞都要有），沒打字就列選到的那一類
 function 篩選畫清單() {
@@ -465,12 +591,21 @@ function 篩選畫清單() {
   // 手機上類別是一排左右滑：把選到的捲到中間
   const 選到 = 類別列.querySelector(".active");
   if (選到) 類別列.scrollLeft = 選到.offsetLeft - 類別列.offsetLeft - (類別列.clientWidth - 選到.offsetWidth) / 2;
-  篩選清單.innerHTML = 找到.map(([欄, 設定]) => `
+  if (!詞們.length && 篩選類別 === 篩選類型欄) {
+    篩選清單.innerHTML = 篩選類型頁();
+    篩選清單.scrollTop = 0;
+    篩選標記選項(篩選清單);
+    return;
+  }
+  // 搜尋也找股票類型，排在最前面
+  const 型們 = 詞們.length ? [...篩選類型表].filter(([, 型]) => 詞們.every((詞) => 型.找.includes(詞))).map(([碼]) => 碼) : [];
+  const 型區 = 型們.length ? `<div class="filter-pick"><div class="filter-pick-name">股票類型<small>可以選好幾種，符合其中一種就算</small></div>${篩選類型按鈕們(型們)}</div>` : "";
+  篩選清單.innerHTML = (型區 + 找到.map(([欄, 設定]) => `
     <div class="filter-pick">
       <div class="filter-pick-name">${欄}${詞們.length ? `<small>${設定.群組}</small>` : ""}</div>
       ${設定.說明 ? `<p class="rule-hint">${設定.說明}</p>` : ""}
       <div class="filter-options">${篩選選項按鈕(欄)}<button class="filter-custom" data-custom="${欄}">自訂…</button></div>
-    </div>`).join("") || `<p class="note">找不到這個條件，換個說法試試，例如「營收」「新高」「配息」。</p>`;
+    </div>`).join("")) || `<p class="note">找不到這個條件，換個說法試試，例如「營收」「新高」「配息」。</p>`;
   篩選清單.scrollTop = 0;
   篩選標記選項(篩選清單);
 }
@@ -489,18 +624,23 @@ function 篩選點選項(按鈕) {
   更新();
 }
 
-document.getElementById("filter-add").onclick = () => {
+function 篩選開視窗(類別 = 篩選類別) {
+  篩選類別 = 類別;
   篩選編輯中 = -1;
   篩選搜尋.value = "";
   更新();
   篩選視窗.showModal();
   篩選畫清單();   // 要在打開後畫，才量得到選中的類別在哪裡
-};
+}
+document.getElementById("filter-add").onclick = () => 篩選開視窗(篩選類別 === 篩選類型欄 ? 篩選類別們[1] : 篩選類別);
+document.getElementById("filter-add-type").onclick = () => 篩選開視窗(篩選類型欄);
 篩選搜尋.oninput = 篩選畫清單;
 篩選視窗.addEventListener("click", (事件) => {
   const 點 = 事件.target;
   if (點 === 篩選視窗 || 點.closest(".dialog-close, #filter-pick-done")) { 篩選視窗.close(); return; }
-  if (點.dataset.group) {
+  const 類型鈕 = 點.closest("[data-type]");
+  if (類型鈕) 篩選點類型(類型鈕.dataset.type);
+  else if (點.dataset.group) {
     篩選類別 = 點.dataset.group;
     篩選搜尋.value = "";
     篩選畫清單();
@@ -540,6 +680,9 @@ document.getElementById("filter-rules").addEventListener("click", (事件) => {
   if (事件.target.closest(".rule-remove")) {
     條件們.splice(i, 1);
     篩選編輯中 = -1;
+  } else if (條件們[i][0] === 篩選類型欄) {   // 類型沒有數字可以改：打開選類型的視窗
+    篩選開視窗(篩選類型欄);
+    return;
   } else 篩選編輯中 = 篩選編輯中 === i ? -1 : i;
   更新();
 });

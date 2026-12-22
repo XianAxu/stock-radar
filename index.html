@@ -234,6 +234,7 @@
         <div class="rule-panel" id="filter-edit" hidden></div>
         <div class="filter-actions">
           <button class="ghost-btn filter-add" id="filter-add">＋ 新增條件</button>
+          <button class="ghost-btn filter-add" id="filter-add-type">＋ 股票類型</button>
           <button class="ghost-btn" id="filter-save" hidden>☆ 存成我的組合</button>
           <button class="ghost-btn" id="filter-clear">清除全部</button>
         </div>
@@ -406,7 +407,7 @@
           <div class="dialog-title">選條件</div>
           <button class="dialog-close" aria-label="關閉">✕</button>
         </div>
-        <input class="search" id="filter-pick-search" type="search" placeholder="搜尋條件，例如 營收、新高、配息" aria-label="搜尋條件" autocomplete="off">
+        <input class="search" id="filter-pick-search" type="search" placeholder="搜尋，例如 光通訊、營收、配息" aria-label="搜尋條件" autocomplete="off">
         <div class="etf-sub filter-pick-groups" id="filter-pick-groups"></div>
         <div class="filter-pick-list" id="filter-pick-list"></div>
         <button class="ghost-btn filter-add filter-pick-done" id="filter-pick-done"></button>
@@ -468,6 +469,7 @@
   <script src="data-margin.js"></script>
   <script src="data-ma.js"></script>
   <script src="data-holidays.js"></script>
+  <script src="data-chain.js"></script>
   <script src="data-week.js"></script>
   <script src="data-index.js"></script>
   <script src="data-us.js"></script>

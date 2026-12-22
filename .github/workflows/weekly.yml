@@ -1,5 +1,5 @@
 # 每週更新大戶持股：集保結算所每週五晚上公布股權分散表
-# 順便更新休市日、個股走勢圖的長期資料（長走勢.py）
+# 順便更新休市日、股票細分類（產業鏈.py）、個股走勢圖的長期資料（長走勢.py）
 name: 每週更新大戶持股
 
 on:
@@ -47,11 +47,16 @@ jobs:
         run: python 休市日.py
         continue-on-error: true
 
+      # 股票細分類（光通訊、IC 設計…，選股篩選用）很少變，抓失敗就沿用舊檔
+      - name: 抓產業價值鏈、產生 data-chain.js
+        run: python 產業鏈.py
+        continue-on-error: true
+
       - name: 有新資料就存檔上傳
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data-holders.js data-holidays.js history/ chart-long/
+          git add data-holders.js data-holidays.js data-chain.js history/ chart-long/
           if git diff --cached --quiet; then
             echo "資料沒有變化，不用更新"
           else

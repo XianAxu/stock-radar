@@ -10,6 +10,20 @@ const 策略名 = (代號) => 個股名稱[代號] || 代號;
 // 代號旁邊的族群小標（stock.js 的 個股族群，產業別）；中性色，不跟漲跌搶顏色
 const 策略族群 = (代號) => (個股族群[代號] ? `<span class="strategy-sector">${個股族群[代號].名稱}</span>` : "");
 
+// 嚴重警訊標籤（排雷.js）：只標示，不影響名單和模擬（回測沒有排除它們）
+const 策略警訊名們 = (代號) => 排雷警訊們(代號).filter((x) => x.等級 === "嚴重").map((x) => x.名稱);
+function 策略警訊(代號) {   // 名單、試算的一列：獨立一行，寫出是哪幾項
+  const 名們 = 策略警訊名們(代號);
+  return 名們.length ? `<div class="strategy-mine"><span class="tag danger">嚴重警訊</span>${名們.join("、")}</div>` : "";
+}
+function 策略警訊句(代號們) {   // 「20 檔裡有 3 檔有嚴重警訊」
+  if (!代號們.length) return "";
+  const 幾檔 = 代號們.filter((代號) => 策略警訊名們(代號).length).length;
+  return 幾檔 ? `${代號們.length} 檔裡有 <b class="strategy-mine-count">${幾檔} 檔有嚴重警訊</b>` : `${代號們.length} 檔都沒有嚴重警訊`;
+}
+// 今天名單上面的說明
+const 策略警訊說明 = (策略) => (策略.名單.length ? `<p class="ov-hint">名單 ${策略警訊句(策略.名單.map((x) => x[0]))}。只是標出來，策略和模擬不會因此跳過它們；點股票可以看「健康檢查」的說明。</p>` : "");
+
 // 指標的數字怎麼顯示：殖利率不加正負號，其他都是 % 帶正負號
 function 策略指標(名稱, 值) {
   if (值 == null) return "—";
@@ -107,6 +121,7 @@ function 策略卡片(策略, 第幾個) {
         ${策略.名單.length ? "" : `<li class="detail">今天沒有符合條件的股票</li>`}
       </ol>
       <div class="tile-foot">${異動.length ? 異動.join("　") : 策略.可比較 ? "名單跟上一個交易日一樣" : "第一天，明天開始會顯示新進／移出"}</div>
+      ${策略.名單.length ? `<div class="tile-foot">今天的名單 ${策略警訊句(策略.名單.map((x) => x[0]))}</div>` : ""}
       <div class="tile-foot">${策略.換股 === "每天" ? 策略突破狀況(策略)
         : `${策略.今天換股 ? `<span class="tag accent">今天換股</span> ` : ""}下次換股：${策略.下次換股}${策略.部位 < 1 ? "・目前只放一半資金" : ""}`}</div>
       <div class="tile-more">看全部 ${策略.名單.length} 檔、模擬持股 ›</div>
@@ -139,6 +154,7 @@ function 策略月卡片(策略, 第幾個, 報酬, 大盤, 天數, 方向) {
         ${上.名單.length ? "" : `<li class="detail">換股那天沒有符合條件的股票</li>`}
       </ol>
       ${策略月卡片你的(策略)}
+      ${上.名單.length ? `<div class="tile-foot">持股 ${策略警訊句(上.名單)}</div>` : ""}
       <div class="tile-foot">${變化句}</div>
       <div class="tile-foot">下次換股：${策略.下次換股}${策略.部位 < 1 ? "・目前只放一半資金" : ""}</div>
       <div class="tile-more">看持股、照本金試算 ›</div>
@@ -162,7 +178,7 @@ function 策略一列(策略, [代號, a, b], 名次) {
       <span class="rank">${名次}</span>
       <div>
         <span class="name">${策略名(代號)}</span><span class="code">${代號}</span>${策略族群(代號)}${新}
-        <div class="detail">${副}</div>
+        <div class="detail">${副}</div>${策略警訊(代號)}
       </div>
       <span class="amount">${策略指標(策略.指標[0], a)}</span>
     </li>`;
@@ -226,7 +242,7 @@ function 策略持股試算(策略) {
     <li class="row clickable" data-code="${x.代號}">
       <span class="rank">${i + 1}</span>
       <div><span class="name">${策略名(x.代號)}</span><span class="code">${x.代號}</span>${策略族群(x.代號)}
-        <div class="detail">${x.股數 ? `${股數字(x.股數)}・買 ${x.價0} → 現在 ${x.價 ?? "—"}` : x.價0 ? "錢不夠買 1 股" : "沒有換股日的收盤價"}</div></div>
+        <div class="detail">${x.股數 ? `${股數字(x.股數)}・買 ${x.價0} → 現在 ${x.價 ?? "—"}` : x.價0 ? "錢不夠買 1 股" : "沒有換股日的收盤價"}</div>${策略警訊(x.代號)}</div>
       <span class="amount">${x.賺 == null ? "—" : `<b class="${色(x.賺)}">${x.賺 >= 0 ? "+" : ""}${逗(Math.round(x.賺))} 元</b><small class="${色(x.賺)}">${號((x.賺 / x.花費) * 100, 1)}%</small>`}</span>
     </li>`;
   return `
@@ -262,7 +278,7 @@ function 策略試算(策略) {
     <li class="row clickable" data-code="${x.代號}">
       <span class="rank">${i + 1}</span>
       <div><span class="name">${策略名(x.代號)}</span><span class="code">${x.代號}</span>${策略族群(x.代號)}
-        <div class="detail">${x.價 ? `收盤 ${x.價}` : "沒有今天的收盤價"}</div></div>
+        <div class="detail">${x.價 ? `收盤 ${x.價}` : "沒有今天的收盤價"}</div>${策略警訊(x.代號)}</div>
       <span class="amount">${x.股數 ? `${股數字(x.股數)}<small>${策略錢(x.花費)}</small>` : `<small>${x.價 ? "錢不夠買 1 股" : "—"}</small>`}</span>
     </li>`;
   return `
@@ -346,7 +362,7 @@ function 策略進場日(持股) {
 
 function 策略持股晶片(持股) {
   return 持股.length ? `<ol class="high-chips">${持股.map(([代號, , 進場, 報酬]) => `
-      <li class="clickable" data-code="${代號}" title="${短日期(進場)} 買進">${策略名(代號)}<span class="code">${代號}</span><b class="${色(報酬)}">${號(報酬, 1)}%</b></li>`).join("")}</ol>`
+      <li class="clickable" data-code="${代號}" title="${短日期(進場)} 買進">${策略名(代號)}<span class="code">${代號}</span><b class="${色(報酬)}">${號(報酬, 1)}%</b>${策略警訊名們(代號).length ? `<span class="tag danger" title="${策略警訊名們(代號).join("、")}">警訊</span>` : ""}</li>`).join("")}</ol>`
     : `<p class="detail">目前空手</p>`;
 }
 
@@ -364,7 +380,7 @@ function 策略月視窗名單(策略, 持股) {
     </details>
     <details class="ov-levels strategy-fold" ${策略.今天換股 ? "open" : ""}>
       <summary>今天的名單（${策略.名單.length} 檔${策略.今天換股 ? "；今天是換股日" : "；預覽"}）</summary>
-      ${預覽}${名單}
+      ${預覽}${策略警訊說明(策略)}${名單}
     </details>`;
 }
 
@@ -405,6 +421,7 @@ function 策略打開(第幾個) {
 
     <div class="dialog-subtitle">今天的名單（${策略.名單.length} 檔${策略.換股 === "每天" ? "" : "；今天是換股日"}）</div>
     ${策略.換股 === "每天" ? `<p class="ov-hint">名單每天都會變，但已經買的不會跟著換：每檔抱滿 10 個交易日才賣，空出位置才從當天名單由上往下買。</p>` : ""}
+    ${策略警訊說明(策略)}
     <ol class="strategy-list">${策略.名單.map((x, i) => 策略一列(策略, x, i + 1)).join("")}</ol>`}
     ${!策略.上次換股 && 策略.移出.length ? `
       <div class="dialog-subtitle">跟上一個交易日比，移出名單</div>

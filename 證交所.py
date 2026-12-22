@@ -4,6 +4,7 @@
 #   抓上市XX(day)：證交所的資料
 #   抓上櫃XX(day)：櫃買中心的資料，整理成跟上市「一模一樣的格式」
 #   抓XX(day)    ：把上市、上櫃合併起來；其他程式都用這個，就自動包含上櫃股票
+import html
 import http.client
 import json
 import os
@@ -769,6 +770,29 @@ def 抓公司資料():
             公司們[代號] = {"名稱": c["CompanyAbbreviation"].strip(), "產業": c["SecuritiesIndustryCode"],
                          "股數": 轉數字(c["IssueShares"]) or 0, "市場": "上櫃"}
     return 公司們
+
+
+def 抓產業鏈():
+    """櫃買中心「產業價值鏈資訊平台」：每條產業鏈的細分類和裡面的公司（上市＋上櫃都有）
+    回傳 [{"代碼": "I000", "名稱": "通信網路", "段們": [["IA00", "光通訊設備(如…)", ["2345", ...]], ...]}]"""
+    網站 = "https://ic.tpex.org.tw/"
+    首頁 = 要原始(網站).decode("utf-8")
+    代碼們 = list(dict.fromkeys(re.findall(r"introduce\.php\?ic=(\w+)", 首頁)))   # 照首頁順序、去掉重複
+    產業們 = []
+    for 代碼 in 代碼們:
+        time.sleep(0.5)   # 一頁一頁慢慢問，不要給網站太大負擔
+        頁 = 要原始(f"{網站}introduce.php?ic={代碼}").decode("utf-8")
+        標題 = re.search(r"<title>.*?&gt;(.*?)</title>|<title>.*?>(.*?)</title>", 頁, re.S)
+        名稱 = re.sub(r"(產業)*產業鏈簡介$", "", (標題[1] or 標題[2]).strip())
+        段們 = {}   # 同一段在網頁裡會出現兩次（大螢幕、小螢幕各一份），用代碼去掉重複
+        for 塊 in 頁.split('<div id="companyList_')[1:]:
+            段碼 = 塊[:塊.index('"')]
+            段名 = html.unescape(re.search(r'title="([^"]*)"', 塊)[1]).strip()
+            公司們 = re.findall(r"stk_code=(\d{4})\b", 塊.split("company-number")[0])
+            段們.setdefault(段碼, [段碼, 段名, set()])[2].update(c for c in 公司們 if 是個股(c))
+        產業們.append({"代碼": 代碼, "名稱": 名稱,
+                     "段們": [[碼, 名, sorted(公司)] for 碼, 名, 公司 in 段們.values() if 公司]})
+    return 產業們
 
 
 def 抓最近幾天(天數):
