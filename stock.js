@@ -349,11 +349,12 @@ function 區塊融資(融) {
     </section>`;
 }
 
-function 區塊族群(族群) {
+function 區塊族群(族群, 代號) {
   if (!族群) return "";
   return `
     <section class="ov-section">
       <h3>所屬族群</h3>
+      <button class="chart-zoom-btn ov-peers" data-compare-peers="${代號}" title="挑同族群市值最大的 3 檔放在一起比">⇄ 跟同族群比較</button>
       <button class="ov-sector" data-open-sector="${族群.名稱}">
         <span class="ov-sector-name">${族群.名稱}<small>今日第 ${族群名次[族群.名稱]} / ${族群資料.族群.length} 名</small></span>
         <span>今日 <b class="${色(族群.今日漲幅)}">${號(族群.今日漲幅)}%</b></span>
@@ -494,7 +495,7 @@ function 打開總覽(代號) {
     ${區塊財報(代號)}
     ${typeof 補充區塊趨勢 === "function" ? 補充區塊趨勢(代號) : ""}
     ${總覽段落("族群")}
-    ${區塊族群(族群)}
+    ${區塊族群(族群, 代號)}
     <p class="note">標籤由資料自動產生，只描述當天的數字，不代表買賣建議。</p>`;
 
   const 視窗 = document.getElementById("stock-dialog");

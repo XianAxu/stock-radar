@@ -193,6 +193,16 @@ document.addEventListener("click", (事件) => {
   const 鈕 = 事件.target.closest("[data-compare]");
   if (鈕) 比較加入並打開(鈕.dataset.compare);
 });
+// 個股總覽「所屬族群」的「⇄ 跟同族群比較」：這一檔＋同族群市值最大的 3 檔（不含自己）
+document.addEventListener("click", (事件) => {
+  const 鈕 = 事件.target.closest("[data-compare-peers]");
+  if (!鈕) return;
+  const 代號 = 鈕.dataset.comparePeers;
+  const 同族 = (個股族群[代號]?.成分股 || []).filter((s) => s.代號 !== 代號 && s.市值億 != null)
+    .sort((a, b) => b.市值億 - a.市值億).slice(0, 比較最多 - 1).map((s) => s.代號);
+  比較設([代號, ...同族]);
+  比較打開();
+});
 document.getElementById("filter-compare").onclick = () => {
   比較設([...document.querySelectorAll("#filter-table tr[data-code]")].slice(0, 比較最多).map((列) => 列.dataset.code));
   比較打開();

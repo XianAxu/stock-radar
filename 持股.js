@@ -94,6 +94,7 @@ function 持股畫總覽(算好的) {
       ${卡("全部賣掉約實拿", `<b>${持股元(市值 - 費用)}</b>`, `<span class="market-item">賣出費用約 ${持股元(費用)}</span>`, 0)}
     </div>
     ${持股比重圈(有價, 市值)}
+    ${持股集中(有價, 市值)}
     <p class="ov-hint">「預估損益」跟券商 App 一樣，已扣掉賣出手續費（0.1425% 打 6 折＝0.0855%；整張最低 20 元、零股最低 1 元，分開算）和證交稅（股票 0.3%、ETF 0.1%）。成本請填券商 App 上的「成本均價」，它已經含買進手續費。</p>`;
   區.hidden = false;
   // 有些瀏覽器不會自動重繪 innerHTML 裡的 SVG（圈的形狀不更新），強制觸發一次
@@ -128,6 +129,30 @@ function 持股比重圈(有價, 總市值) {
     <div class="hold-donut">
       <svg viewBox="0 0 42 42" role="img" aria-label="持股比重">${圈們}<text x="21" y="20" class="hold-donut-n">${有價.length}</text><text x="21" y="26" class="hold-donut-t">檔</text></svg>
       <ul class="hold-donut-legend">${圖例}</ul>
+    </div>`;
+}
+
+// 族群集中度：同一個族群的股票常常一起漲跌，買了 5 檔半導體其實只算押一邊
+const 持股集中門檻 = 60;   // 一個族群佔 60% 以上就提醒
+function 持股集中(有價, 總市值) {
+  if (有價.length < 2 || 總市值 <= 0) return "";
+  const 族們 = new Map();
+  有價.forEach((x) => {
+    const 名 = 是ETF(x.代號) ? "ETF" : 個股族群[x.代號]?.名稱 || "其他";
+    const 族 = 族們.get(名) || { 名, 市值: 0, 檔: 0 };
+    族.市值 += x.市值; 族.檔 += 1;
+    族們.set(名, 族);
+  });
+  const 排好 = [...族們.values()].sort((a, b) => b.市值 - a.市值);
+  const 率 = (族) => (族.市值 / 總市值) * 100;
+  // 提醒只看股票族群：ETF 本來就分散在很多檔
+  const 重 = 排好.find((族) => 族.名 !== "ETF" && 族.名 !== "其他" && 率(族) >= 持股集中門檻);
+  return `
+    <div class="hold-mix">
+      <div class="hold-mix-title">各族群佔多少</div>
+      ${排好.slice(0, 6).map((族) => `<div class="hold-mix-row"><span>${族.名} <small>${族.檔} 檔</small></span><i><u style="width:${率(族).toFixed(1)}%"></u></i><b>${率(族).toFixed(1)}%</b></div>`).join("")}
+      ${排好.length > 6 ? `<small class="hold-mix-more">還有 ${排好.length - 6} 個族群，合計 ${排好.slice(6).reduce((s, 族) => s + 率(族), 0).toFixed(1)}%</small>` : ""}
+      ${重 ? `<p class="hold-mix-warn">${重.名}佔你持股的 ${率(重).toFixed(0)}%，比較集中。如果這個族群一起跌 10%，你大約會少 ${持股元(重.市值 * 0.1)} 元。</p>` : ""}
     </div>`;
 }
 
@@ -196,6 +221,14 @@ function 持股設價區(x) {
     </form>`;
 }
 
+// 卡片上的筆記：寫過就顯示當時的理由（最多一行），沒寫過是一顆按鈕（筆記.js 處理點擊）
+function 持股筆記鈕(代號) {
+  if (typeof 筆記畫 !== "function") return "";
+  const 筆記 = 筆記們.filter((x) => x.代號 === 代號 && !x.檢討).at(-1);
+  return 筆記 ? `<button type="button" class="note-peek" data-note-code="${代號}" title="看筆記、修改">買進理由：${跳脫(筆記.理由 || "還沒寫")}</button>`
+    : `<button type="button" class="hold-stops-add" data-note-code="${代號}">＋ 寫下買進理由</button>`;
+}
+
 // 一檔一張卡片：左邊色帶跟著「損益」變色（不是今天漲跌）
 function 持股卡片(x, 總市值) {
   const 名稱 = 證券名稱(x.代號) || x.代號;
@@ -228,6 +261,7 @@ function 持股卡片(x, 總市值) {
         ${按鈕們}
       </div>
       ${持股設價區(x)}
+      ${持股筆記鈕(x.代號)}
       <div class="hold-grid">
         <div><small>成本</small><b>${持股價(x.成本)}</b></div>
         <div><small>現價</small><b>${持股價(x.現價)}</b></div>
@@ -252,6 +286,8 @@ function 持股畫() {
   if (typeof 對照畫 === "function") 對照畫();   // 策略對照（對照.js）跟著持股一起更新
   if (typeof 總覽畫 === "function") 總覽畫();   // 總覽首頁的持股摘要、停損提醒
   if (typeof 資產記 === "function") 資產記();   // 我的資產走勢（資產.js）：持股有變就記下來
+  if (typeof 股息畫 === "function") 股息畫();   // 一年大概領多少股息（股息.js）
+  if (typeof 筆記畫 === "function") 筆記畫();   // 買賣筆記（筆記.js）
   if (typeof 已實現畫 === "function") 已實現畫();   // 已實現損益（已實現.js）：記了賣出要一起重畫
 
   // 大分頁按鈕上顯示檔數

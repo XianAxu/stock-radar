@@ -2355,3 +2355,56 @@ html { scrollbar-color: var(--line) transparent; }
   .compare-table { font-size: 13px; }
   .compare-table tbody th { font-size: 12px; }
 }
+
+/* ===== 族群集中度（持股.js 的 持股集中） ===== */
+.hold-mix { margin-top: 16px; }
+.hold-mix-title { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+.hold-mix-row { display: grid; grid-template-columns: minmax(110px, 170px) 1fr 56px; align-items: center; gap: 10px; padding: 3px 0; font-size: 14px; }
+.hold-mix-row small, .hold-mix-more { color: var(--muted); font-size: 12px; }
+.hold-mix-row i { height: 8px; border-radius: 4px; background: var(--raised); overflow: hidden; }
+.hold-mix-row u { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+.hold-mix-row b { text-align: right; font-weight: 600; }
+.hold-mix-warn { margin: 10px 0 0; padding: 8px 12px; border-left: 3px solid var(--orange); border-radius: 3px 10px 10px 3px; background: var(--raised); font-size: 14px; line-height: 1.6; }
+
+/* ===== 一年大概領多少股息（股息.js） ===== */
+.dividend-cards { grid-template-columns: 1fr 1fr; }
+.dividend-months { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; margin: 16px 0 4px; }
+.dividend-months > div { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 0; height: 112px; }
+.dividend-months small { font-size: 12px; color: var(--text); white-space: nowrap; }
+.dividend-months i { width: 100%; max-width: 34px; margin: 4px 0; border-radius: 4px 4px 0 0; background: var(--yellow); }
+.dividend-months .zero i { background: var(--line); }
+.dividend-months span { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.dividend-list ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.dividend-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 4px; border-top: 1px solid var(--line); font-size: 14px; }
+.dividend-list li small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.dividend-list li > b { white-space: nowrap; }
+@media (max-width: 600px) {
+  .dividend-months { grid-template-columns: repeat(6, 1fr); }   /* 12 個月排成兩排，數字才不會擠在一起 */
+}
+
+/* ===== 買賣筆記（筆記.js） ===== */
+.note-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.note-item { padding: 12px 0; border-top: 1px solid var(--line); }
+.note-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.note-top .name { font-weight: 600; }
+.note-tools { display: flex; gap: 4px; flex: none; }
+.note-item dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 8px 0 0; font-size: 14px; line-height: 1.6; }
+.note-item dt { color: var(--muted); }
+.note-item dd { margin: 0; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-peek { display: block; width: 100%; margin-top: 8px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.note-peek:hover, .note-link:hover { color: var(--accent); }
+.note-link { margin-top: 2px; padding: 2px 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.hold-form.note-form { grid-template-columns: 1fr; }
+.note-form .note-wide { min-width: 0; }
+.note-form textarea, .note-form select {
+  width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--text); font-family: inherit; font-size: 15px; line-height: 1.5; resize: vertical;
+}
+.note-form textarea:focus, .note-form select:focus { outline: none; border-color: var(--accent); }
+.note-form details label { margin-top: 10px; }
+.note-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.note-chips .ghost-btn { padding: 4px 10px; font-size: 13px; }
+@media (max-width: 600px) { .note-item dl { grid-template-columns: 1fr; gap: 0; } .note-item dd { margin-bottom: 6px; } }
+.ov-peers { margin-bottom: 8px; }
+input[type="date"] { color-scheme: dark; }   /* 月曆小圖示在深色底才看得到 */
+@media (max-width: 600px) { .hold-mix-row { grid-template-columns: 112px 1fr 52px; } }

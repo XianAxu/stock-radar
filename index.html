@@ -7,6 +7,10 @@
   <!-- 網站小圖示：瀏覽器分頁用 icon.svg，手機加到主畫面用 icon-180.png；theme-color＝手機瀏覽器上面那條的顏色 -->
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-180.png">
+  <!-- 手機「加到主畫面」：像 App 一樣全螢幕打開（Android 看 manifest，iPhone 看下面兩行 meta） -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="股市雷達">
   <meta name="theme-color" content="#0a0e16">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -68,6 +72,8 @@
       <section class="board watch-alert" id="home-alert" hidden></section>
       <!-- 今日市場摘要：一句話＋四張卡片（market.js） -->
       <section class="board market" id="market"></section>
+      <!-- 市場溫度計：站在月線上的股票比例、創新高新低檔數（溫度.js） -->
+      <section class="board market" id="home-breadth" hidden></section>
       <!-- AI 消息面：雲端排程查新聞後的大盤一句話＋今天查的股票（消息.js） -->
       <section class="board ai-board" id="home-ai" hidden></section>
       <!-- 自選股＋持股近期除權息（總覽.js） -->
@@ -355,8 +361,12 @@
       <ol class="watch-list" id="hold-list"></ol>
       <!-- 我的資產走勢：持股整體的報酬率跟大盤比（資產.js） -->
       <section class="board market hold-asset" id="hold-asset" hidden></section>
+      <!-- 一年大概領多少股息（股息.js） -->
+      <section class="board market" id="hold-dividend" hidden></section>
       <!-- 已實現損益：賣出紀錄、累計賺賠（已實現.js） -->
       <section class="board market hold-realized" id="hold-realized"></section>
+      <!-- 買賣筆記：為什麼買、什麼情況會賣、賣掉後的檢討（筆記.js） -->
+      <section class="board market" id="hold-notes"></section>
       <p class="note backup-line">這些紀錄只存在這個瀏覽器。<button class="ghost-btn" type="button" data-backup-open>備份／還原</button></p>
       <!-- 持股健檢：每檔持股的營收、趨勢、基本面、籌碼整理（健檢.js） -->
       <section class="board hold-compare" id="hold-checkup" hidden></section>
@@ -435,6 +445,11 @@
       <div id="dca-detail"></div>
     </dialog>
 
+    <!-- 寫買賣筆記（筆記.js） -->
+    <dialog class="sector-dialog" id="note-dialog">
+      <div id="note-detail"></div>
+    </dialog>
+
     <!-- 個股比較（比較.js）；從個股總覽裡打開會疊在上面 -->
     <dialog class="sector-dialog compare-dialog" id="compare-dialog">
       <div id="compare-detail"></div>
@@ -497,6 +512,7 @@
   <script src="data-strategy.js"></script>
   <script src="data-ai.js"></script>
   <script src="data-check.js"></script>
+  <script src="data-breadth.js"></script>
   <!-- 全站共用的小工具，要排在所有程式前面 -->
   <script src="工具.js"></script>
   <!-- 大分頁切換，要排在其他程式前面（原因寫在 分頁.js 最上面） -->
@@ -532,12 +548,15 @@
   <script src="持股.js"></script>
   <script src="已實現.js"></script>
   <script src="資產.js"></script>
+  <script src="股息.js"></script>
+  <script src="筆記.js"></script>
   <script src="定期定額.js"></script>
   <script src="健檢.js"></script>
   <script src="對照.js"></script>
   <script src="比較.js"></script>
   <!-- 總覽首頁：用到 watchlist.js、持股.js 的名字，要排在它們後面 -->
   <script src="總覽.js"></script>
+  <script src="溫度.js"></script>
   <script src="health.js"></script>
   <script src="備份.js"></script>
   <!-- 網頁畫好才下載重大訊息、財報趨勢（延後.js）；返回鍵、回到原本分頁（返回.js）要排最後 -->

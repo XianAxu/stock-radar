@@ -67,6 +67,7 @@ function 已實現畫() {
         <div><span class="name clickable" data-code="${x.代號}">${證券名稱(x.代號) || x.代號}</span><span class="code">${x.代號}</span></div>
         <div class="detail">${已實現日期字(x.日期)}・賣 ${股數字(x.股數)}（每股 ${持股價(+x.賣價.toFixed(2))}）</div>
         <div class="detail">賣出 ${持股元(x.股數 * x.賣價)}・成本 ${持股元(x.買進)}・費用 ${持股元(x.費用)}</div>
+        <button class="note-link" type="button" data-note-code="${x.代號}">筆記・檢討</button>
       </div>
       <div class="hold-pl"><b class="${色(x.損益)}">${持股號元(x.損益)}</b><span class="${色(x.報酬率)}">${號(x.報酬率)}%</span></div>
       <div class="hold-tools">
