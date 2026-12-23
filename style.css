@@ -2408,3 +2408,4 @@ html { scrollbar-color: var(--line) transparent; }
 .ov-peers { margin-bottom: 8px; }
 input[type="date"] { color-scheme: dark; }   /* 月曆小圖示在深色底才看得到 */
 @media (max-width: 600px) { .hold-mix-row { grid-template-columns: 112px 1fr 52px; } }
+.strategy-vol { margin-top: 10px; }
