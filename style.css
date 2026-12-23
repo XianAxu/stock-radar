@@ -31,21 +31,22 @@
 
 /* == 1  顏色設定：想換配色，改這裡就好 ================================= */
 :root {
-  --bg: #070b14;          /* 背景 */
-  --panel: #0e1524;       /* 卡片底色 */
-  --line: #1c2a44;        /* 邊框 */
-  --track: #16203a;       /* 長條圖的底（軌道） */
-  --text: #e6edf7;        /* 主要文字 */
-  --muted: #9aa6bf;       /* 次要文字（調亮一階：深色底上小字才讀得清楚） */
-  --accent: #22d3ee;      /* 科技藍綠色 */
-  --buy: #ff4d6d;         /* 買超、上漲：紅色（台股習慣紅漲綠跌） */
-  --sell: #19d48a;        /* 賣超、下跌：綠色 */
+  --bg: #0a0e16;          /* 背景 */
+  --panel: #111723;       /* 第一層：大卡片、視窗 */
+  --raised: #192131;      /* 第二層：大卡片裡面的小卡、選到的按鈕（用深淺分層，不用每個東西都畫框） */
+  --line: #242e41;        /* 分隔線、邊框 */
+  --track: #222c3f;       /* 長條圖的底（軌道） */
+  --text: #eef2f8;        /* 主要文字 */
+  --muted: #a2adc2;       /* 次要文字（調亮一階：深色底上小字才讀得清楚） */
+  --accent: #45c9e3;      /* 科技藍綠色 */
+  --buy: #ff5d75;         /* 買超、上漲：紅色（台股習慣紅漲綠跌） */
+  --sell: #2fcb8e;        /* 賣超、下跌：綠色 */
   /* 上面幾個顏色的「RGB 數字」：要做半透明時用 rgba(var(--accent-rgb), 0.08) 這種寫法
-     換配色時要跟上面的顏色一起改（例如 #22d3ee = 34, 211, 238） */
-  --accent-rgb: 34, 211, 238;
-  --buy-rgb: 255, 77, 109;
-  --sell-rgb: 25, 212, 138;
-  --muted-rgb: 154, 166, 191;
+     換配色時要跟上面的顏色一起改（例如 #45c9e3 = 69, 201, 227） */
+  --accent-rgb: 69, 201, 227;
+  --buy-rgb: 255, 93, 117;
+  --sell-rgb: 47, 203, 142;
+  --muted-rgb: 162, 173, 194;
 
   /* 不代表漲跌的提示色（刻意避開紅綠） */
   --yellow: #fbbf24;      /* 自選星號、健康「晚一點」、5 日線 */
@@ -57,7 +58,7 @@
   --orange-rgb: 251, 146, 60;
 
   /* 大戶持股的三種人 */
-  --big: #22d3ee;         /* 千張大戶：科技藍綠 */
+  --big: #45c9e3;         /* 千張大戶：科技藍綠 */
   --mid: #6366f1;         /* 中實戶：靛藍 */
   --small: #3b4a6b;       /* 散戶：灰藍 */
 }
@@ -68,18 +69,20 @@
 
 body {
   margin: 0;
+  /* 標題列後面淡淡的雷達同心圓：第一層由上往下蓋成背景色，圓圈到分頁列之前就消失 */
   background:
-    radial-gradient(ellipse at top, rgba(var(--accent-rgb), 0.10), transparent 60%),
+    linear-gradient(to bottom, transparent, var(--bg) 120px),
+    repeating-radial-gradient(circle at 50% -160px, transparent 0 55px, rgba(var(--accent-rgb), 0.16) 55px 56px),
     var(--bg);
   color: var(--text);
-  font-family: "Segoe UI", "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+  font-family: "Segoe UI Variable Text", "Segoe UI", -apple-system, "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
   min-height: 100vh;
 }
 
-main { max-width: 1100px; margin: 0 auto; padding: 8px 16px 24px; }
+main { max-width: 1160px; margin: 0 auto; padding: 8px 16px 24px; }
 
 footer {
-  max-width: 1100px;
+  max-width: 1160px;
   margin: 0 auto;
   padding: 8px 16px 32px;
   color: var(--muted);
@@ -113,15 +116,15 @@ footer {
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-  max-width: 1100px;
+  max-width: 1160px;
   margin: 0 auto;
   padding: 24px 16px 8px;
 }
 .logo { display: flex; align-items: center; gap: 14px; }
-h1 { margin: 0; font-size: 24px; letter-spacing: 1px; }
+h1 { margin: 0; font-size: 22px; letter-spacing: 0.5px; }
 .sub { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
 .date { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; }
-.date strong { color: var(--accent); font-variant-numeric: tabular-nums; }
+.date strong { color: var(--text); font-variant-numeric: tabular-nums; }
 
 /* 會旋轉的雷達圖示 */
 .radar {
@@ -131,15 +134,20 @@ h1 { margin: 0; font-size: 24px; letter-spacing: 1px; }
   background:
     conic-gradient(from 0deg, rgba(var(--accent-rgb), 0.55), transparent 25%),
     repeating-radial-gradient(circle, transparent 0 7px, rgba(var(--accent-rgb), 0.25) 7px 8px);
-  box-shadow: 0 0 16px rgba(var(--accent-rgb), 0.35);
-  animation: spin 3s linear infinite;
+  animation: spin 6s linear infinite;   /* 慢慢轉，不搶眼 */
 }
+@media (prefers-reduced-motion: reduce) { .radar { animation: none; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* --- 全站搜尋：輸入框＋下面跳出的建議清單 --- */
 /* z-index 要比黏在頂端的分頁列（.sections 是 20）高，建議清單才不會被分頁列蓋住 */
 .global-search { position: relative; z-index: 30; flex: 1; max-width: 320px; margin-left: auto; }
-.global-search .search { width: 100%; }
+.global-search .search {
+  width: 100%;
+  padding-left: 40px;
+  /* 放大鏡（灰色線條的小圖，直接寫在這裡） */
+  background: var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23a2adc2' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m11 11 3.5 3.5'/%3E%3C/svg%3E") 15px center no-repeat;
+}
 .suggest {
   position: absolute;
   top: calc(100% + 6px);
@@ -215,9 +223,9 @@ form:has(.code-name) { align-items: start; }   /* 名稱出現時，旁邊那格
   border-radius: 50%;
   background: var(--muted);
 }
-.health-btn.ok::before { background: var(--accent); box-shadow: 0 0 6px rgba(var(--accent-rgb), 0.7); }
-.health-btn.late::before { background: var(--yellow); box-shadow: 0 0 6px rgba(var(--yellow-rgb), 0.7); }
-.health-btn.stale::before { background: var(--orange); box-shadow: 0 0 6px rgba(var(--orange-rgb), 0.8); }
+.health-btn.ok::before { background: var(--accent); }
+.health-btn.late::before { background: var(--yellow); }
+.health-btn.stale::before { background: var(--orange); }
 .health-btn.late { color: var(--yellow); }
 .health-btn.stale { color: var(--orange); }
 .health-btn:hover { border-color: var(--muted); }
@@ -234,7 +242,7 @@ form:has(.code-name) { align-items: start; }   /* 名稱出現時，旁邊那格
   .sub { font-size: 12px; }
   .date { font-size: 12px; gap: 4px; }
   .global-search { order: 3; max-width: none; flex-basis: 100%; }
-  .global-search .search { padding: 7px 14px; }
+  .global-search .search { padding: 9px 14px 9px 40px; }
 }
 
 
@@ -267,13 +275,12 @@ form:has(.code-name) { align-items: start; }   /* 名稱出現時，旁邊那格
   white-space: nowrap;
   background: none;
   border: none;
-  border-bottom: 3px solid transparent;
-  border-radius: 8px 8px 0 0;
+  border-bottom: 2px solid transparent;
   color: var(--muted);
   font-family: inherit;
   font-size: 16px;
   font-weight: 600;
-  padding: 10px 13px;
+  padding: 12px 13px;
   margin-bottom: -1px;
   cursor: pointer;
 }
@@ -285,26 +292,27 @@ form:has(.code-name) { align-items: start; }   /* 名稱出現時，旁邊那格
 .sections button.active {
   color: var(--text);
   border-bottom-color: var(--accent);
-  background: rgba(var(--accent-rgb), 0.10);   /* 選中的分頁加淡淡底色，一眼看出在哪一頁 */
+  background: linear-gradient(to top, rgba(var(--accent-rgb), 0.14), transparent 75%);   /* 選中的分頁從底線往上淡淡染色，一眼看出在哪一頁 */
 }
 
-/* 圓角膠囊按鈕（法人切換、族群排序、大戶分類），選到的整顆亮起來 */
-.tabs { display: flex; gap: 8px; margin: 12px 0 16px; flex-wrap: wrap; }
+/* 一組相連的切換鈕（法人切換、族群排序、大戶分類）：外面一個底，選到的那格浮起來 */
+.tabs { display: flex; gap: 2px; margin: 16px 0; flex-wrap: wrap; width: fit-content; max-width: 100%; padding: 4px; background: var(--panel); border-radius: 12px; }
 .tabs button {
-  background: var(--panel);
+  background: none;
   color: var(--muted);
-  border: 1px solid var(--line);
-  border-radius: 999px;
+  border: none;
+  border-radius: 9px;
   padding: 8px 18px;
   font-size: 15px;
   cursor: pointer;
   font-family: inherit;
 }
+.tabs button:hover { color: var(--text); }
 .tabs button.active {
-  color: var(--bg);
-  background: var(--accent);
-  border-color: var(--accent);
-  box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.45);
+  color: var(--text);
+  font-weight: 600;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.55);
 }
 
 /* 小顆的切換按鈕（排行右上角、走勢圖右上角） */
@@ -327,7 +335,7 @@ form:has(.code-name) { align-items: start; }   /* 名稱出現時，旁邊那格
 .presets { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 16px; }
 .presets-label { color: var(--muted); font-size: 13px; }
 .ghost-btn, .filter-options button {
-  background: var(--panel);
+  background: none;
   color: var(--text);
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -371,11 +379,11 @@ form:has(.code-name) { align-items: start; }   /* 名稱出現時，旁邊那格
 /* 大卡片（board）：排行榜、篩選條件、今日市場…都是它 */
 .board {
   background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 16px;
+  border: 1px solid transparent;   /* 深淺已經分得出卡片，不畫框（留著透明的框，需要標示時才上色） */
+  border-radius: 16px;
+  padding: 20px;
 }
-.board h2 { margin: 0 0 12px; font-size: 17px; }
+.board h2 { margin: 0 0 12px; font-size: 18px; letter-spacing: 0.3px; }
 .buy h2 { color: var(--buy); }
 .sell h2 { color: var(--sell); }
 /* 卡片標題列：左邊標題、右邊按鈕 */
@@ -401,9 +409,11 @@ form:has(.code-name) { align-items: start; }   /* 名稱出現時，旁邊那格
 .sell .amount { color: var(--sell); }
 
 /* 張數的長條，長度代表大小 */
-.bar { height: 6px; border-radius: 3px; margin-top: 6px; }
-.buy .bar { background: linear-gradient(90deg, var(--buy), rgba(var(--buy-rgb), 0.35)); }
-.sell .bar { background: linear-gradient(90deg, var(--sell), rgba(var(--sell-rgb), 0.35)); }
+.bar { height: 4px; border-radius: 2px; margin-top: 7px; }
+/* 排行前 3 名：名次亮一點 */
+.board ol > li:nth-child(-n+3) > .rank { color: var(--text); font-weight: 700; }
+.buy .bar { background: linear-gradient(90deg, rgba(var(--buy-rgb), 0.3), var(--buy)); }
+.sell .bar { background: linear-gradient(90deg, rgba(var(--sell-rgb), 0.3), var(--sell)); }
 
 /* 排行先只顯示前 10 名，按「展開全部」再看其他（app.js） */
 .board ol.folded > li:nth-child(n+11) { display: none; }
@@ -487,7 +497,7 @@ form:has(.code-name) { align-items: start; }   /* 名稱出現時，旁邊那格
 /* 視窗後面的暗色遮罩
    以前有加 backdrop-filter: blur(2px)（背景模糊），但模糊要顯示卡每一格畫面都重算，
    視窗裡捲動時會卡卡的（尤其筆電、手機），所以拿掉，改用稍微深一點的遮罩 */
-.sector-dialog::backdrop { background: rgba(3, 6, 12, 0.78); }
+.sector-dialog::backdrop { background: rgba(4, 6, 11, 0.8); }
 .stock-dialog { width: min(620px, calc(100vw - 32px)); }   /* 個股總覽內容比較多，寬一點 */
 
 /* 視窗打開時，鎖住後面的網頁不讓它捲動 */
@@ -532,8 +542,8 @@ body:has(dialog[open]) { overflow: hidden; }
 .taiex { margin: 14px 0 0; }
 .taiex .board-head { flex-wrap: wrap; margin-bottom: 8px; }
 .taiex-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
-.taiex-value { font-size: 32px; font-weight: 700; color: var(--text); letter-spacing: 0.5px; }
-.taiex-change { font-size: 16px; }
+.taiex-value { font-size: 46px; line-height: 1.1; font-weight: 700; color: var(--text); letter-spacing: -0.5px; }
+.taiex-change { font-size: 18px; }
 .taiex-change b { font-weight: 700; }
 .taiex-change b.up { color: var(--buy); }
 .taiex-change b.down { color: var(--sell); }
@@ -545,7 +555,7 @@ body:has(dialog[open]) { overflow: hidden; }
 /* --- 昨晚美股（美股.js）：大盤卡片下面 4 張小卡，深色底＋左邊一條漲紅跌綠的色帶 --- */
 .us-market { margin: 14px 0 0; }
 .us-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 0 2px 8px; }
-.us-head h3 { margin: 0; font-size: 15px; }
+.us-head h3 { margin: 0; font-size: 16px; }
 .us-head span { color: var(--muted); font-size: 12px; }
 .us-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .us-card {
@@ -556,9 +566,9 @@ body:has(dialog[open]) { overflow: hidden; }
   gap: 2px 8px;
   padding: 10px 12px;
   background-color: var(--panel);
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
   border-left: 3px solid var(--line);
-  border-radius: 12px;
+  border-radius: 3px 12px 12px 3px;
   color: var(--text);
   font: inherit;
   text-align: left;
@@ -586,6 +596,8 @@ body:has(dialog[open]) { overflow: hidden; }
 @media (max-width: 600px) {
   .us-cards { grid-template-columns: repeat(2, 1fr); gap: 8px; }
   .us-value { font-size: 16px; }
+  .taiex-value { font-size: 36px; }
+  .taiex-change { font-size: 16px; }
   .us-chart .chart-label, .us-chart .chart-date { font-size: 19px; }
 }
 
@@ -613,10 +625,10 @@ body:has(dialog[open]) { overflow: hidden; }
 .market-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 /* 深色卡片＋左邊一條色帶，淡淡染色 */
 .market-card {
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid var(--line);
+  background: var(--raised);
+  border: 1px solid transparent;
   border-left: 3px solid var(--line);
-  border-radius: 10px;
+  border-radius: 3px 10px 10px 3px;
   padding: 10px 12px;
 }
 .market-card.market-up { border-left-color: var(--buy); background-image: linear-gradient(90deg, rgba(var(--buy-rgb), 0.06), transparent 70%); }
@@ -625,7 +637,7 @@ body:has(dialog[open]) { overflow: hidden; }
 .market-card .label small { font-size: 12px; }
 .market-main { font-size: 20px; font-weight: 700; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
 /* 今日市場的第一排是重點（漲跌家數、三大法人、融資、成交金額）：數字放大；第二排（期貨、匯率）是補充，數字小一點 */
-#market > .market-cards:not(.market-cards-2nd) .market-main { font-size: 24px; }
+#market > .market-cards:not(.market-cards-2nd) .market-main { font-size: 26px; }
 #market > .market-cards:not(.market-cards-2nd) .market-card { padding: 12px 14px; }
 .market-cards-2nd .market-main { font-size: 17px; }
 .market-main b.up { color: var(--buy); }
@@ -654,12 +666,12 @@ body:has(dialog[open]) { overflow: hidden; }
 }
 .card {
   background: var(--panel);
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
   border-radius: 12px;
   padding: 14px 16px;
 }
 .card .label { color: var(--muted); font-size: 13px; }
-.card .value { font-size: 20px; font-weight: 700; margin-top: 6px; }
+.card .value { font-size: 22px; font-weight: 700; margin-top: 6px; }
 .card .value small { font-size: 13px; font-weight: 400; color: var(--muted); margin-left: 6px; }
 
 /* --- 買超、賣超兩個排行榜（電腦上左右並排） --- */
@@ -708,7 +720,7 @@ body:has(dialog[open]) { overflow: hidden; }
 /* 量增排行：藍綠色，電腦上分兩欄 */
 .surge h2 { color: var(--accent); }
 .surge .amount { color: var(--accent); }
-.surge .bar { background: linear-gradient(90deg, var(--accent), transparent); }
+.surge .bar { background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.3), var(--accent)); }
 .two-col { columns: 2; column-gap: 32px; }
 .two-col .row { break-inside: avoid; }
 
@@ -751,9 +763,9 @@ body:has(dialog[open]) { overflow: hidden; }
 /* 底色維持深色卡片，左邊的色帶和淡淡的染色由 sector.js 決定 */
 .tile {
   background-color: var(--panel);
-  border: 1px solid var(--line);
-  border-left: 4px solid var(--line);
-  border-radius: 12px;
+  border: 1px solid transparent;
+  border-left: 3px solid var(--line);
+  border-radius: 3px 12px 12px 3px;
   padding: 14px 16px;
 }
 .tile.clickable:hover { border-color: rgba(var(--accent-rgb), 0.5); }
@@ -952,7 +964,7 @@ body:has(dialog[open]) { overflow: hidden; }
 /* == 12 分頁：選股篩選 =============================================== */
 /* 組合卡片：名稱、現在幾檔、一句說明；選到的藍綠外框。電腦一排 4 張，手機一排、左右滑 */
 .filter-sets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 4px 0 16px; }
-.filter-set { position: relative; display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.filter-set { position: relative; display: flex; background: var(--panel); border: 1px solid transparent; border-radius: 12px; }
 .filter-set:hover { border-color: var(--accent); }
 .filter-set.active { border-color: var(--accent); background: rgba(var(--accent-rgb), 0.08); }
 .filter-set button { background: none; border: none; color: var(--text); font-family: inherit; cursor: pointer; }
@@ -1079,9 +1091,10 @@ body:has(dialog[open]) { overflow: hidden; }
   align-items: center;
   gap: 6px 12px;
   padding: 8px 12px;
-  border: 1px solid var(--line);
+  background-color: var(--raised);
+  border: 1px solid transparent;
   border-left: 3px solid var(--muted);
-  border-radius: 10px;
+  border-radius: 3px 10px 10px 3px;
 }
 .watch-alert-row.watch-alert-up { border-left-color: var(--buy); background-image: linear-gradient(90deg, rgba(var(--buy-rgb), 0.06), transparent 60%); }
 .watch-alert-row.watch-alert-down { border-left-color: var(--sell); background-image: linear-gradient(90deg, rgba(var(--sell-rgb), 0.06), transparent 60%); }
@@ -1145,9 +1158,9 @@ body:has(dialog[open]) { overflow: hidden; }
 }
 .watch-card {
   background: var(--panel);
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
   border-left: 3px solid var(--muted);
-  border-radius: 12px;
+  border-radius: 3px 12px 12px 3px;
   padding: 12px 14px;
   cursor: pointer;
 }
@@ -1230,9 +1243,10 @@ body:has(dialog[open]) { overflow: hidden; }
   align-items: center;
   gap: 12px;
   padding: 8px 12px;
-  border: 1px solid var(--line);
+  background-color: var(--raised);
+  border: 1px solid transparent;
   border-left: 3px solid var(--accent);
-  border-radius: 10px;
+  border-radius: 3px 10px 10px 3px;
 }
 .dividend-row.soon { border-left-color: var(--yellow); background-image: linear-gradient(90deg, rgba(var(--yellow-rgb), 0.06), transparent 60%); }
 .dividend-row.past { border-left-color: var(--line); opacity: 0.6; }
@@ -1500,7 +1514,7 @@ b.accent { color: var(--accent); }
   border: 1px solid rgba(var(--orange-rgb), 0.45);
   border-left: 3px solid var(--orange);
   background: rgba(var(--orange-rgb), 0.07);
-  border-radius: 10px;
+  border-radius: 3px 10px 10px 3px;
   font-size: 13px;
   color: var(--text);
 }
@@ -1777,7 +1791,7 @@ b.accent { color: var(--accent); }
   padding: 8px 10px;
   border: 1px solid var(--line);
   border-left: 3px solid var(--yellow);
-  border-radius: 8px;
+  border-radius: 3px 8px 8px 3px;
   background: rgba(var(--yellow-rgb), 0.04);
 }
 .mine-row.mine-severe { border-left-color: var(--orange); background: rgba(var(--orange-rgb), 0.06); }
@@ -1795,7 +1809,7 @@ b.accent { color: var(--accent); }
   padding: 8px 10px;
   border: 1px solid var(--line);
   border-left: 3px solid var(--yellow);
-  border-radius: 8px;
+  border-radius: 3px 8px 8px 3px;
   background: rgba(var(--yellow-rgb), 0.04);
   cursor: pointer;
   list-style: none;   /* 拿掉瀏覽器預設的三角形，改用下面的 › */
@@ -1920,7 +1934,7 @@ b.accent { color: var(--accent); }
 .compare-group .amount small { display: block; font-size: 12px; color: var(--muted); font-weight: 400; }
 .compare-group .tag.danger { margin-left: 6px; padding: 0 6px; font-size: 12px; }
 .compare-risk {
-  margin-top: 16px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line);
+  margin-top: 16px; padding: 10px 12px; border-radius: 3px 8px 8px 3px; border: 1px solid var(--line);
   border-left: 3px solid var(--yellow); background: rgba(var(--yellow-rgb), 0.04); font-size: 13px; line-height: 1.6;
 }
 .compare-risk ul { margin: 4px 0 0; padding-left: 18px; color: var(--muted); }
@@ -1929,12 +1943,12 @@ b.accent { color: var(--accent); }
 /* ===== 持股健檢（健檢.js）：深色卡片＋左邊色帶，點開看各面向 ===== */
 .checkup-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 .checkup-item {
-  border: 1px solid var(--line); border-left: 3px solid var(--muted); border-radius: 8px;
-  background: var(--bg); padding: 10px 12px;
+  border: 1px solid transparent; border-left: 3px solid var(--muted); border-radius: 3px 8px 8px 3px;
+  background: var(--raised); padding: 10px 12px;
 }
-.checkup-item.checkup-up { border-left-color: var(--buy); background: rgba(var(--buy-rgb), 0.03); }
-.checkup-item.checkup-down { border-left-color: var(--sell); background: rgba(var(--sell-rgb), 0.03); }
-.checkup-item.checkup-danger { border-left-color: var(--orange); background: rgba(var(--orange-rgb), 0.03); }
+.checkup-item.checkup-up { border-left-color: var(--buy); }
+.checkup-item.checkup-down { border-left-color: var(--sell); }
+.checkup-item.checkup-danger { border-left-color: var(--orange); }
 .checkup-item.checkup-neutral { border-left-color: var(--yellow); }
 .checkup-item > summary { cursor: pointer; list-style: none; }
 .checkup-item > summary::-webkit-details-marker { display: none; }
@@ -1998,8 +2012,8 @@ html { scrollbar-color: var(--line) transparent; }
 
 /* 摘要卡片：跟今日市場一樣「深色卡片＋左邊色帶、淡淡染色」；電腦上固定 4 張一排（不會變成 3＋1） */
 .summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.card.card-up { border-left: 3px solid var(--buy); background: linear-gradient(90deg, rgba(var(--buy-rgb), 0.06), transparent 60%), var(--panel); }
-.card.card-down { border-left: 3px solid var(--sell); background: linear-gradient(90deg, rgba(var(--sell-rgb), 0.06), transparent 60%), var(--panel); }
+.card.card-up { border-radius: 3px 12px 12px 3px; border-left: 3px solid var(--buy); background: linear-gradient(90deg, rgba(var(--buy-rgb), 0.06), transparent 60%), var(--panel); }
+.card.card-down { border-radius: 3px 12px 12px 3px; border-left: 3px solid var(--sell); background: linear-gradient(90deg, rgba(var(--sell-rgb), 0.06), transparent 60%), var(--panel); }
 .card .value .unit { font-size: 13px; font-weight: 400; color: var(--muted); margin-left: 6px; }
 
 /* 今日市場的名詞說明：收起來，點了才看 */
@@ -2012,10 +2026,10 @@ html { scrollbar-color: var(--line) transparent; }
   .summary { grid-template-columns: 1fr 1fr; }
 
   /* 分頁裡的大按鈕（大戶增加／減少…、今日／5日／20日漲跌…）：手機上排成一排、左右滑，不要擠成兩行 */
-  /* 左右延伸到螢幕邊緣（-16px），滑的時候按鈕從邊緣進出；上下留 6px，選中按鈕的光暈才不會被切掉 */
-  .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 6px -16px 10px; padding: 6px 16px; }
+  .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 10px 0 12px; }
   .tabs::-webkit-scrollbar { display: none; }
   .tabs button { flex: none; padding: 7px 15px; font-size: 14px; }
+  .board { padding: 16px; }   /* 手機螢幕窄，大卡片的內距小一點 */
 }
 
 
@@ -2065,9 +2079,10 @@ html { scrollbar-color: var(--line) transparent; }
 /* ===== AI 消息面（消息.js）：首頁卡片、個股總覽區塊 ===== */
 /* 深色底＋左邊一條色帶：利多紅、利空綠、中性灰，淡淡染色 */
 .ai-market, .ai-row, .ai-item {
-  border: 1px solid var(--line);
+  background-color: var(--raised);
+  border: 1px solid transparent;
   border-left: 3px solid var(--muted);
-  border-radius: 10px;
+  border-radius: 3px 10px 10px 3px;
   padding: 10px 12px;
 }
 .ai-up { border-left-color: var(--buy); background-image: linear-gradient(90deg, rgba(var(--buy-rgb), 0.06), transparent 60%); }
@@ -2151,7 +2166,7 @@ html { scrollbar-color: var(--line) transparent; }
 .dca-compare { display: flex; flex-direction: column; gap: 6px; }
 .dca-compare-row {
   display: grid; grid-template-columns: minmax(0, 1fr) auto 118px; gap: 12px; align-items: center;
-  padding: 8px 12px; background: var(--bg); border: 1px solid var(--line); border-left: 3px solid var(--line); border-radius: 8px;
+  padding: 8px 12px; background: var(--bg); border: 1px solid var(--line); border-left: 3px solid var(--line); border-radius: 3px 8px 8px 3px;
 }
 .dca-compare-row.mine { border-left-color: var(--accent); background: rgba(var(--accent-rgb), 0.04); }
 .dca-compare-row small { display: block; color: var(--muted); font-size: 12px; }
@@ -2251,7 +2266,7 @@ html { scrollbar-color: var(--line) transparent; }
 /* 指標解讀：上面一張總結卡（左邊色帶：偏多紅、偏空綠、不一致黃），下面每個指標一列 */
 .zoom-read { margin-top: 6px; }
 .zoom-read .dca-sub small { margin-left: 8px; color: var(--muted); font-size: 12px; font-weight: 400; }
-.zoom-read-sum { background: var(--bg); border: 1px solid var(--line); border-left: 3px solid var(--yellow); border-radius: 10px; padding: 10px 14px; }
+.zoom-read-sum { background: var(--bg); border: 1px solid var(--line); border-left: 3px solid var(--yellow); border-radius: 3px 10px 10px 3px; padding: 10px 14px; }
 .zoom-read-sum.zoom-read-up { border-left-color: var(--buy); }
 .zoom-read-sum.zoom-read-down { border-left-color: var(--sell); }
 .zoom-read-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 13px; color: var(--muted); }
@@ -2322,7 +2337,7 @@ html { scrollbar-color: var(--line) transparent; }
 .asset-sum b.down { color: var(--sell); }
 
 /* 數字檢查（health.js 的 健康檢查區）：左邊一條色帶，有問題是橘色 */
-.health-check { margin-top: 14px; padding: 10px 14px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 10px; font-size: 14px; }
+.health-check { margin-top: 14px; padding: 10px 14px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 3px 10px 10px 3px; font-size: 14px; }
 .health-check.bad { border-left-color: var(--orange); }
 .health-check.bad > b { color: var(--orange); }
 .health-check > small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
