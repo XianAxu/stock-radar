@@ -18,6 +18,8 @@ function 筆記讀取() {
 }
 let 筆記們 = 筆記讀取();
 let 筆記編輯 = null;     // 正在改第幾篇；null＝新的一篇
+let 筆記代號 = "";       // 視窗裡是哪一檔；""＝要自己填。不能寫成表單的 data-code：全站點到 data-code 都會打開個股總覽
+let 筆記改過 = false;    // 打了字還沒儲存
 let 筆記全展開 = false;
 function 筆記儲存() {
   try { localStorage.setItem(筆記存檔名, JSON.stringify(筆記們)); return true; } catch { return false; }
@@ -113,18 +115,24 @@ function 筆記打開(第幾, 代號 = "") {
       <div class="hold-buttons note-wide"><button class="hold-submit" type="submit">儲存</button><button class="ghost-btn" type="button" data-note-cancel>取消</button></div>
     </form>`;
   const 表單 = document.getElementById("note-form");
-  表單.dataset.code = x.代號;
+  筆記代號 = x.代號;
+  筆記改過 = false;
   if (!固定) 代號搜尋(表單.elements.代號, () => {}, { 顯示名稱: true });
   if (!筆記視窗.open) 筆記視窗.showModal();
   筆記視窗.scrollTop = 0;
   (固定 ? 表單.elements.理由 : 表單.elements.代號).focus({ preventScroll: true });
 }
 
+const 筆記說 = (字) => { 筆記視窗.querySelector(".note-msg").textContent = 字; };
+筆記視窗.addEventListener("input", () => { 筆記改過 = true; });
+// 打到一半不小心點到視窗外面、按到 Esc：先不關，免得寫的字不見（要放棄就按 ✕ 或取消）
+const 筆記先別關 = () => { if (筆記改過) 筆記說("還沒儲存。要保留就按「儲存」，不要了就按「取消」。"); return 筆記改過; };
+筆記視窗.addEventListener("cancel", (事件) => { if (事件.target === 筆記視窗 && 筆記先別關()) 事件.preventDefault(); });
 筆記視窗.addEventListener("submit", (事件) => {
   事件.preventDefault();
   const 欄 = 事件.target.elements;
-  const 說 = (字) => { 事件.target.querySelector(".note-msg").textContent = 字; };
-  const 代號 = 事件.target.dataset.code || 代號從字(欄.代號.value);
+  const 說 = 筆記說;
+  const 代號 = 筆記代號 || 代號從字(欄.代號.value);
   const 新的 = { 代號, 日期: 欄.日期.value, 理由: 欄.理由.value.trim(), 賣出條件: 欄.賣出條件.value.trim(), 檢討: 欄.檢討.value.trim(), 照計畫: 欄.照計畫.value };
   if (!代號) return 說("找不到這個代號或名稱，可以從清單選一檔");
   if (!新的.日期 || 新的.日期 > 已實現今天()) return 說("買進日期不能是以後的日子");
@@ -140,9 +148,11 @@ function 筆記打開(第幾, 代號 = "") {
   if (理由) {
     const 框 = document.getElementById("note-form").elements.理由;
     if (!框.value.includes(理由.dataset.noteReason)) 框.value += (框.value.trim() ? "、" : "") + 理由.dataset.noteReason;
+    筆記改過 = true;
     框.focus();
     return;
   }
+  if (事件.target === 筆記視窗 && 筆記先別關()) return;
   if (事件.target === 筆記視窗 || 事件.target.closest(".dialog-close, [data-note-cancel]")) 筆記視窗.close();
 });
 筆記區.addEventListener("click", (事件) => {
