@@ -257,6 +257,7 @@ let 篩選編輯中 = -1;        // 正在改第幾個條件；-1＝沒有
 let 我的組合 = 篩選讀我的組合();   // 自己存的：[{名稱, 條件}]
 let 篩選套用名 = "";        // 剛套用的是哪個自己的組合：改完再存時，名稱先填好
 let 篩選命名中 = false;
+let 篩選目前新的 = new Set();   // 現在的條件剛好是某個組合時：這次新出現的代號（結果表格標「新」）
 let 排序欄 = null;
 let 排序方向 = -1;
 // 排雷開關：沒存過就是打開（只有存了 "否" 才是關的）
@@ -418,9 +419,14 @@ function 畫結果() {
     return (x - y) * 排序方向;
   });
 
+  // 現在的條件剛好是某個組合：標出這次新出現的
+  const 新 = 篩選組合們().some((組) => 篩選一樣(組.條件, 條件們)) ? 篩選新出現(條件們, 結果.map((s) => s.代號)) : null;
+  篩選目前新的 = new Set(新?.代號們 || []);
+  document.getElementById("filter-compare").hidden = 結果.length < 2 || !條件們.length;
+
   const 顯示 = 結果.slice(0, 100);
   document.getElementById("filter-count").innerHTML = 條件們.length
-    ? `符合 ${逗(結果.length)} 檔${結果.length > 100 ? "（顯示前 100 檔）" : ""}${排掉 ? `<small class="mine-removed">另外 ${排掉} 檔有嚴重警訊，已排除</small>` : ""}`
+    ? `符合 ${逗(結果.length)} 檔${結果.length > 100 ? "（顯示前 100 檔）" : ""}${排掉 ? `<small class="mine-removed">另外 ${排掉} 檔有嚴重警訊，已排除</small>` : ""}${新 ? `<small class="mine-removed">${新.代號們.length ? `標「新」的 ${新.代號們.length} 檔是 ${月日(新.日期)} 還沒有的` : `跟 ${月日(新.日期)} 比，沒有新出現的`}</small>` : ""}`
     : "篩選結果";
 
   const 表頭 = 欄們
@@ -429,7 +435,7 @@ function 畫結果() {
   const 列 = 顯示
     .map((s) => `
       <tr class="clickable" data-code="${s.代號}">
-        <td><span class="name">${s.名稱}</span><span class="code">${s.代號}</span></td>
+        <td><span class="name">${s.名稱}</span><span class="code">${s.代號}</span>${篩選目前新的.has(s.代號) ? `<span class="filter-new">新</span>` : ""}</td>
         ${欄們.map((欄) => `<td>${格式化值(欄, 欄位們[欄].取值(s))}</td>`).join("")}
         ${類型格(s.代號)}<td>${警訊格(s.代號)}</td>
       </tr>`)
@@ -462,18 +468,20 @@ const 篩選條件句 = (條件) => 條件.map((c) => `${c[0] === 篩選類型�
 
 function 篩選畫組合() {
   document.getElementById("filter-presets").innerHTML = 篩選組合們().map((組, i) => {
-    const 幾檔 = 全部股票.filter((s) => 篩選差哪個(s, 組.條件) === -1 && 篩選沒地雷(s)).length;
+    const 符合 = 全部股票.filter((s) => 篩選差哪個(s, 組.條件) === -1 && 篩選沒地雷(s)).map((s) => s.代號);
+    const 新 = 篩選新出現(組.條件, 符合);
     return `
       <div class="filter-set" data-set="${i}">
         <button class="filter-set-main">
           <span class="filter-set-name">${跳脫(組.名稱)}</span>
-          <b>${逗(幾檔)} 檔</b>
+          <b>${逗(符合.length)} 檔${新?.代號們.length ? `<span class="filter-new" title="${月日(新.日期)} 還沒有、現在才符合的">新出現 ${新.代號們.length}</span>` : ""}</b>
           <small>${組.說明 || 篩選條件句(組.條件)}</small>
         </button>
         ${組.我的 ? `<button class="filter-set-remove" data-remove="${i}" aria-label="刪除組合「${跳脫(組.名稱)}」">✕</button>` : ""}
       </div>`;
   }).join("");
   篩選標記組合();
+  篩選記看過();
 }
 
 // 現在的條件剛好是哪個組合就標起來；已經是現成組合的不用再存
@@ -486,6 +494,39 @@ function 篩選標記組合() {
   if (!可以存) 篩選命名中 = false;
   document.getElementById("filter-save").hidden = !可以存 || 篩選命名中;
   document.getElementById("filter-save-form").hidden = !篩選命名中;
+}
+
+// ===== 7.5 新出現：這個組合上一個交易日（上次打開網站那天）還沒有、今天才符合的 =====
+// 存在 localStorage 的「篩選看過」＝{條件的文字: {日期, 代號們, 前日期?, 前代號們?}}
+//   資料日期變新了：把上次的名單移到「前」，今天的跟「前」比；同一天再打開，「前」不變，所以整天都看得到
+//   名單先不管排雷開關（開關切來切去，不會讓股票變成「新出現」）；財報趨勢比較晚下載，要等它好了才記
+let 篩選看過 = (() => {
+  try { const x = JSON.parse(讀設定("篩選看過")); return x && typeof x === "object" && !Array.isArray(x) ? x : {}; } catch { return {}; }
+})();
+const 篩選看過對 = (x) => typeof x?.日期 === "string" && Array.isArray(x.代號們) && (x.前日期 == null || Array.isArray(x.前代號們));
+const 篩選看過鍵 = (條件) => JSON.stringify(條件);
+
+function 篩選新出現(條件, 符合代號們) {
+  const 舊 = 篩選看過[篩選看過鍵(條件)];
+  if (!篩選看過對(舊)) return null;
+  const [日期, 代號們] = 舊.日期 < 量能資料.日期 ? [舊.日期, 舊.代號們] : [舊.前日期, 舊.前代號們];
+  if (!日期) return null;   // 今天才第一次看到這個組合，還沒有東西可以比
+  const 有過 = new Set(代號們);
+  return { 日期, 代號們: 符合代號們.filter((c) => !有過.has(c)) };
+}
+
+function 篩選記看過() {
+  if (!延後好了 || typeof 財報趨勢資料 === "undefined") return;
+  const 今天 = 量能資料.日期, 新的 = {};
+  篩選組合們().forEach(({ 條件 }) => {   // 只留現在還有的組合，刪掉的就不記了
+    const 鍵 = 篩選看過鍵(條件), 舊 = 篩選看過[鍵];
+    const 代號們 = 全部股票.filter((s) => 篩選差哪個(s, 條件) === -1).map((s) => s.代號);
+    const 前 = !篩選看過對(舊) ? {} : 舊.日期 < 今天 ? { 前日期: 舊.日期, 前代號們: 舊.代號們 }
+      : 舊.前日期 ? { 前日期: 舊.前日期, 前代號們: 舊.前代號們 } : {};
+    新的[鍵] = { 日期: 今天, 代號們, ...前 };
+  });
+  篩選看過 = 新的;
+  try { localStorage.setItem("篩選看過", JSON.stringify(篩選看過)); } catch {}
 }
 
 // 條件變了：全部重畫（打字改數字時不走這裡，不然輸入框會被換掉）

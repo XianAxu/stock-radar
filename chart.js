@@ -404,6 +404,7 @@ function 走勢區塊(代號) {
       <div class="board-head">
         <h3>近期走勢</h3>
         <button class="chart-zoom-btn" data-chart-zoom="${代號}" title="放大看、技術指標、畫線">⤢ 放大</button>
+        <button class="chart-zoom-btn" data-compare="${代號}" title="跟別檔放在一起比">⇄ 比較</button>
         <div class="mini-tabs chart-tabs chart-type">
           ${["折線", "K線"].map((名) =>
             `<button data-chart-type="${名}" class="${名 === 走勢目前圖型 ? "active" : ""}">${名.replace("K線", "K 線")}</button>`).join("")}
@@ -660,7 +661,7 @@ function 走勢缺資料說明(名, 值們, 日期們, 範圍) {
       : `${名}紀錄從 ${日期們[第一個]} 開始累積，之後會自動補滿。`);
   }
   if (值們.at(-1) == null) {
-    說明.push(名 === "融資" ? "融資資料晚上才公布，最新一天大約 22:30 後更新。" : `最新一天的${名}資料還沒有。`);
+    說明.push(名 === "融資" ? "融資資料晚上才公布，最新一天大約 21:30 後更新。" : `最新一天的${名}資料還沒有。`);
   }
   return 說明.length ? `<br><small>${說明.join("")}</small>` : "";
 }

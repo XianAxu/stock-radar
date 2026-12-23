@@ -3,8 +3,8 @@ name: 晚上更新融資融券
 
 on:
   schedule:
-    # 週一到週五，UTC 14:30 = 台灣時間 22:30
-    - cron: "30 14 * * 1-5"
+    # 週一到週五，UTC 13:30 = 台灣時間 21:30（7 天量下來融資、借券、外資持股最晚 21:12 出齊）
+    - cron: "30 13 * * 1-5"
   workflow_dispatch:   # 也可以在 GitHub 網頁上按按鈕手動執行
   # 跟 update.yml 一樣：Claude 雲端排程準時改寫 觸發/融資.txt 並 push，就會馬上跑；schedule 留著當備用
   push:
@@ -72,11 +72,15 @@ jobs:
           python 籌碼補充.py
         continue-on-error: true
 
+      - name: 檢查今天的數字合不合理（融資、借券晚上才有，所以再檢查一次），產生 data-check.js
+        run: python 資料檢查.py
+        continue-on-error: true
+
       - name: 有新資料就存檔上傳
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data-margin.js history/融資融券 history/融資金額 data-chips.js history/籌碼補充 data-chart.js data-ma.js history/行情 data-etf.js data-etf-chart.js data-kline.js history/ETF行情 history/ETF法人
+          git add -A data-check.js data-margin.js history/融資融券 history/融資金額 data-chips.js history/籌碼補充 data-chart.js data-ma.js history/行情 data-etf.js data-etf-chart.js data-kline.js history/ETF行情 history/ETF法人
           if git diff --cached --quiet; then
             echo "資料沒有變化，不用更新"
           else

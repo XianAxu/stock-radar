@@ -252,7 +252,10 @@
 
       <!-- 結果 -->
       <article class="board filter-result">
-        <h2 id="filter-count"></h2>
+        <div class="filter-result-head">
+          <h2 id="filter-count"></h2>
+          <button class="ghost-btn" id="filter-compare" hidden>⇄ 比較前 4 檔</button>
+        </div>
         <div class="table-wrap">
           <table class="stock-table filter-table" id="filter-table"></table>
         </div>
@@ -301,6 +304,7 @@
           <button class="ghost-btn" data-sort="族群">依族群</button>
           <button class="ghost-btn" data-sort="今日漲幅">今日漲幅</button>
           <button class="ghost-btn" data-sort="法人合計">法人合計</button>
+          <button class="ghost-btn" id="watch-compare">⇄ 比較前 4 檔</button>
         </div>
         <!-- 依目前排序顯示一句說明＋「存成我的順序」（watchlist.js 的 自選畫排序提示） -->
         <div class="watch-sort-hint" id="watch-sort-hint"></div>
@@ -349,6 +353,8 @@
         <span class="watch-sort-hint" id="hold-sort-hint"></span>
       </div>
       <ol class="watch-list" id="hold-list"></ol>
+      <!-- 我的資產走勢：持股整體的報酬率跟大盤比（資產.js） -->
+      <section class="board market hold-asset" id="hold-asset" hidden></section>
       <!-- 已實現損益：賣出紀錄、累計賺賠（已實現.js） -->
       <section class="board market hold-realized" id="hold-realized"></section>
       <p class="note backup-line">這些紀錄只存在這個瀏覽器。<button class="ghost-btn" type="button" data-backup-open>備份／還原</button></p>
@@ -429,6 +435,11 @@
       <div id="dca-detail"></div>
     </dialog>
 
+    <!-- 個股比較（比較.js）；從個股總覽裡打開會疊在上面 -->
+    <dialog class="sector-dialog compare-dialog" id="compare-dialog">
+      <div id="compare-detail"></div>
+    </dialog>
+
     <!-- 美股指數的大圖（美股.js） -->
     <dialog class="sector-dialog" id="us-dialog">
       <div id="us-detail"></div>
@@ -485,6 +496,7 @@
   <script src="data-events.js"></script>
   <script src="data-strategy.js"></script>
   <script src="data-ai.js"></script>
+  <script src="data-check.js"></script>
   <!-- 全站共用的小工具，要排在所有程式前面 -->
   <script src="工具.js"></script>
   <!-- 大分頁切換，要排在其他程式前面（原因寫在 分頁.js 最上面） -->
@@ -494,6 +506,7 @@
   <script src="holders.js"></script>
   <script src="sector.js"></script>
   <script src="chart.js"></script>
+  <script src="多線.js"></script>
   <script src="走勢指標.js"></script>
   <script src="走勢放大.js"></script>
   <script src="支撐.js"></script>
@@ -518,9 +531,11 @@
   <script src="watchlist.js"></script>
   <script src="持股.js"></script>
   <script src="已實現.js"></script>
+  <script src="資產.js"></script>
   <script src="定期定額.js"></script>
   <script src="健檢.js"></script>
   <script src="對照.js"></script>
+  <script src="比較.js"></script>
   <!-- 總覽首頁：用到 watchlist.js、持股.js 的名字，要排在它們後面 -->
   <script src="總覽.js"></script>
   <script src="health.js"></script>

@@ -22,6 +22,7 @@
    == 18 排雷（健康檢查）
    == 19 分頁：策略
    == 20 分頁：總覽（首頁）
+   == 21 個股比較、我的資產走勢、數字檢查
 
    手機版的調整（@media）放在每一區的最後面，改哪一區就看那一區就好。
    螢幕寬度的分界：1000px（平板）、760px（排行改成上下排）、600px（手機）
@@ -2275,4 +2276,67 @@ html { scrollbar-color: var(--line) transparent; }
   }
   .chart-zoom-btn { padding: 3px 8px; }
   .zoom-read-list { grid-template-columns: 1fr; }
+}
+
+/* == 21 個股比較、我的資產走勢、數字檢查 ============================== */
+/* 多條線的圖（多線.js）：顏色在程式裡給，避開紅綠 */
+/* 這種圖的座標＝實際像素，手機上不用另外放大字 */
+.multi-chart .chart-label, .multi-chart .chart-date { font-size: 12px; }
+.multi-line { fill: none; stroke-width: 1.8; stroke-linejoin: round; }
+.multi-line.dash { stroke-width: 1.4; stroke-dasharray: 4 3; }
+.multi-key { display: inline-block; width: 14px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 5px; }
+.multi-key.dash { border-top-style: dashed; }
+
+/* 個股比較（比較.js） */
+.compare-dialog { width: min(760px, calc(100vw - 32px)); }
+.compare-chips, .compare-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.compare-chip { display: inline-flex; align-items: center; border: 1px solid; border-radius: 999px; padding: 0 2px 0 12px; font-size: 14px; }
+.compare-chip button { background: none; border: none; color: var(--muted); width: 32px; height: 32px; cursor: pointer; font-size: 13px; }
+.compare-chip button:hover { color: var(--text); }
+.compare-add { display: block; margin-top: 12px; }
+.compare-add .search { width: 100%; box-sizing: border-box; }
+.compare-quick span { font-size: 13px; color: var(--muted); }
+.compare-range { margin-top: 16px; }
+.compare-table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 14px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.compare-table th, .compare-table td { padding: 7px 4px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; overflow-wrap: anywhere; }
+.compare-table tbody th { text-align: left; font-weight: 400; color: var(--muted); font-size: 13px; }
+.compare-table .compare-group-row th { padding-top: 16px; color: var(--text); font-weight: 600; }
+.compare-table b.up { color: var(--buy); }
+.compare-table b.down { color: var(--sell); }
+.compare-name { background: none; border: none; border-bottom: 2px solid; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; padding: 0 0 3px; text-align: right; }
+.compare-name small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+.compare-warn { color: var(--orange); font-size: 12px; }
+.filter-result-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.filter-result-head .ghost-btn { flex: none; }
+.filter-result-head [hidden] { display: none; }
+
+/* 篩選組合「新出現」：中性的黃色，不是漲跌 */
+.filter-new { margin-left: 8px; padding: 0 6px; border: 1px solid rgba(var(--yellow-rgb), 0.5); border-radius: 999px; color: var(--yellow); font-size: 12px; font-weight: 400; white-space: nowrap; }
+
+/* 我的資產走勢（資產.js） */
+.hold-asset { margin: 16px 0; }
+.asset-tools { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 10px 0; }
+.asset-sum { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; color: var(--muted); }
+.asset-sum b { color: var(--text); font-size: 16px; }
+.asset-sum b.up { color: var(--buy); }
+.asset-sum b.down { color: var(--sell); }
+
+/* 數字檢查（health.js 的 健康檢查區）：左邊一條色帶，有問題是橘色 */
+.health-check { margin-top: 14px; padding: 10px 14px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 10px; font-size: 14px; }
+.health-check.bad { border-left-color: var(--orange); }
+.health-check.bad > b { color: var(--orange); }
+.health-check > small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
+.health-check details { margin-top: 8px; font-size: 13px; color: var(--muted); }
+.health-check summary { cursor: pointer; }
+.health-check details p { line-height: 1.6; }
+.health-check ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.health-check li { display: grid; grid-template-columns: 16px 1fr 1.4fr; gap: 6px; padding: 5px 0; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.health-check li i { font-style: normal; color: var(--accent); }
+.health-check li b { font-weight: 400; color: var(--text); }
+.health-check li.bad i, .health-check li.bad span { color: var(--orange); }
+
+@media (max-width: 600px) {
+  .compare-dialog { width: 100%; }
+  .compare-table { font-size: 13px; }
+  .compare-table tbody th { font-size: 12px; }
 }
