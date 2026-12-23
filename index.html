@@ -68,6 +68,8 @@
       <section class="us-market" id="us-market"></section>
       <!-- 我的持股一行摘要＋停損／目標價提醒（總覽.js） -->
       <section class="board home-mine" id="home-mine"></section>
+      <!-- 重要日子：換股日、公布期限、休市、自選股和持股的法說會、除權息（日子.js） -->
+      <section class="board home-days" id="home-days"></section>
       <!-- 自選股＋持股的今日異動（總覽.js，借用 watchlist.js 的異動規則） -->
       <section class="board watch-alert" id="home-alert" hidden></section>
       <!-- 今日市場摘要：一句話＋四張卡片（market.js） -->
@@ -76,8 +78,6 @@
       <section class="board market" id="home-breadth" hidden></section>
       <!-- AI 消息面：雲端排程查新聞後的大盤一句話＋今天查的股票（消息.js） -->
       <section class="board ai-board" id="home-ai" hidden></section>
-      <!-- 自選股＋持股近期除權息（總覽.js） -->
-      <section class="board watch-dividend" id="home-dividend" hidden></section>
     </div>
 
     <!-- ===== 法人籌碼：三大法人買賣超排行 ===== -->
@@ -555,6 +555,7 @@
   <script src="對照.js"></script>
   <script src="比較.js"></script>
   <!-- 總覽首頁：用到 watchlist.js、持股.js 的名字，要排在它們後面 -->
+  <script src="日子.js"></script>
   <script src="總覽.js"></script>
   <script src="溫度.js"></script>
   <script src="health.js"></script>

@@ -1,7 +1,7 @@
 // 總覽（首頁）：每天打開最想知道的事集中在這一頁
 //   大盤、美股、今日市場由 taiex.js、美股.js、market.js 畫（區塊放在 #home-section 裡）
-//   這個檔案畫：我的持股一行摘要＋停損／目標價提醒、自選股和持股的今日異動、近期除權息
-// 用到 watchlist.js 的：自選全部、自選異動們、自選異動一列、自選除權息清單、自選除權息一列
+//   這個檔案畫：我的持股一行摘要＋停損／目標價提醒、自選股和持股的今日異動（重要日子在 日子.js）
+// 用到 watchlist.js 的：自選全部、自選異動們、自選異動一列
 //       持股.js 的：持股清單、持股計算、持股元、持股號元、持股價；分頁.js 的：切換分頁
 // 持股.js 的 持股畫()、watchlist.js 的 自選畫() 會呼叫 總覽畫()，所以自選、持股一改，首頁就跟著更新
 // 排在 watchlist.js、持股.js 後面；名字都用「總覽」開頭
@@ -103,25 +103,10 @@ function 總覽畫異動() {
   區.hidden = false;
 }
 
-// ===== 3. 自選股＋持股近期除權息：之後要除的，加上最近 3 天剛除過的 =====
-function 總覽畫除權息() {
-  const 區 = document.getElementById("home-dividend");
-  const 清單 = 自選除權息清單(總覽代號們(), true).filter(({ 筆 }) => 筆.天數 >= -3);
-  if (!清單.length) { 區.hidden = true; return; }
-  區.innerHTML = `
-    <div class="board-head">
-      <h2>近期除權息</h2>
-      <span class="market-date">預告表 ${除權息資料.日期}</span>
-    </div>
-    <ol class="dividend-list">${清單.map(自選除權息一列).join("")}</ol>
-    <p class="ov-hint">除息那天股價會先扣掉配的錢，不是虧損。全市場的行事曆在「自選股」分頁。</p>`;
-  區.hidden = false;
-}
-
 function 總覽畫() {
   總覽畫持股();
   總覽畫異動();
-  總覽畫除權息();
+  日子畫();   // 重要日子（日子.js）：換股日、公布期限、法說會、除權息、休市
 }
 
 document.getElementById("home-section").addEventListener("click", (事件) => {

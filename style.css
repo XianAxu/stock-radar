@@ -1257,6 +1257,19 @@ body:has(dialog[open]) { overflow: hidden; }
 .dividend-row.soon .dividend-date small { color: var(--yellow); }
 .dividend-main .tag { margin-left: 8px; vertical-align: 1px; }
 .watch-dividend .watch-alert-more { margin-top: 10px; }
+/* 總覽首頁「重要日子」（日子.js）：左邊日期、右邊那天的每一件事 */
+.home-days { margin: 0 0 16px; }
+.day-list { list-style: none; margin: 0; padding: 0; }
+.day-row { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.day-row:first-child { border-top: 0; }
+.day-row.soon .dividend-date small { color: var(--yellow); }
+.day-row.past { opacity: 0.7; }
+.day-items { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.day-item { display: flex; align-items: flex-start; gap: 10px; }
+.day-item .tag { flex: none; min-width: 56px; margin: 0; padding: 0 6px; text-align: center; font-size: 12px; }
+.day-item > div { min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
+.day-item small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
+.day-item.clickable:hover b { color: var(--accent); }
 @media (max-width: 600px) {
   .dividend-row { grid-template-columns: 78px 1fr; gap: 10px; padding: 8px 10px; }
   .dividend-date b { font-size: 13px; }
@@ -2374,10 +2387,10 @@ html { scrollbar-color: var(--line) transparent; }
 .dividend-months i { width: 100%; max-width: 34px; margin: 4px 0; border-radius: 4px 4px 0 0; background: var(--yellow); }
 .dividend-months .zero i { background: var(--line); }
 .dividend-months span { font-size: 12px; color: var(--muted); white-space: nowrap; }
-.dividend-list ul { list-style: none; margin: 8px 0 0; padding: 0; }
-.dividend-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 4px; border-top: 1px solid var(--line); font-size: 14px; }
-.dividend-list li small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
-.dividend-list li > b { white-space: nowrap; }
+.dividend-detail ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.dividend-detail li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 4px; border-top: 1px solid var(--line); font-size: 14px; }
+.dividend-detail li small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.dividend-detail li > b { white-space: nowrap; }
 @media (max-width: 600px) {
   .dividend-months { grid-template-columns: repeat(6, 1fr); }   /* 12 個月排成兩排，數字才不會擠在一起 */
 }

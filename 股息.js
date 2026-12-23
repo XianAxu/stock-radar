@@ -38,7 +38,7 @@ function 股息畫() {
     <div class="dividend-months" role="img" aria-label="${跳脫(月們.map((v, i) => `${i + 1} 月 ${持股元(v)} 元`).join("、"))}">
       ${月們.map((v, i) => `<div class="${v ? "" : "zero"}"><small>${v ? (v >= 1e4 ? `${(v / 1e4).toFixed(1)}萬` : 逗(Math.round(v))) : ""}</small><i style="height:${v ? Math.max(3, v / 最多 * 72) : 2}px"></i><span>${i + 1}月</span></div>`).join("")}
     </div>
-    <details class="ov-levels dividend-list"><summary>每一檔的明細</summary>
+    <details class="ov-levels dividend-detail"><summary>每一檔的明細</summary>
       <ul>${列們.map((x) => `<li class="clickable" data-code="${x.代號}"><span><b>${跳脫(證券名稱(x.代號))}</b> <span class="code">${x.代號}</span><small>${x.次數
         ? `過去一年配 ${x.次數} 次，每股共 ${+x.每股.toFixed(3)} 元${x.含配股 ? "（含配股的價值）" : ""}` : "過去一年沒有配息"}</small></span><b>${x.一年 ? `${持股元(x.一年)} 元` : "—"}</b></li>`).join("")}</ul>
     </details>
