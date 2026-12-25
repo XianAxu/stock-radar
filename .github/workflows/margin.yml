@@ -20,7 +20,21 @@ permissions:
   contents: write      # 允許把更新後的資料存回儲存庫
 
 jobs:
+  # 先看今天是不是休市日（今天休市.py）：是的話下面的 update 整個跳過
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      holiday: ${{ steps.ask.outputs.holiday }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: ask
+        name: 今天是不是休市日
+        run: python3 今天休市.py >> "$GITHUB_OUTPUT"
+
   update:
+    needs: check
+    # 確定休市才跳過；在 GitHub 網頁上按按鈕手動執行時一定會跑，檢查本身出錯時也照跑（寧可白跑，不要漏掉）
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || needs.check.outputs.holiday != 'yes') }}
     runs-on: ubuntu-latest
     steps:
       - name: 下載專案程式碼
