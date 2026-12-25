@@ -117,7 +117,7 @@ function 拖動排序(清單, { 可以拖 = () => true, 放開 }) {
       const 邊 = 70;
       const 速度 = 拖.最後Y < 邊 ? -12 : 拖.最後Y > innerHeight - 邊 ? 12 : 0;
       if (!速度) return;
-      scrollBy(0, 速度);
+      (清單.closest("dialog") || window).scrollBy(0, 速度);   // 在視窗裡拖就捲視窗，不要捲到後面的網頁
       移到(拖.最後X, 拖.最後Y);
     }, 30);
   });

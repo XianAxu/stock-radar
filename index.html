@@ -78,6 +78,8 @@
       <section class="board market" id="home-breadth" hidden></section>
       <!-- AI 消息面：雲端排程查新聞後的大盤一句話＋今天查的股票（消息.js） -->
       <section class="board ai-board" id="home-ai" hidden></section>
+      <!-- 自訂首頁：排順序、把不看的收起來（首頁.js）；上面新增區塊時，首頁.js 的 首頁區塊們 也要加一行 -->
+      <div class="home-custom" id="home-custom"></div>
     </div>
 
     <!-- ===== 法人籌碼：三大法人買賣超排行 ===== -->
@@ -461,6 +463,9 @@
     </dialog>
 
     <!-- 備份／還原（備份.js） -->
+    <dialog class="sector-dialog" id="home-custom-dialog">
+      <div id="home-custom-detail"></div>
+    </dialog>
     <dialog class="sector-dialog" id="backup-dialog">
       <div id="backup-detail"></div>
     </dialog>
@@ -558,6 +563,7 @@
   <script src="日子.js"></script>
   <script src="總覽.js"></script>
   <script src="溫度.js"></script>
+  <script src="首頁.js"></script>
   <script src="health.js"></script>
   <script src="備份.js"></script>
   <!-- 網頁畫好才下載重大訊息、財報趨勢（延後.js）；返回鍵、回到原本分頁（返回.js）要排最後 -->

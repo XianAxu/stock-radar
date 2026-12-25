@@ -2422,3 +2422,29 @@ html { scrollbar-color: var(--line) transparent; }
 input[type="date"] { color-scheme: dark; }   /* 月曆小圖示在深色底才看得到 */
 @media (max-width: 600px) { .hold-mix-row { grid-template-columns: 112px 1fr 52px; } }
 .strategy-vol { margin-top: 10px; }
+
+/* 策略重複（策略.js）：重複一半以上用黃色提醒 */
+.strategy-same-many { color: var(--yellow); }
+.strategy-same { list-style: none; margin: 0; padding: 0; }
+.strategy-same li { padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.strategy-same li:first-child { border-top: 0; }
+.strategy-same li > div { display: flex; justify-content: space-between; gap: 12px; }
+.strategy-same p { margin: 4px 0 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
+.strategy-same .clickable:hover { color: var(--accent); }
+
+/* 自訂首頁（首頁.js） */
+.home-off { display: none !important; }
+.home-custom { margin: 16px 0 0; text-align: center; }
+.home-custom .home-hint { margin: 24px 0 12px; }
+.home-custom-list { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.home-custom-row { display: flex; align-items: center; gap: 6px; padding: 4px 14px 4px 10px; background: var(--raised); border: 1px solid transparent; border-radius: 10px; }
+.home-custom-list .watch-drag { width: 32px; height: 44px; margin: 0; }
+.home-custom-row label { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; cursor: pointer; }
+.home-custom-row b { display: block; font-size: 15px; }
+.home-custom-row small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
+.home-custom-row input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.home-custom-row.off b { color: var(--muted); }
+.home-custom-warn { color: var(--orange); }
+.home-custom-row.dragging { border-color: var(--accent); }
+.home-custom-row.dragging .watch-drag { cursor: grabbing; color: var(--accent); }
+[data-home-reset]:disabled { opacity: 0.5; cursor: default; }

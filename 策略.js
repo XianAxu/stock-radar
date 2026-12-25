@@ -127,6 +127,51 @@ function 策略波動說明(策略) {
     </details>`;
 }
 
+// ===== 策略重複：不同策略常常買到同一批股票，同時跟好幾個不一定有分散 =====
+const 策略簡名 = (策略) => 策略.名稱.replace("＋52 週新高", "");
+// 現在手上的股票：「買幾檔」選了 3／5／10 就只看前 N 檔；營收短抱已經賣掉（空手）就是空的
+function 策略手上(策略) {
+  if (策略賣出(策略)) return [];
+  const N = 策略選的檔數(策略);
+  return N ? 策略.上次換股.名單.slice(0, N) : 策略.模擬.持股.map((x) => x[0]);
+}
+// 跟其他每個策略重複哪幾檔，重複多的在前面 → [{策略, 代號們}]
+function 策略重複們(策略) {
+  const 我的 = 策略手上(策略);
+  return 策略資料.策略們.filter((x) => x !== 策略)
+    .map((x) => { const 他的 = new Set(策略手上(x)); return { 策略: x, 代號們: 我的.filter((c) => 他的.has(c)) }; })
+    .filter((x) => x.代號們.length)
+    .sort((a, b) => b.代號們.length - a.代號們.length);
+}
+// 卡片上一行：只寫重複最多的那個；一半以上用黃色（提醒，不是漲跌，所以不用紅綠）
+function 策略重複句(策略) {
+  const 幾檔 = 策略手上(策略).length;
+  if (!幾檔) return "";
+  const 最多 = 策略重複們(策略)[0];
+  if (!最多) return `<div class="tile-foot">持股跟其他策略都沒有重複</div>`;
+  const n = 最多.代號們.length;
+  return `<div class="tile-foot">持股 ${幾檔} 檔裡有 <b class="${n * 2 >= 幾檔 ? "strategy-same-many" : ""}">${n} 檔</b>跟「${策略簡名(最多.策略)}」一樣</div>`;
+}
+// 視窗裡：跟每個策略各重複哪幾檔
+function 策略重複區(策略) {
+  const 幾檔 = 策略手上(策略).length;
+  const 們 = 策略重複們(策略);
+  if (!幾檔 || !們.length) return "";
+  return `
+    <details class="ov-levels strategy-fold">
+      <summary>跟其他策略重複幾檔？（最多：${策略簡名(們[0].策略)} ${們[0].代號們.length}／${幾檔} 檔）</summary>
+      <ul class="strategy-same">${們.map((x) => `
+        <li><div><b>${策略簡名(x.策略)}</b><span>${x.代號們.length} 檔</span></div>
+          <p>${x.代號們.map((c) => `<span class="clickable" data-code="${c}">${策略名(c)}</span>`).join("、")}</p></li>`).join("")}</ul>
+      <p class="ov-hint">同時照兩個策略買，重複的股票等於買了兩份，跌的時候會一起跌，沒有看起來那麼分散。比的是模擬現在的持股${策略選的檔數(策略) ? `（照你選的，每月換股的策略只看前 ${策略選的檔數(策略)} 檔）` : ""}。</p>
+    </details>`;
+}
+// 名單、試算的一列：這檔也是哪些策略的持股
+function 策略也在(策略, 代號) {
+  const 名們 = 策略資料.策略們.filter((x) => x !== 策略 && 策略手上(x).includes(代號)).map(策略簡名);
+  return 名們.length ? `<div class="strategy-mine">也是 ${名們.join("、")} 的持股</div>` : "";
+}
+
 function 策略卡片(策略, 第幾個) {
   const [報酬, 大盤, 天數] = 策略績效(策略選的模擬(策略));
   const 方向 = 報酬 > 0 ? "up" : 報酬 < 0 ? "down" : "";
@@ -151,6 +196,7 @@ function 策略卡片(策略, 第幾個) {
       </ol>
       <div class="tile-foot">${異動.length ? 異動.join("　") : 策略.可比較 ? "名單跟上一個交易日一樣" : "第一天，明天開始會顯示新進／移出"}</div>
       ${策略.名單.length ? `<div class="tile-foot">今天的名單 ${策略警訊句(策略.名單.map((x) => x[0]))}</div>` : ""}
+      ${策略重複句(策略)}
       <div class="tile-foot">${策略.換股 === "每天" ? 策略突破狀況(策略)
         : `${策略.今天換股 ? `<span class="tag accent">今天換股</span> ` : ""}下次換股：${策略.下次換股}${策略.部位 < 1 ? "・目前只放一半資金" : ""}`}</div>
       <div class="tile-more">看全部 ${策略.名單.length} 檔、模擬持股 ›</div>
@@ -184,6 +230,7 @@ function 策略月卡片(策略, 第幾個, 報酬, 大盤, 天數, 方向) {
       </ol>
       ${策略月卡片你的(策略)}
       ${上.名單.length && !策略賣出(策略) ? `<div class="tile-foot">持股 ${策略警訊句(上.名單)}</div>` : ""}
+      ${策略重複句(策略)}
       ${策略波動標籤(策略)}
       <div class="tile-foot">${變化句}</div>
       <div class="tile-foot">${策略.抱 ? "下次買進" : "下次換股"}：${策略.下次換股}${策略.部位 < 1 ? "・目前只放一半資金" : ""}</div>
@@ -208,7 +255,7 @@ function 策略一列(策略, [代號, a, b], 名次) {
       <span class="rank">${名次}</span>
       <div>
         <span class="name">${策略名(代號)}</span><span class="code">${代號}</span>${策略族群(代號)}${新}
-        <div class="detail">${副}</div>${策略警訊(代號)}
+        <div class="detail">${副}</div>${策略警訊(代號)}${策略也在(策略, 代號)}
       </div>
       <span class="amount">${策略指標(策略.指標[0], a)}</span>
     </li>`;
@@ -273,7 +320,7 @@ function 策略持股試算(策略) {
     <li class="row clickable" data-code="${x.代號}">
       <span class="rank">${i + 1}</span>
       <div><span class="name">${策略名(x.代號)}</span><span class="code">${x.代號}</span>${策略族群(x.代號)}
-        <div class="detail">${x.股數 ? `${股數字(x.股數)}・買 ${x.價0} → ${賣 ? "賣" : "現在"} ${x.價 ?? "—"}` : x.價0 ? "錢不夠買 1 股" : "沒有換股日的收盤價"}</div>${策略警訊(x.代號)}</div>
+        <div class="detail">${x.股數 ? `${股數字(x.股數)}・買 ${x.價0} → ${賣 ? "賣" : "現在"} ${x.價 ?? "—"}` : x.價0 ? "錢不夠買 1 股" : "沒有換股日的收盤價"}</div>${策略警訊(x.代號)}${策略也在(策略, x.代號)}</div>
       <span class="amount">${x.賺 == null ? "—" : `<b class="${色(x.賺)}">${x.賺 >= 0 ? "+" : ""}${逗(Math.round(x.賺))} 元</b><small class="${色(x.賺)}">${號((x.賺 / x.花費) * 100, 1)}%</small>`}</span>
     </li>`;
   return `
@@ -309,7 +356,7 @@ function 策略試算(策略) {
     <li class="row clickable" data-code="${x.代號}">
       <span class="rank">${i + 1}</span>
       <div><span class="name">${策略名(x.代號)}</span><span class="code">${x.代號}</span>${策略族群(x.代號)}
-        <div class="detail">${x.價 ? `收盤 ${x.價}` : "沒有今天的收盤價"}</div>${策略警訊(x.代號)}</div>
+        <div class="detail">${x.價 ? `收盤 ${x.價}` : "沒有今天的收盤價"}</div>${策略警訊(x.代號)}${策略也在(策略, x.代號)}</div>
       <span class="amount">${x.股數 ? `${股數字(x.股數)}<small>${策略錢(x.花費)}</small>` : `<small>${x.價 ? "錢不夠買 1 股" : "—"}</small>`}</span>
     </li>`;
   return `
@@ -361,6 +408,9 @@ function 策略重畫試算(策略) {
   視窗.querySelector("#strategy-calc").innerHTML = 策略試算(策略);
   策略畫();   // 卡片上「照你的設定」的報酬跟著換
   視窗.querySelector("#strategy-perf-box").innerHTML = 策略績效區(策略);
+  const 重複框 = 視窗.querySelector("#strategy-same-box"), 開著 = !!重複框.querySelector("details[open]");
+  重複框.innerHTML = 策略重複區(策略);
+  if (開著) 重複框.querySelector("details")?.setAttribute("open", "");   // 原本點開的，重畫後還是開著
 }
 
 function 策略設本金(策略, 金額) {
@@ -447,6 +497,7 @@ function 策略打開(第幾個) {
 
     ${策略本金區(策略)}
 
+    <div id="strategy-same-box">${策略重複區(策略)}</div>
     ${策略.上次換股 ? 策略月視窗名單(策略, 持股) : `
     <div class="dialog-subtitle">模擬持股（${持股.length} 檔${策略進場日(持股)}；數字是買進以來的報酬）</div>
     ${策略持股晶片(持股)}
