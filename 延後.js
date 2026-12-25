@@ -16,11 +16,12 @@ function 延後補畫() {
 // 個股總覽剛好開著：把「載入中」的區塊、健檢分數換成真的
 function 延後補總覽() {
   const 訊 = document.getElementById("ov-news"), 趨 = document.getElementById("ov-trend"), 健 = document.getElementById("ov-checkup");
-  if (訊) 訊.outerHTML = 區塊重大訊息(訊.dataset.for);
-  if (趨) 趨.outerHTML = 補充區塊趨勢(趨.dataset.for);
+  if (訊) 摺疊換內容(訊, 區塊重大訊息(訊.dataset.for));
+  if (趨) 摺疊換內容(趨, 補充區塊趨勢(趨.dataset.for));
+  摺疊補重點();
   if (健) {
     const 開著 = 健.querySelector("details")?.open;
-    健.outerHTML = 健檢總覽區塊(健.dataset.code);
+    健.outerHTML = 健檢總覽區塊(健.dataset.for);
     if (開著) document.querySelector("#ov-checkup details").open = true;
   }
 }

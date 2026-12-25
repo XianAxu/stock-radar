@@ -338,7 +338,7 @@ function 健檢總覽區塊(代號) {
     ? `<span class="tag ${類}">${整體}</span>${健檢分數塊(資料分)}`
     : `<span class="checkup-score"><small>分數計算中…</small></span>`;
   return `
-    <section class="ov-section" id="ov-checkup" data-code="${代號}">
+    <section class="ov-section" id="ov-checkup" data-for="${代號}">
       <h3>資料健檢 <small>跟「我的持股」健檢同一套算法</small></h3>
       <details class="checkup-item checkup-${健檢走勢載入了 ? 類 : "neutral"}">
         <summary>
@@ -357,7 +357,7 @@ function 健檢總覽補畫(代號) {
   走勢載入().then(() => {
     健檢走勢載入了 = true;
     const 舊 = document.getElementById("ov-checkup");
-    if (!舊 || 舊.dataset.code !== 代號) return;   // 已經換看別檔了
+    if (!舊 || 舊.dataset.for !== 代號) return;   // 已經換看別檔了
     const 開著 = 舊.querySelector("details")?.open;
     舊.outerHTML = 健檢總覽區塊(代號);
     if (開著) document.querySelector("#ov-checkup details").open = true;

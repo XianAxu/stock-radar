@@ -54,6 +54,7 @@ function 切換分頁(分頁) {
 
   // 把選中的分頁捲到分頁列中間（手機上點了靠邊的分頁，旁邊的分頁也會跟著露出來）
   //   分頁列是 sticky（有定位），所以按鈕的 offsetLeft 就是它在分頁列裡的位置
+  if (typeof 底部列標目前 === "function") 底部列標目前(分頁);   // 手機最下面那排（底部列.js）跟著換
   分頁列.scrollTo({ left: 選中.offsetLeft - (分頁列.clientWidth - 選中.offsetWidth) / 2, behavior: "smooth" });
 }
 

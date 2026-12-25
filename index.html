@@ -486,6 +486,12 @@
     </dialog>
   </main>
 
+  <!-- 手機、平板最下面固定的分頁列；其他分頁在「更多」視窗（底部列.js） -->
+  <nav class="tabbar" id="tabbar" aria-label="主要分頁"></nav>
+  <dialog class="sector-dialog" id="more-dialog">
+    <div></div>
+  </dialog>
+
   <footer>
     資料來源：臺灣證券交易所、證券櫃檯買賣中心、臺灣集中保管結算所（上市、上櫃個股與 ETF）。僅供研究參考，非投資建議。
     <button class="footer-btn" type="button" data-backup-open>備份／還原我的資料</button>
@@ -522,6 +528,7 @@
   <script src="工具.js"></script>
   <!-- 大分頁切換，要排在其他程式前面（原因寫在 分頁.js 最上面） -->
   <script src="分頁.js"></script>
+  <script src="底部列.js"></script>
   <script src="app.js"></script>
   <script src="volume.js"></script>
   <script src="holders.js"></script>
@@ -532,6 +539,7 @@
   <script src="走勢放大.js"></script>
   <script src="支撐.js"></script>
   <script src="stock.js"></script>
+  <script src="摺疊.js"></script>
   <!-- 排雷（健康檢查）：要在 stock.js 後面、filter.js 和 watchlist.js 前面 -->
   <script src="排雷.js"></script>
   <!-- 個股總覽的補充區塊（更多籌碼、公司活動、財報趨勢）：stock.js 後面、filter.js 和 健檢.js 前面 -->

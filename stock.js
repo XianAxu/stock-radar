@@ -459,6 +459,7 @@ function 打開總覽(代號) {
        </div>`
     : "";
 
+  const 摺 = (名, 內容) => 摺疊(名, 代號, 內容);   // 走勢圖以下先收成一列重點，點了才展開（摺疊.js）
   document.getElementById("stock-detail").innerHTML = `
     <div class="dialog-head">
       <div>
@@ -478,22 +479,23 @@ function 打開總覽(代號) {
     ${typeof 健檢總覽區塊 === "function" ? 健檢總覽區塊(代號) : ""}
     ${總覽段落("走勢")}
     ${走勢區塊(代號)}
-    ${區塊一年(代號)}
-    ${支撐區塊(代號)}
+    ${摺疊工具列}
+    ${摺("52 週高低", 區塊一年(代號))}
+    ${摺("支撐壓力", 支撐區塊(代號))}
     ${總覽段落("消息")}
-    ${typeof 消息區塊 === "function" ? 消息區塊(代號) : ""}
-    ${區塊重大訊息(代號)}
-    ${typeof 補充區塊活動 === "function" ? 補充區塊活動(代號) : ""}
+    ${摺("AI 消息面", typeof 消息區塊 === "function" ? 消息區塊(代號) : "")}
+    ${摺("近期重大訊息", 區塊重大訊息(代號))}
+    ${摺("公司活動", typeof 補充區塊活動 === "function" ? 補充區塊活動(代號) : "")}
     ${總覽段落("籌碼")}
-    ${區塊法人(雷達資料.全部[代號], 代號)}
-    ${區塊量能(量)}
-    ${區塊融資(融資資料.全部[代號])}
-    ${typeof 補充區塊籌碼 === "function" ? 補充區塊籌碼(代號) : ""}
-    ${區塊大戶(個股大戶[代號])}
+    ${摺("三大法人", 區塊法人(雷達資料.全部[代號], 代號))}
+    ${摺("成交量能", 區塊量能(量))}
+    ${摺("融資融券", 區塊融資(融資資料.全部[代號]))}
+    ${摺("更多籌碼", typeof 補充區塊籌碼 === "function" ? 補充區塊籌碼(代號) : "")}
+    ${摺("大戶持股", 區塊大戶(個股大戶[代號]))}
     ${總覽段落("基本面")}
-    ${區塊基本面(代號)}
-    ${區塊財報(代號)}
-    ${typeof 補充區塊趨勢 === "function" ? 補充區塊趨勢(代號) : ""}
+    ${摺("營收和估值", 區塊基本面(代號))}
+    ${摺("財務體質", 區塊財報(代號))}
+    ${摺("財報季度趨勢", typeof 補充區塊趨勢 === "function" ? 補充區塊趨勢(代號) : "")}
     ${總覽段落("族群")}
     ${區塊族群(族群, 代號)}
     <p class="note">標籤由資料自動產生，只描述當天的數字，不代表買賣建議。</p>`;
@@ -502,6 +504,8 @@ function 打開總覽(代號) {
   視窗.showModal();
   視窗.scrollTop = 0;   // 從一檔換看另一檔時，從最上面開始看
   總覽標目前();
+  摺疊標按鈕();
+  走勢載入().then(摺疊補重點).catch(() => {});   // 52 週高低、支撐壓力的那一行重點
   走勢畫(代號);   // 走勢圖要等資料載入，所以視窗打開後再畫（chart.js）
   支撐畫(代號);   // 支撐壓力也用走勢資料（支撐.js）
   一年補畫(代號);   // 52 週高低也在走勢資料裡
@@ -519,7 +523,11 @@ document.addEventListener("click", (事件) => {
 document.getElementById("stock-dialog").addEventListener("click", (事件) => {
   if (事件.target.id === "stock-dialog") 事件.target.close();
   const 跳 = 事件.target.closest("[data-jump]");
-  if (跳) 事件.currentTarget.querySelector(`[data-anchor="${跳.dataset.jump}"]`).scrollIntoView({ block: "start" });
+  if (跳) {
+    const 錨點 = 事件.currentTarget.querySelector(`[data-anchor="${跳.dataset.jump}"]`);
+    摺疊打開段落(錨點);
+    錨點.scrollIntoView({ block: "start" });
+  }
 });
 
 // ===== 6. 標題列的全站搜尋 =====
